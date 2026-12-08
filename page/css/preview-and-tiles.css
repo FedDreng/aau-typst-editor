@@ -1,0 +1,238 @@
+/*
+ * The pages of the preview, the project and folder tiles on the dashboard, and
+ * other people's cursors in the editor.
+ */
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+.gl {
+  display: inline-block;
+  width: 1.3em;
+  text-align: center;
+  color: var(--accent);
+  margin-right: 2px;
+}
+:root {
+  --fold: #cfd5e3;
+  --fold2: #dde2ee;
+  --notch: #3b3f52;
+  --fold-t: #8a93ab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fold: #2b2f3d;
+    --fold2: #343948;
+    --notch: #3b3f52;
+    --fold-t: #5b6278;
+  }
+}
+:root[data-theme="dark"] {
+  --fold: #2b2f3d;
+  --fold2: #343948;
+  --notch: #3b3f52;
+  --fold-t: #5b6278;
+}
+#view .pg {
+  display: block;
+  width: calc(100% * var(--z, 1));
+  max-width: calc(820px * var(--z, 1));
+  height: auto;
+  margin: 0 auto 22px;
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+#view svg.typst-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#view .typst-text {
+  cursor: text;
+}
+#view .typst-image {
+  cursor: pointer;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 26px 22px;
+  margin-top: 6px;
+}
+.cell {
+  min-width: 0;
+}
+.tile {
+  position: relative;
+  aspect-ratio: 210/297;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  outline: none;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+.tile:hover,
+.tile:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+.tile:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.tile.doc {
+  background: transparent;
+  border: 1px solid var(--border);
+}
+.tile.doc .blank,
+.tile.doc .th {
+  clip-path: polygon(
+    0 0,
+    80% 0,
+    80% calc(14.15% - 15px),
+    calc(80% + 15px) calc(14.15% - 15px),
+    calc(80% + 15px) 14.15%,
+    100% 14.15%,
+    100% 100%,
+    0 100%
+  );
+}
+.tile.doc .blank {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#fff 0 17px, #eef0f5 17px 18px);
+  opacity: 0.9;
+  transition: opacity 0.2s;
+}
+.tile.doc:has(.th.on) .blank {
+  opacity: 0;
+}
+.tile.doc .th {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: top;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: #fff;
+}
+.tile.doc .th.on {
+  opacity: 1;
+}
+.tile.doc .notch {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: calc(20% + 1px);
+  aspect-ratio: 1;
+  background: var(--notch);
+  border-bottom-left-radius: 14px;
+}
+.tile.folder {
+  background: none;
+  overflow: visible;
+}
+.tile.folder .fsvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tile.folder .fsvg .a {
+  fill: var(--fold);
+}
+.tile.folder .fsvg .b {
+  fill: var(--fold2);
+}
+.tile.folder .fini {
+  position: absolute;
+  left: 12%;
+  bottom: 8%;
+  font:
+    800 clamp(30px, 5.6vw, 54px)/1 system-ui,
+    sans-serif;
+  color: var(--fold-t);
+  letter-spacing: -1px;
+  opacity: 0.8;
+}
+.tact {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 2;
+}
+.tile:hover .tact,
+.tile:focus-within .tact {
+  opacity: 1;
+}
+@media (hover: none) {
+  .tact {
+    opacity: 1;
+  }
+}
+.tb {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 99px;
+  background: rgba(20, 22, 30, 0.78);
+  color: #fff;
+  border: 0;
+  font-size: 13px;
+  line-height: 1;
+}
+.tb:hover {
+  background: var(--accent);
+  border: 0;
+}
+.tname {
+  margin-top: 9px;
+  text-align: center;
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tsub {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-ySelectionInfo {
+  opacity: 1 !important;
+  padding: 1px 6px !important;
+  border-radius: 4px 4px 4px 0;
+  font:
+    600 11px system-ui,
+    sans-serif !important;
+  top: -1.55em !important;
+  white-space: nowrap;
+  z-index: 5;
+}
+.cm-ySelectionCaret {
+  margin-left: -1px;
+  margin-right: -1px;
+}
+@media (max-width: 760px) {
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 20px 14px;
+  }
+}

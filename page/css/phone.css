@@ -1,0 +1,151 @@
+/*
+ * Phone layout: on narrow screens the editor and the preview take turns, and the
+ * dashboard's side bar becomes a row at the top.
+ */
+
+#mvtoggle {
+  z-index: 35;
+}
+body:has(> .modal) #mvtoggle,
+body:has(> #wrap) #mvtoggle {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  html,
+  body {
+    overflow: hidden;
+    max-width: 100vw;
+  }
+  main,
+  .pane {
+    min-width: 0;
+    max-width: 100vw;
+  }
+  main {
+    overflow: hidden;
+  }
+  .pane {
+    overflow: hidden;
+  }
+  #side.shut {
+    width: 100% !important;
+  }
+  #side.shut #rail {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #mvtoggle {
+    bottom: 34px;
+  }
+  #pvnote:not(:has(.link)) {
+    display: none;
+  }
+  #users .chip {
+    font-size: 0;
+    gap: 0;
+    padding: 2px;
+  }
+  /* dashboard: the side menu becomes one scrolling strip, so the projects get the screen */
+  #dash #dside {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex: none;
+    scrollbar-width: none;
+  }
+  #dash #dside::-webkit-scrollbar {
+    display: none;
+  }
+  #dash #dside > * {
+    flex: none;
+  }
+  #dash #dside h3,
+  #dash #dside .dhint {
+    display: none;
+  }
+  #dash #dside .big,
+  #dash #dside .big + .big {
+    width: auto;
+    margin: 0;
+    padding: 8px 14px;
+    white-space: nowrap;
+  }
+  #dash #dside .nav {
+    width: auto;
+    margin: 0;
+    padding: 7px 13px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  #dash #dside .nav.on {
+    background: var(--accent);
+    color: var(--accent-t);
+    border-color: var(--accent);
+  }
+  #dash #dside .nav.on .dic {
+    color: inherit;
+  }
+  #dash #dside .nav .av,
+  #dash #dside .nav .tav {
+    margin-right: 0;
+  }
+  #dash #dside .nav.wr {
+    margin: 0;
+  }
+  #dash #dside .row {
+    width: 210px;
+  }
+  #dash #dmain {
+    padding: 12px 12px 24px;
+  }
+  .tools {
+    flex-wrap: wrap;
+  }
+  .tools .dsearch {
+    flex: 1 1 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .tools button {
+    flex: 1 1 0;
+    white-space: nowrap;
+    justify-content: center;
+  }
+  .thead {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .thead .tmeta {
+    flex: 1 1 60%;
+  }
+  .thead .tbtns {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .thead .tbtns button {
+    flex: 1 1 auto;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  .modal .card {
+    max-height: 92dvh;
+    overflow: auto;
+  }
+  .cropcard {
+    max-width: 96vw;
+  }
+}

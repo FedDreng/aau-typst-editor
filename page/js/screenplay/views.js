@@ -1,0 +1,565 @@
+/*
+ * The panel's views: scenes, characters, places, notes, the outline, the title
+ * page and exporting, and the details of the scene you are in.
+ */
+
+function spPanelSoon() {
+  clearTimeout(spPanelT);
+  spPanelT = setTimeout(() => {
+    if (!spOn || spView === 'write' || spErr) return;
+    const a = document.activeElement;
+    if (a && spEl('sppanel').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    spPanelPaint();
+  }, 250);
+}
+const spChip = (n) => `<span class="spchip">${esc(n)}</span>`;
+const spField = (l, h) => `<label class="spf"><span>${l}</span>${h}</label>`;
+function spPanelPaint() {
+  const p = spEl('sppanel');
+  if (!p || !spDoc) return;
+  const keep = p.scrollTop;
+  p.innerHTML = {
+    scenes: spScenesHtml,
+    characters: spCharsHtml,
+    locations: spPlacesHtml,
+    notes: spNotesHtml,
+    outline: spOutlineHtml,
+    title: spTitleHtml,
+    export: spExportHtml,
+  }[spView]();
+  p.scrollTop = keep;
+  if (spEntQ && p.querySelector('.spent')) spEntFilter(spEntQ);
+}
+function spScenesHtml() {
+  const sc = FL.scenes(spDoc),
+    est = FL.estimate(spDoc),
+    can = spCan();
+  return (
+    `<h2>Scenes</h2><p class="spdim">Every scene heading in the script is a scene. Add a summary and a status here; both stay with the scene when you move it.</p><div class="spcards">` +
+    (sc
+      .map(
+        (
+          s,
+        ) => `<article class="spcard"><header><b>${esc(s.n || s.num)}. ${esc(s.title)}</b><span class="spdim">page ${est.pageOf(s.i)}</span></header>
+      <textarea data-b="${s.i}" data-f="syn" placeholder="What changes in this scene?" ${can ? '' : 'readonly'}>${esc(s.syn)}</textarea>
+      <div class="sprow">${spField('Status', spSelHtml(`data-b="${s.i}" data-f="st"`, spStatusOpts, s.st, !can))}${spField('Number', `<input data-b="${s.i}" data-f="n" value="${esc(s.n)}" placeholder="${s.num}" ${can ? '' : 'readonly'}>`)}</div>
+      <div class="spdim">${s.place ? esc(s.place) + (s.time ? ' · ' + esc(s.time) : '') : ''}${s.chars.length ? '<br>' + s.chars.map(spChip).join('') : ''}</div>
+      <div class="sprow"><button data-a="open" data-b="${s.i}">Open in script</button>${can ? `<button class="spibx" data-a="mv" data-d="up" data-b="${s.i}" title="Move up" aria-label="Move scene up">${wsIc('moveup', 16)}</button><button class="spibx" data-a="mv" data-d="dn" data-b="${s.i}" title="Move down" aria-label="Move scene down">${wsIc('movedn', 16)}</button>` : ''}<span class="spdim">${s.words} words</span></div></article>`,
+      )
+      .join('') ||
+      '<p class="spdim">No scenes yet. Start with a scene heading such as INT. KITCHEN - DAY.</p>') +
+    `</div>`
+  );
+}
+/* characters and locations: one roomy list, the name first, then the facts, then the notes */
+let spEntQ = '',
+  spEntSort = { characters: 'lines', locations: 'scenes' };
+const spHue = (n) => {
+  let h = 0;
+  for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+};
+function spRanges(a) {
+  const v = [...a].filter((x) => x > 0).sort((x, y) => x - y),
+    o = [];
+  for (let i = 0; i < v.length;) {
+    let j = i;
+    while (j + 1 < v.length && v[j + 1] === v[j] + 1) j++;
+    o.push(j > i + 1 ? v[i] + '–' + v[j] : v.slice(i, j + 1).join(', '));
+    i = j + 1;
+  }
+  return o.join(', ');
+}
+const spPl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function spEntTools(kind, sorts) {
+  const cur = spEntSort[kind];
+  return (
+    `<div class="sptools"><label class="spsearch">${wsIc('search', 15)}<input type="search" data-q="1" value="${esc(spEntQ)}" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off"></label><div class="spseg" role="group" aria-label="Sort">` +
+    sorts
+      .map(
+        ([v, l]) =>
+          `<button type="button" data-a="esort" data-k="${kind}" data-s="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`,
+      )
+      .join('') +
+    `</div></div>`
+  );
+}
+function spEntFilter(q) {
+  spEntQ = q;
+  const t = q.trim().toUpperCase();
+  let n = 0;
+  document.querySelectorAll('#sppanel .spent').forEach((c) => {
+    const h = !!t && !c.dataset.name.includes(t);
+    c.hidden = h;
+    if (!h) n++;
+  });
+  const e = document.getElementById('spentnone');
+  if (e) e.hidden = n > 0 || !t;
+}
+function spEntCard(kind, name, meta, share, rec, can, more) {
+  const ch = kind === 'characters',
+    lab = ch
+      ? ['Who they are', 'Age, look, what they want, how they speak…']
+      : ['What it is like', 'Look, mood, sounds, practical notes…'];
+  const av = ch
+    ? `<span class="spav" style="--h:${spHue(name)}">${esc((name.match(/[A-Z0-9]/i) || ['?'])[0].toUpperCase())}</span>`
+    : `<span class="spav loc" style="--h:${spHue(name)}">${wsIc('pin', 17)}</span>`;
+  const acts = can
+    ? `<span class="spacts"><button type="button" class="spibx" data-a="rename" data-k="${kind}" data-name="${esc(name)}" title="Rename${ch ? ' (changes every cue)' : ''}" aria-label="Rename">${wsIc('pencil', 15)}</button>${rec ? `<button type="button" class="spibx danger" data-a="delrec" data-k="${kind}" data-id="${esc(rec.id)}" title="Remove the notes" aria-label="Remove the notes">${wsIc('trash', 15)}</button>` : ''}</span>`
+    : '';
+  return (
+    `<article class="spcard spent" data-name="${esc(name)}" style="--h:${spHue(name)}"><header>${av}<div class="spwho"><b>${esc(name)}</b><span class="spmeta">${meta}</span></div>${acts}</header>` +
+    (share != null
+      ? `<div class="spshare" title="Share of the busiest ${ch ? 'character' : 'place'}"><i style="width:${Math.max(3, Math.round(share * 100))}%"></i></div>`
+      : '') +
+    (more ? `<div class="spmore">${more}</div>` : '') +
+    (rec
+      ? `<div class="spgrid"><label class="spf"><span>${lab[0]}</span><textarea data-k="${kind}" data-id="${esc(rec.id)}" data-f="desc" placeholder="${lab[1]}" ${can ? '' : 'readonly'}>${esc(rec.desc || '')}</textarea></label><label class="spf"><span>Notes</span><textarea data-k="${kind}" data-id="${esc(rec.id)}" data-f="notes" placeholder="Anything to remember" ${can ? '' : 'readonly'}>${esc(rec.notes || '')}</textarea></label></div>`
+      : can
+        ? `<div class="spadd"><button type="button" data-a="addrec" data-k="${kind}" data-name="${esc(name)}">${wsIc('plus', 14)}<span>Add details</span></button></div>`
+        : '') +
+    `</article>`
+  );
+}
+function spCharsHtml() {
+  const cast = FL.cast(spDoc),
+    db = spDoc.characters,
+    can = spCan(),
+    seen = new Set(),
+    sort = spEntSort.characters;
+  const rows = cast.map((c) => ({
+    n: c.name,
+    c,
+    rec: db.find(
+      (r) =>
+        String(r.name || '')
+          .trim()
+          .toUpperCase() === c.name,
+    ),
+  }));
+  for (const c of cast) seen.add(c.name);
+  for (const r of db) {
+    const nm = String(r.name || '')
+      .trim()
+      .toUpperCase();
+    if (!seen.has(nm)) rows.push({ n: nm || '(unnamed)', c: null, rec: r });
+  }
+  if (sort === 'az') rows.sort((a, b) => a.n.localeCompare(b.n));
+  const mx = Math.max(1, ...cast.map((c) => c.words));
+  const cards = rows
+    .map(({ n, c, rec }) =>
+      spEntCard(
+        'characters',
+        n,
+        c
+          ? `<span>${spPl(c.speeches, 'speech').replace('speechs', 'speeches')}</span><span>${c.words.toLocaleString()} words</span><span>${spRanges(c.scenes) ? (c.scenes.size > 1 ? 'Scenes ' : 'Scene ') + spRanges(c.scenes) : 'Before the first scene'}</span>`
+          : '<span>Not in the script yet</span>',
+        c ? c.words / mx : null,
+        rec,
+        can,
+        '',
+      ),
+    )
+    .join('');
+  return (
+    `<div class="spent-wrap"><div class="sphead"><div><h2>Characters</h2><p class="spdim">${cast.length ? spPl(cast.length, 'character') + ' in the script. ' : ''}Names come from the character cues. Rename one here to change every cue at once.</p></div>${can ? `<button class="primary spnew" data-a="newrec" data-k="characters">${wsIc('plus', 15)}<span>New character</span></button>` : ''}</div>` +
+    (rows.length > 1
+      ? spEntTools('characters', [
+          ['lines', 'Most lines'],
+          ['az', 'A to Z'],
+        ])
+      : '') +
+    `<div class="spents">${cards || `<div class="spempty">${wsIc('cast', 28)}<b>No characters yet</b><span>Write a character cue in the script (a name in capitals before some dialogue) and they appear here.</span></div>`}</div><p id="spentnone" class="spdim" hidden>Nobody matches that name.</p></div>`
+  );
+}
+function spPlacesHtml() {
+  const pl = FL.places(spDoc).slice(),
+    db = spDoc.locations,
+    can = spCan(),
+    sort = spEntSort.locations;
+  if (sort === 'az') pl.sort((a, b) => a.name.localeCompare(b.name));
+  else pl.sort((a, b) => b.scenes - a.scenes || a.name.localeCompare(b.name));
+  const mx = Math.max(1, ...pl.map((p) => p.scenes));
+  const cards = pl
+    .map((p) =>
+      spEntCard(
+        'locations',
+        p.name,
+        p.scenes ? `<span>${spPl(p.scenes, 'scene')}</span>` : '<span>Not in the script yet</span>',
+        p.scenes ? p.scenes / mx : null,
+        db.find(
+          (r) =>
+            String(r.name || '')
+              .trim()
+              .toUpperCase() === p.name,
+        ),
+        can,
+        '',
+      ),
+    )
+    .join('');
+  return (
+    `<div class="spent-wrap"><div class="sphead"><div><h2>Locations</h2><p class="spdim">Places come from the scene headings (INT. KITCHEN - DAY gives KITCHEN).</p></div>${can ? `<button class="primary spnew" data-a="newrec" data-k="locations">${wsIc('plus', 15)}<span>New location</span></button>` : ''}</div>` +
+    (pl.length > 1
+      ? spEntTools('locations', [
+          ['scenes', 'Most scenes'],
+          ['az', 'A to Z'],
+        ])
+      : '') +
+    `<div class="spents">${cards || `<div class="spempty">${wsIc('pin', 28)}<b>No locations yet</b><span>Start a scene heading such as INT. KITCHEN - DAY and the place appears here.</span></div>`}</div><p id="spentnone" class="spdim" hidden>Nothing matches that name.</p></div>`
+  );
+}
+function spNotesHtml() {
+  const can = spCan();
+  return (
+    `<h2>Notes</h2><p class="spdim">Research, ideas, themes, to-dos: anything that should stay next to the script.</p>${can ? '<p><button class="primary" data-a="newrec" data-k="notes">+ New note</button></p>' : ''}<div class="spcards">` +
+    spDoc.notes
+      .map(
+        (n) =>
+          `<article class="spcard"><input class="spname" data-k="notes" data-id="${esc(n.id)}" data-f="title" value="${esc(n.title || '')}" placeholder="Title" ${can ? '' : 'readonly'}><input data-k="notes" data-id="${esc(n.id)}" data-f="cat" value="${esc(n.cat || '')}" placeholder="Category (research, theme, to-do…)" ${can ? '' : 'readonly'}><textarea class="tall" data-k="notes" data-id="${esc(n.id)}" data-f="body" placeholder="Write here" ${can ? '' : 'readonly'}>${esc(n.body || '')}</textarea>${can ? `<div class="sprow"><button class="danger" data-a="delrec" data-k="notes" data-id="${esc(n.id)}">Delete</button></div>` : ''}</article>`,
+      )
+      .join('') +
+    `</div>`
+  );
+}
+function spOutlineHtml() {
+  const sc = FL.scenes(spDoc),
+    est = FL.estimate(spDoc);
+  return (
+    `<h2>Outline</h2><p class="spdim">Your story at a glance. Click a scene to open it.</p><ol class="spoutline">` +
+    sc
+      .map(
+        (s) =>
+          `<li><button data-a="open" data-b="${s.i}"><b>${esc(s.title)}</b><span class="spdim">page ${est.pageOf(s.i)}${s.st ? ' · ' + esc(s.st) : ''}</span><span class="spsyn">${esc(s.syn || s.firstAction.slice(0, 160) || '')}</span></button></li>`,
+      )
+      .join('') +
+    `</ol>`
+  );
+}
+function spTitleHtml() {
+  const m = spDoc.meta,
+    can = spCan(),
+    ro = can ? '' : 'readonly';
+  const f = (k, l, ph) =>
+    spField(
+      l,
+      `<input data-top="meta" data-f="${k}" value="${esc(m[k] || '')}" placeholder="${ph || ''}" ${ro}>`,
+    );
+  return `<h2>Title page</h2><div class="spcard wide">${spField('Title', `<input data-top="title" data-f="title" value="${esc(spDoc.title || '')}" ${ro}>`)}${f('credit', 'Credit', 'Written by')}${f('author', 'Author')}${f('source', 'Based on', 'Based on the novel…')}
+    ${spField('Contact (bottom left)', `<textarea data-top="meta" data-f="contact" placeholder="Name&#10;email&#10;phone" ${ro}>${esc(m.contact || '')}</textarea>`)}${f('draft', 'Draft (bottom right)', 'First draft')}${f('date', 'Date')}${f('copyright', 'Copyright', '© 2026 …')}
+    <label class="spchk"><input type="checkbox" data-top="settings" data-f="titlePage" ${spDoc.settings.titlePage !== false ? 'checked' : ''} ${can ? '' : 'disabled'}> Print a title page</label></div>`;
+}
+const spSnip = () => `#import "screenplay.typ": screenplay\n#screenplay(json("${spName}"))`;
+function spExportHtml() {
+  const s = spDoc.settings,
+    can = spCan(),
+    dis = can ? '' : 'disabled';
+  const ck = (k, l, on) =>
+    `<label class="spchk"><input type="checkbox" data-top="settings" data-f="${k}" ${(on !== undefined ? on : s[k]) ? 'checked' : ''} ${dis}> ${l}</label>`;
+  const hasLib = files.has('screenplay.typ');
+  return `<h2>Export</h2><div class="spcards">
+    <article class="spcard"><header><b>PDF</b></header><p class="spdim">The pages come from Typst: Courier Prime 12 pt, ${s.paper === 'a4' ? 'A4' : 'US Letter'}, standard screenplay margins. The preview on the right is the real thing.</p><div class="sprow"><button class="primary" data-a="pdf">Download PDF</button></div></article>
+    <article class="spcard"><header><b>Printing</b></header>
+      ${ck('sceneNumbers', 'Scene numbers in both margins')}${ck('boldScenes', 'Bold scene headings')}${ck('more', '(MORE) and (CONT’D) when dialogue continues on the next page')}${ck('contd', '(CONT’D) when the same character speaks again after an action')}${ck('pageNumbers', 'Page numbers')}
+      <div class="sprow">${spField(
+        'Space before a scene heading',
+        spSelHtml(
+          `data-top="settings" data-f="sceneSpacing"`,
+          [
+            { v: '2', t: 'Two blank lines' },
+            { v: '1', t: 'One blank line' },
+          ],
+          String(+s.sceneSpacing === 1 ? 1 : 2),
+          !!dis,
+        ),
+      )}${spField(
+        'Paper',
+        spSelHtml(
+          `data-top="settings" data-f="paper"`,
+          [
+            { v: 'us-letter', t: 'US Letter' },
+            { v: 'a4', t: 'A4' },
+          ],
+          s.paper === 'a4' ? 'a4' : 'us-letter',
+          !!dis,
+        ),
+      )}</div></article>
+    <article class="spcard"><header><b>Files</b></header><p class="spdim">The .final file is plain JSON that Typst reads directly. Fountain is the plain-text format many other screenwriting programs use.</p><div class="sprow"><button data-a="dlfinal">Download .final</button><button data-a="dlfountain">Download Fountain</button></div></article>
+    <article class="spcard"><header><b>Use it in a Typst report</b></header><p class="spdim">Add these two lines to any Typst file in this project. The pages of the screenplay are inserted right there.</p><textarea class="mono" readonly rows="2" data-sel>${esc(spSnip())}</textarea>
+      <div class="sprow"><button data-a="copysnip">Copy</button>${can ? '<button data-a="addmain">Add to main.typ</button>' : ''}</div>
+      <p class="spdim">${hasLib ? 'The layout file <b>screenplay.typ</b> is in this project. You can edit it to change the look.' : '<b>screenplay.typ</b> is missing from this project, so the PDF cannot be built.'}${!hasLib && can ? ' <button data-a="addlib">Add it</button>' : ''}</p></article>
+  </div>`;
+}
+function spInspPaint() {
+  const p = spEl('spinsp');
+  if (!p || !spDoc || spView !== 'write') return;
+  const ci = spCurScene(spCur),
+    s = FL.scenes(spDoc).find((x) => x.i === ci),
+    can = spCan(),
+    dc = spCurDoc(),
+    dm = dc && !dc.virtual ? spDoc.blocks[dc.i] : null;
+  const docH = dm
+    ? `<h3>${dc.folder ? 'Folder' : 'Document'}</h3><input data-b="${dc.i}" data-f="ti" value="${esc(dm.ti || '')}" placeholder="Title" ${can ? '' : 'readonly'}><textarea data-b="${dc.i}" data-f="syn" placeholder="Synopsis: what is in this ${dc.folder ? 'folder' : 'document'}?" ${can ? '' : 'readonly'}>${esc(dm.syn || '')}</textarea><div class="spdim">${dc.words.toLocaleString()} words</div>`
+    : '';
+  if (!s) {
+    p.innerHTML =
+      docH +
+      `<h3>Scene info</h3><p class="spdim">Put the cursor in a scene to see its summary, status and number.</p>`;
+    return;
+  }
+  const keepFocus =
+    document.activeElement && p.contains(document.activeElement)
+      ? document.activeElement.dataset.f
+      : null;
+  const pk = s.i + '|' + (dm ? dc.i : -1);
+  if (keepFocus && p.dataset.b == pk) return;
+  p.dataset.b = pk;
+  p.innerHTML =
+    docH +
+    `<h3>Scene ${esc(s.n || s.num)}</h3><b class="spit">${esc(s.title)}</b>
+    <textarea data-b="${s.i}" data-f="syn" placeholder="Summary: what changes in this scene?" ${can ? '' : 'readonly'}>${esc(s.syn)}</textarea>
+    <div class="sprow">${spField('Status', spSelHtml(`data-b="${s.i}" data-f="st"`, spStatusOpts, s.st, !can))}${spField('Number', `<input data-b="${s.i}" data-f="n" value="${esc(s.n)}" placeholder="${s.num}" ${can ? '' : 'readonly'}>`)}</div>
+    <div class="spdim">${s.place ? esc(s.place) + (s.time ? ' · ' + esc(s.time) : '') + '<br>' : ''}${s.words} words</div>
+    <div>${s.chars.map(spChip).join('')}</div>`;
+}
+function spPanelInput(t, commit) {
+  if (t.dataset && t.dataset.q != null) {
+    spEntFilter(t.value);
+    return;
+  }
+  if (!spCan() || !spDoc) return;
+  const f = t.dataset.f;
+  if (!f) return;
+  const val = t.type === 'checkbox' ? t.checked : t.value;
+  if (t.dataset.b != null) {
+    const i = +t.dataset.b,
+      b = spDoc.blocks[i];
+    if (!b || (b.t !== 'scene' && b.t !== 'doc')) return;
+    const o = Object.assign({}, b);
+    if (val) o[f] = val;
+    else delete o[f];
+    spTx(() => spBSet(i, o));
+    const el = spDom.children[i];
+    if (el && b.t === 'doc') {
+      spPaint(el, o, i);
+      spBinderPaint();
+    } else if (el) {
+      el._s = FL.blockLine(o);
+      if (f === 'n') {
+        if (o.n) el.dataset.n = o.n;
+        else delete el.dataset.n;
+      }
+    }
+    spSoon(false, true);
+    return;
+  }
+  if (t.dataset.k) {
+    const k = t.dataset.k,
+      i = spDoc[k].findIndex((r) => r.id === t.dataset.id);
+    if (i < 0) return;
+    spTx(() => spRSet(k, i, Object.assign({}, spDoc[k][i], { [f]: val })));
+    return;
+  }
+  const top = t.dataset.top;
+  if (top === 'title') {
+    spTx(() => spTopSet('title', val));
+    return;
+  }
+  if (top === 'meta') {
+    spTx(() => spTopSet('meta', Object.assign({}, spDoc.meta, { [f]: val })));
+    return;
+  }
+  if (top === 'settings') {
+    if (!commit && t.type !== 'checkbox') return;
+    const v = f === 'sceneSpacing' ? +val : val;
+    spTx(() => spTopSet('settings', Object.assign({}, spDoc.settings, { [f]: v })));
+    spSheetClasses();
+    if (spView === 'export') spPanelSoon();
+  }
+}
+function spDownload(name, text, type) {
+  const a = document.createElement('a'),
+    u = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
+  a.href = u;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+const spBase = () =>
+  (spName || 'script')
+    .split('/')
+    .pop()
+    .replace(/\.final$/i, '');
+function spEnsureLib() {
+  if (!spCan() || !files) return false;
+  if (files.has('screenplay.typ')) {
+    const cur = files.get('screenplay.typ').toString(),
+      m = /final-lib (\d+)/.exec(cur),
+      nv = +(/final-lib (\d+)/.exec(SP_LIB) || [0, 0])[1];
+    if (m && +m[1] < nv) {
+      ydoc.transact(() => {
+        if (!files.has('screenplay-old.typ')) files.set('screenplay-old.typ', new Y.Text(cur));
+        const t = files.get('screenplay.typ');
+        t.delete(0, t.length);
+        t.insert(0, SP_LIB);
+      });
+      toast(
+        'Updated screenplay.typ to the newest layout. Your previous copy is kept as screenplay-old.typ',
+      );
+      return true;
+    }
+    return false;
+  }
+  files.set('screenplay.typ', new Y.Text(SP_LIB));
+  toast('Added screenplay.typ: the layout that turns this script into pages');
+  return true;
+}
+async function spPanelAct(b) {
+  const a = b.dataset.a;
+  if (a === 'raw') return spSetRaw(true);
+  if (a === 'repair') {
+    if (!spFix || !spCan()) return;
+    spYT.doc.transact(() => {
+      spYT.delete(0, spYT.length);
+      spYT.insert(0, FL.stringify(spFix));
+    }, SP_ORI);
+    spRemote();
+    return;
+  }
+  if (!spDoc) return;
+  if (a === 'open') {
+    spGoto(+b.dataset.b, 0);
+    return;
+  }
+  if (a === 'mv') {
+    spMoveScene(+b.dataset.b, b.dataset.d);
+    return;
+  }
+  if (a === 'esort') {
+    spEntSort[b.dataset.k] = b.dataset.s;
+    spPanelPaint();
+    return;
+  }
+  if (a === 'pdf') {
+    const x = document.querySelector('#dlmenu [data-dl=pdf]');
+    if (x) x.click();
+    return;
+  }
+  if (a === 'dlfinal') {
+    spDownload(spBase() + '.final', spYT.toString(), 'application/json');
+    return;
+  }
+  if (a === 'dlfountain') {
+    spDownload(spBase() + '.fountain', FL.toFountain(spDoc), 'text/plain');
+    return;
+  }
+  if (a === 'copysnip') {
+    try {
+      await navigator.clipboard.writeText(spSnip());
+      toast('Copied');
+    } catch {
+      toast('Select the text and copy it');
+    }
+    return;
+  }
+  if (a === 'addlib') {
+    spEnsureLib();
+    spPanelPaint();
+    return;
+  }
+  if (a === 'addmain') {
+    const m = files.get(typeof mainName === 'function' ? mainName() : 'main.typ');
+    if (!m) {
+      toast('There is no main file');
+      return;
+    }
+    if (/screenplay\s*\(/.test(m.toString())) {
+      toast('main.typ already uses the screenplay');
+      return;
+    }
+    spEnsureLib();
+    m.insert(m.length, '\n' + spSnip() + '\n');
+    toast('Added to ' + (typeof mainName === 'function' ? mainName() : 'main.typ'));
+    return;
+  }
+  if (!spCan()) return;
+  const k = b.dataset.k;
+  if (a === 'newrec') {
+    const nm = await askText(
+      k === 'notes' ? 'New note' : k === 'characters' ? 'New character' : 'New location',
+      { placeholder: k === 'notes' ? 'Title' : 'Name', ok: 'Add' },
+    );
+    if (!nm) return;
+    const rec =
+      k === 'notes'
+        ? { id: FL.uid(), title: nm, cat: '', body: '' }
+        : { id: FL.uid(), name: nm.trim().toUpperCase(), desc: '', notes: '' };
+    spTx(() => spRIns(k, spDoc[k].length, rec));
+    spPanelPaint();
+    return;
+  }
+  if (a === 'addrec') {
+    spTx(() =>
+      spRIns(k, spDoc[k].length, { id: FL.uid(), name: b.dataset.name, desc: '', notes: '' }),
+    );
+    spPanelPaint();
+    return;
+  }
+  if (a === 'delrec') {
+    const i = spDoc[k].findIndex((r) => r.id === b.dataset.id);
+    if (i < 0) return;
+    if (
+      !(await askConfirm(
+        k === 'notes' ? 'Delete this note?' : 'Remove these notes?',
+        k === 'notes'
+          ? 'It is deleted for everyone.'
+          : 'The notes are removed. The name stays in the script.',
+        { ok: k === 'notes' ? 'Delete' : 'Remove', danger: true },
+      ))
+    )
+      return;
+    spTx(() => spRDel(k, i));
+    spPanelPaint();
+    return;
+  }
+  if (a === 'rename') {
+    const old = b.dataset.name,
+      nm = await askText(k === 'characters' ? 'Rename character' : 'Rename location', {
+        value: old,
+        ok: 'Rename',
+        label:
+          'Every ' +
+          (k === 'characters' ? 'character cue' : 'scene heading') +
+          ' that uses “' +
+          old +
+          '” is changed.',
+      });
+    if (!nm || nm.trim().toUpperCase() === old) return;
+    spRename(k, old, nm.trim().toUpperCase());
+    spPanelPaint();
+  }
+}
+function spRename(k, old, nu) {
+  const re = new RegExp(spReEsc(old), 'gi'),
+    bl = spDoc.blocks,
+    recs = [];
+  spTx(() => {
+    bl.forEach((b, i) => {
+      if (k === 'characters' && b.t === 'character' && FL.baseName(b.x) === old)
+        spBSet(i, Object.assign({}, b, { x: b.x.replace(re, nu) }));
+      if (k === 'locations' && b.t === 'scene' && FL.parseHeading(b.x).place === old)
+        spBSet(i, Object.assign({}, b, { x: b.x.replace(re, nu) }));
+    });
+    const di = spDoc[k].findIndex(
+      (r) =>
+        String(r.name || '')
+          .trim()
+          .toUpperCase() === old,
+    );
+    if (di >= 0) spRSet(k, di, Object.assign({}, spDoc[k][di], { name: nu }));
+  });
+  spRenderAll();
+  spSoon();
+}

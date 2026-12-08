@@ -372,7 +372,7 @@ The workspace lives in the live document of its hidden project (`wsItems`, `wsCa
 
 ### Files in this folder
 
-- `aau-typst-editor-v30.html`: the web app (the server also answers at `/`)
+- `page/`: the web app (served at `/`): `index.html` with its styles (`css/`) and script (`js/`), one file per topic, which the server puts together into one page; [page/README.md](page/README.md) is a map of it
 - `server.js`: starts the server (`node server.js`)
 - `server/`: the server's code, one file per topic; [server/README.md](server/README.md) is a map of it
 - `vendor/libs.js`: the libraries the server uses (WebSocket, Yjs, git, email), bundled into one file so no `npm install` is needed

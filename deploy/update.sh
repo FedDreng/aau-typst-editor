@@ -24,14 +24,16 @@ else
   rel="$(dirname "$(find "$work/x" -maxdepth 3 -name server.js -not -path '*/node_modules/*' | head -n1)")"
 fi
 [ -f "$rel/server.js" ] || die "No server.js found in $src - is this the right download?"
-ls "$rel"/aau-typst-editor-v*.html >/dev/null 2>&1 || die "The editor page is missing from $src."
+[ -f "$rel/page/index.html" ] || die "The editor page (page/index.html) is missing from $src."
 for f in "$rel"/server.js "$rel"/server/*.js "$rel"/server/api/*.js; do
   [ -f "$f" ] || continue
   node --check "$f" || die "The new ${f#"$rel"/} cannot be run by this Node.js version ($(node -v))."
 done
-new_html="$(basename "$(ls "$rel"/aau-typst-editor-v*.html | sort -V | tail -n1)")"
-old_html="$(basename "$(ls "$APP_DIR"/aau-typst-editor-v*.html 2>/dev/null | sort -V | tail -n1)" 2>/dev/null || true)"
-echo "==> Updating ${old_html:-(none)} -> $new_html"
+# the page is put together from page/ when it is served; check now that every file it includes is there
+node -e 'const p = require("path").resolve; require(p(process.argv[1])).buildPage(p(process.argv[2]), p(process.argv[3]))' \
+  "$rel/server/page-build.js" "$rel/page/index.html" "$rel" \
+  || die "The editor page in $src is incomplete (see the error above)."
+echo "==> Updating $APP_DIR"
 
 echo "==> Saving a copy of the data first"
 bash "$APP_DIR/deploy/backup.sh" || die "The safety copy of the data failed, so nothing was changed."
@@ -55,7 +57,8 @@ echo "==> Restarting"
 systemctl restart aau-typst
 ok=0
 for _ in $(seq 1 40); do
-  if curl -fsS --max-time 3 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1; then ok=1; break; fi; sleep 1
+  # up, and serving the editor page
+  if curl -fsS --max-time 3 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 && curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORT/" 2>/dev/null; then ok=1; break; fi; sleep 1
 done
 if [ "$ok" != 1 ]; then
   echo "[x] The new version did not start. Last log lines:" >&2; journalctl -u aau-typst -n 25 --no-pager >&2 || true
@@ -64,5 +67,5 @@ if [ "$ok" != 1 ]; then
   for _ in $(seq 1 30); do curl -fsS --max-time 3 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 && { echo "The old version is running again. Your data was not changed by this attempt." >&2; exit 1; }; sleep 1; done
   die "The old version did not come back either. Look at:  journalctl -u aau-typst -n 100"
 fi
-echo "==> Done: $new_html is running. The previous version is kept in $PREV in case you need to go back:"
+echo "==> Done: the new version is running. The previous version is kept in $PREV in case you need to go back:"
 echo "    sudo rsync -a --delete $PREV/ $APP_DIR/ && sudo systemctl restart aau-typst"

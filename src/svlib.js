@@ -1,5 +1,5 @@
 'use strict';
-/* Shared by the browser (embedded into the page) and the server: survey questions, checking answers, summaries, CSV and the Typst data file.
+/* Shared by the browser (included into the page by page/js/surveys/svlib.js) and the server: survey questions, checking answers, summaries, CSV and the Typst data file.
    Everything that arrives from respondents is untrusted: it is checked against the questions here before anything is stored. */
 const TYPES=['short','long','choice','multi','drop','scale','number','date','section'];
 const TYPE_NAMES={short:'Short answer',long:'Paragraph',choice:'Multiple choice',multi:'Checkboxes',drop:'Dropdown',scale:'Scale',number:'Number',date:'Date',section:'Heading'};

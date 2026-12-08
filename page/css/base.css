@@ -1,0 +1,104 @@
+/*
+ * The basics: colours for the light and dark themes (the --variables every other
+ * file uses), the page, the header bar, buttons and text fields.
+ */
+
+:root {
+  --bg: #f6f7f9;
+  --panel: #fff;
+  --text: #1d2330;
+  --muted: #6b7385;
+  --border: #d9dde5;
+  --accent: #211a5e;
+  --accent-t: #fff;
+  --err: #b3261e;
+  --paper: #e9ebf0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161c;
+    --panel: #1c1f27;
+    --text: #e6e8ee;
+    --muted: #8d95a8;
+    --border: #2c303b;
+    --accent: #6c63ff;
+    --accent-t: #fff;
+    --err: #ff8a80;
+    --paper: #101216;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161c;
+  --panel: #1c1f27;
+  --text: #e6e8ee;
+  --muted: #8d95a8;
+  --border: #2c303b;
+  --accent: #6c63ff;
+  --accent-t: #fff;
+  --err: #ff8a80;
+  --paper: #101216;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.4 system-ui,
+    -apple-system,
+    Segoe UI,
+    sans-serif;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.logo {
+  font-weight: 700;
+  color: var(--accent);
+}
+.logo span {
+  color: var(--muted);
+  font-weight: 500;
+}
+.sp {
+  flex: 1;
+}
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:hover {
+  border-color: var(--accent);
+}
+button.primary {
+  background: var(--accent);
+  color: var(--accent-t);
+  border-color: var(--accent);
+}
+input {
+  font: inherit;
+  color: var(--text);
+}

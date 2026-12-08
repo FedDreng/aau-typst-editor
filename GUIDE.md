@@ -146,6 +146,16 @@ Month, week and day views with lectures, exams, meetings and other events (all-d
 - Google refreshes subscribed calendars by itself, usually every few hours up to a day, so changes are not instant there.
 - The time zone used for the feed is chosen in the feed dialog (your browser's zone by default).
 
+### Stand-up
+**Start the stand-up** near the top of the workspace sidebar (or *Start the stand-up* in <kbd>Ctrl</kbd>+<kbd>K</kbd>) goes through the day as a slideshow, made for a short morning meeting on a shared screen:
+- **Overview:** the date, the next milestone, and how many tasks were done since the last workday, are in progress, are due today or are late.
+- **Today and this week:** today's events, milestones and deadlines, and the next 7 days.
+- **Needs attention:** late tasks, and tasks that wait on a task that is not done yet (only shown when there are any).
+- **One slide per person:** what they finished since the last workday (on a Monday: since Friday), what they are working on, and their deadlines this week, with a timer so nobody talks for too long.
+- **Nobody has these yet:** tasks that are in progress or due this week but not given to anyone.
+
+Click a task to open it and change it right there; the slides update as you go. Use the arrow keys or <kbd>Space</kbd> to move, <kbd>F</kbd> for full screen and <kbd>Esc</kbd> to close.
+
 ### Who sees what
 On the home page, only you. On a team page, every team member (and nobody else: not people who merely hold the code of one of the team's projects). There is no view-only mode for the workspace.
 

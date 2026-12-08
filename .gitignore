@@ -1,17 +1,17 @@
 # Runtime data written by the server (user accounts, projects, uploads) — never commit
-data.json
-data.json.*
-docs/
-uploads/
-repos/
-surveys/
-thumbs/
-avatars/
-backups/
+/data.json
+/data.json.*
+/docs/
+/uploads/
+/repos/
+/surveys/
+/thumbs/
+/avatars/
+/backups/
 
 # Rebuildable caches
-cache/
-pkgcache/
+/cache/
+/pkgcache/
 
 # Real config / secrets (the *.example.* files are tracked)
 github-app.json

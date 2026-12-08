@@ -1,0 +1,282 @@
+/*
+ * Small fixes that come last so they win over the rules before them: icon
+ * buttons all the same size, menus that never squash their buttons, the profile
+ * button, an empty timeline, the preview bar, and the team-code pill.
+ */
+
+/* icon buttons drawn as icons: the same size, centred */
+.tb svg,
+.pkx svg,
+.wx svg,
+button[data-rm] svg,
+button[data-cx] svg,
+.ia svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.tb,
+.pkx,
+.wx,
+button[data-rm],
+button[data-cx] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pokepop .pkem .wsi {
+  width: 22px;
+  height: 22px;
+}
+
+@media (max-width: 900px) {
+  #wsroot.side-open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: rgba(0, 0, 0, 0.28);
+  }
+  #wside {
+    z-index: 7;
+  }
+}
+
+.modal .card {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal .card .adm {
+  max-height: min(38vh, 360px);
+  overflow-y: auto;
+}
+.adal {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.adal .mm {
+  margin: 0;
+}
+.adlist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.adr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 13px;
+}
+.adr span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.adr small {
+  color: var(--muted);
+}
+.adr button {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.adadd {
+  display: flex;
+  gap: 8px;
+}
+.adadd input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.adadd button {
+  margin: 0;
+}
+#pvnote {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+@media (max-width: 1500px) {
+  .spstat .sphint {
+    display: none;
+  }
+}
+/* menus: pop-ups never squash their buttons; lists only scroll when they have a search box */
+.modal .card > * {
+  flex-shrink: 0;
+}
+.ws-ml {
+  max-height: none;
+}
+.ws-menu:has(.ws-ms) .ws-ml {
+  max-height: min(340px, 50vh);
+}
+/* the profile button fades like the others */
+#acctbtn {
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+#acctbtn:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+#acctbtn[aria-expanded="true"] {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+#acctbtn:active {
+  opacity: 0.78;
+  transform: scale(0.94);
+}
+#acctbtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#acctmenu:not([hidden]) {
+  animation: wspop 0.14s ease-out;
+}
+/* an empty timeline keeps its message in view while the dates scroll */
+.tl-none {
+  position: sticky;
+  left: var(--lw, 280px);
+  width: min(440px, calc(100vw - 700px));
+  min-width: 260px;
+  box-sizing: border-box;
+  text-align: left;
+  padding: 36px 24px;
+}
+.sv-lw {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.sv-lw > .sv-li {
+  flex: 1;
+  min-width: 0;
+}
+.sv-lw .sv-ld {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  opacity: 0.55;
+  transition:
+    opacity 0.12s,
+    background 0.12s;
+}
+.sv-lw:hover .sv-ld,
+.sv-lw .sv-ld:focus-visible {
+  opacity: 1;
+}
+.sv-lw .sv-lt {
+  padding-right: 30px;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url(./fonts/AtkinsonMono-Regular.ttf) format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url(./fonts/AtkinsonMono-Bold.ttf) format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url(./fonts/OpenDyslexic-Regular.ttf) format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url(./fonts/OpenDyslexic-Bold.ttf) format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+body[data-efont="atkinson"] #editor .cm-editor .cm-content,
+body[data-efont="atkinson"] #editor .cm-editor .cm-gutters {
+  font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+body[data-efont="dyslexic"] #editor .cm-editor .cm-content,
+body[data-efont="dyslexic"] #editor .cm-editor .cm-gutters {
+  font-family: OpenDyslexic, "Comic Sans MS", sans-serif;
+  font-size: 13px;
+}
+body[data-efont="dyslexic"] #editor .cm-editor .cm-line {
+  line-height: 1.7;
+}
+#pvfol {
+  margin-right: 6px;
+}
+#pvfol.on {
+  background: rgba(108, 99, 255, 0.2);
+  color: var(--text);
+}
+#pvfol svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* the preview bar never pushes its controls outside the pane: the hint shortens instead */
+#preview .bar,
+.pane .bar {
+  min-width: 0;
+}
+.bar > span:first-child {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.bar > span:first-child #pvnote {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.bar .zc {
+  flex: none;
+}
+
+/* the team-code pill sits on the same line as the text around it */
+.tcreveal {
+  vertical-align: middle;
+  margin: -4px 2px;
+  position: relative;
+  top: -1px;
+}
+.modal p .tcreveal {
+  vertical-align: baseline;
+  top: 0;
+  margin: 0 2px;
+  transform: translateY(1px);
+}

@@ -86,7 +86,7 @@ if [ "$DRY" != 1 ]; then
   [ -d /run/systemd/system ] || die "This computer does not run systemd, which the installer needs."
 fi
 [ -f "$SRC/server.js" ] || die "server.js is not next to the deploy folder. Run the script from the unpacked release folder."
-ls "$SRC"/aau-typst-editor-v*.html >/dev/null 2>&1 || die "The editor page (aau-typst-editor-v*.html) is missing from $SRC."
+[ -f "$SRC/page/index.html" ] || die "The editor page (page/index.html) is missing from $SRC."
 OS_ID=unknown; OS_NAME=unknown
 if [ -r /etc/os-release ]; then OS_ID="$(. /etc/os-release; echo "${ID:-unknown}")"; OS_NAME="$(. /etc/os-release; echo "${PRETTY_NAME:-unknown}")"; fi
 case "$OS_ID" in ubuntu|debian) good "$OS_NAME" ;; *) warn "This script is written for Ubuntu/Debian; you have $OS_NAME. Continuing, but expect to fix things by hand." ;; esac

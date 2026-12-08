@@ -35,6 +35,7 @@ Your home page and every team page have a workspace that the whole team edits li
 - **Tasks:** a Kanban board with priorities, tags, people, dates, checklists and dependencies. [More](GUIDE.md#tasks)
 - **Timeline:** a Gantt chart of every task with dates and milestones. [More](GUIDE.md#timeline)
 - **Calendar:** lectures, exams and meetings with deadlines, and a feed you can subscribe to in Google, Apple or Outlook calendar. [More](GUIDE.md#calendar)
+- **Stand-up:** a slideshow for the daily meeting: today's calendar, what is late or stuck, and per person what they finished, are working on and have coming up. [More](GUIDE.md#stand-up)
 - **Surveys:** build a questionnaire, share a link, and put the answers straight into your report. [More](GUIDE.md#surveys-like-google-forms-with-the-results-inside-your-report)
 
 ### More
@@ -151,6 +152,16 @@ These work on the home page and team pages.
 | <kbd>←</kbd> / <kbd>→</kbd> | Previous / next (Timeline and Calendar) |
 | <kbd>D</kbd> / <kbd>W</kbd> / <kbd>M</kbd> | Day / week / month (Timeline and Calendar) |
 | <kbd>Ctrl</kbd> + <kbd>Enter</kbd> | Save and close the task or event you are editing |
+
+### Stand-up
+
+| Shortcut | What it does |
+| --- | --- |
+| <kbd>→</kbd> / <kbd>Space</kbd> | Next slide |
+| <kbd>←</kbd> / <kbd>Shift</kbd> + <kbd>Space</kbd> | Previous slide |
+| <kbd>Home</kbd> / <kbd>End</kbd> | First / last slide |
+| <kbd>F</kbd> | Full screen |
+| <kbd>Esc</kbd> | Close |
 
 ### Screenplays
 

@@ -4,7 +4,7 @@ APP_DIR="${APP_DIR:-/opt/aau-typst-editor}"; DATA_DIR="${DATA_DIR:-/var/lib/aau-
 h() { printf '\n== %s\n' "$*"; }
 envv() { [ -r "$ENV_FILE" ] && grep -E "^$1=" "$ENV_FILE" | tail -n1 | cut -d= -f2- || true; }
 PUB="$(envv PUBLIC_URL)"
-h "Version";        ls "$APP_DIR"/aau-typst-editor-v*.html 2>/dev/null | sed 's#.*/##' | sort -V | tail -n1; echo "node $(node -v 2>/dev/null)  caddy $(caddy version 2>/dev/null | awk '{print $1}')"
+h "Version";        echo "release of $(date -r "$APP_DIR/server.js" +%F 2>/dev/null || echo '?')"; echo "node $(node -v 2>/dev/null)  caddy $(caddy version 2>/dev/null | awk '{print $1}')"
 h "Editor service"; systemctl is-active aau-typst; systemctl show aau-typst -p ActiveEnterTimestamp -p MemoryCurrent -p NRestarts 2>/dev/null
 h "Health check";   curl -sS --max-time 5 "http://127.0.0.1:$PORT/healthz" || echo "no answer from the editor on port $PORT"
 if [ -n "$PUB" ] && [ "${PUB#https://}" != "$PUB" ]; then

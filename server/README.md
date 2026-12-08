@@ -48,8 +48,9 @@ The server is one Node.js program with no database and no `npm install`. The lib
 | [`backup.js`](backup.js) | The daily backup, and the full backup admins can download. |
 | [`static.js`](static.js) | Sending files: headers, caching, compressed copies, pictures. |
 | [`page.js`](page.js) | The editor page with its Content-Security-Policy, and the `/docs` page. |
+| [`page-build.js`](page-build.js) | Puts the editor page together from the files in [`../page/`](../page/README.md). |
 
-`../src/wslib.js` (calendar dates and the `.ics` feed) and `../src/svlib.js` (survey questions) are shared with the web page, which embeds the same code.
+`../src/wslib.js` (calendar dates and the `.ics` feed) and `../src/svlib.js` (survey questions) are shared with the web page, which includes the same files.
 
 ## How the code fits together
 

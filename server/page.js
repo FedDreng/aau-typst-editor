@@ -1,6 +1,7 @@
 /*
- * The pages themselves: the editor page (with a Content-Security-Policy
- * that lists exactly its own scripts) and the documentation page (/docs).
+ * The pages themselves: the editor page (put together from page/ by
+ * page-build.js, with a Content-Security-Policy that lists exactly its own
+ * scripts) and the documentation page (/docs).
  */
 
 const fs = require('fs');
@@ -9,30 +10,51 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 
 const { APP_DIR } = require('./config.js');
+const { logErr } = require('./util.js');
 const { MIME, fileVer, isHttps, notModified } = require('./static.js');
 const { SV_CSP } = require('./surveys.js');
+const { buildPage } = require('./page-build.js');
 
-// ---- the web page itself: scripts get a fingerprint, and the Content-Security-Policy lists exactly the inline scripts it contains
+// ---- the web page itself: put together from page/ (see page/README.md); scripts get a fingerprint,
+// and the Content-Security-Policy lists exactly the inline scripts it contains
+const PAGE = path.join(APP_DIR, 'page', 'index.html');
 let htmlRec = null,
-  htmlChecked = 0;
+  htmlChecked = 0,
+  htmlErr = '';
+// a fingerprint of the files the page is made of, and of the two scripts it loads
+function pageKey(files) {
+  const stamp = (f) => {
+    try {
+      const st = fs.statSync(f);
+      return st.size + ':' + st.mtimeMs;
+    } catch {
+      return '-';
+    }
+  };
+  const cj = path.join(APP_DIR, 'collab.js'),
+    tj = path.join(APP_DIR, 'typst-all-in-one.js');
+  return files
+    .map((f) => f + '=' + stamp(f))
+    .concat(fileVer(cj), fileVer(tj))
+    .join('|');
+}
 function loadHtml() {
   const now = Date.now();
   if (htmlRec && now - htmlChecked < 2000) return htmlRec;
   htmlChecked = now;
-  let names = [];
+  if (htmlRec && htmlRec.key === pageKey(htmlRec.files)) return htmlRec;
+  let built;
   try {
-    names = fs.readdirSync(APP_DIR).filter((n) => /^aau-typst-editor(-v\d+)?\.html$/.test(n));
-  } catch {}
-  if (!names.length) return null;
-  const vn = (n) => +(/-v(\d+)\.html$/.exec(n) || [0, 0])[1];
-  names.sort((a, b) => vn(b) - vn(a));
-  const file = path.join(APP_DIR, names[0]),
-    st = fs.statSync(file),
-    cj = path.join(APP_DIR, 'collab.js'),
-    tj = path.join(APP_DIR, 'typst-all-in-one.js');
-  const key = [file, st.size, st.mtimeMs, fileVer(cj), fileVer(tj)].join('|');
-  if (htmlRec && htmlRec.key === key) return htmlRec;
-  let html = fs.readFileSync(file, 'utf8');
+    built = buildPage(PAGE, APP_DIR);
+  } catch (e) {
+    // keep serving the last page that worked (if any) until the files are fixed
+    if (String(e) !== htmlErr) logErr('putting the editor page together', e);
+    htmlErr = String(e);
+    return htmlRec;
+  }
+  htmlErr = '';
+  const key = pageKey(built.files);
+  let html = built.html;
   html = html.replace(
     /(["'])\.\/(collab\.js|typst-all-in-one\.js)\1/g,
     (m0, q, f) => q + './' + f + '?v=' + fileVer(path.join(APP_DIR, f)) + q,
@@ -45,6 +67,7 @@ function loadHtml() {
   const body = Buffer.from(html);
   htmlRec = {
     key,
+    files: built.files,
     body,
     hashes,
     etag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 22),

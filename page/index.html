@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAU Typst Editor</title>
+<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161c" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex,nofollow">
+<style>
+/* The styles are in page/css/. The server puts each "include" file here, in this order (page/README.md). */
+/* include css/base.css */
+/* include css/editor.css */
+/* include css/tools.css */
+/* include css/phone.css */
+/* include css/dashboard.css */
+/* include css/dialogs.css */
+/* include css/preview-and-tiles.css */
+/* include css/panels-and-wrapped.css */
+/* include css/workspace.css */
+/* include css/standup.css */
+/* include css/tasks.css */
+/* include css/calendar.css */
+/* include css/timeline.css */
+/* include css/canvas.css */
+/* include css/surveys.css */
+/* include css/screenplay.css */
+/* include css/finishing-touches.css */
+</style>
+</head>
+<body>
+<script>try{if(localStorage.getItem('aau:token'))document.documentElement.classList.add('tok')}catch(e){}</script>
+<noscript><p style="font:16px system-ui,sans-serif;padding:2rem;max-width:34rem">AAU Typst Editor needs JavaScript. Please turn it on in your browser and reload the page.</p></noscript>
+<div id="auth"><div class="card">
+  <div class="logo" style="font-size:20px"><img class="lg" alt="" style="width:34px;height:34px;border-radius:8px">AAU <span>Typst Editor</span></div>
+  <p id="atitle" style="color:var(--muted)">Log in with your school email</p>
+  <input id="aname" placeholder="Your name (shown to collaborators)" hidden>
+  <input id="acode" placeholder="6-digit code from your email" inputmode="numeric" autocomplete="one-time-code" maxlength="6" hidden>
+  <input id="aemail" type="email" placeholder="name26@student.aau.dk" autocomplete="username">
+  <div id="ahint">Use your public-facing student mail, in the format <b>name26@student.aau.dk</b>.</div>
+  <input id="apw" type="password" placeholder="Password" autocomplete="current-password">
+  <div id="aerr"></div>
+  <button id="ago" class="primary">Log in</button>
+  <button id="aresend" class="alt" hidden>Send a new code</button>
+  <button id="aforgot" class="alt" hidden>Forgot your password?</button>
+  <button id="aswitch" class="alt">No account? Create one</button>
+  <button id="aprivacy" class="alt">What do we store about you?</button>
+</div></div>
+<div id="unaff">Unofficial student project - not affiliated with Aalborg University (AAU) or Typst</div>
+<header>
+  <div class="logo"><img class="lg" alt="">AAU <span>Typst Editor</span></div>
+  <span class="vsep" id="hsep"></span>
+  <button id="back" title="Back to all projects"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg><span>Projects</span></button>
+  <span id="htitle"></span>
+  <div class="sp"></div><nav id="wstabs" role="tablist" aria-label="Workspace views"></nav><div class="sp"></div>
+  <div id="users"></div>
+  <button id="share" class="primary">Share</button>
+  <div id="gitwrap" class="gitgrp" style="display:none" role="group" aria-label="GitHub"><span class="gi" aria-hidden="true"></span><span class="gsep"></span><button id="gitpush" aria-label="Push to GitHub"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button id="gitpull" aria-label="Pull from GitHub"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
+  <div id="dlwrap"><button id="dl" class="primary" title="Download" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg><span>Download</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div id="dlmenu" hidden><button data-dl="pdf">PDF document</button><button data-dl="pdfa" title="Archive format (PDF/A-2b) that some schools ask for">PDF/A (archive)</button><button data-dl="png">PNG images…</button><button data-dl="svg">SVG pages…</button><button data-dl="zip">ZIP with all files</button></div></div>
+  <button id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><div id="acct" style="display:none"><button id="acctbtn" title="Account" aria-haspopup="true"></button><div id="acctmenu" hidden></div></div>
+  <input type="file" id="avin" accept="image/*" hidden>
+</header>
+<nav id="wstabs2" role="tablist" aria-label="Workspace views"></nav>
+<div id="dash" hidden><aside id="dside"></aside><section id="dmain"></section></div>
+<main id="ed" hidden>
+  <aside id="side"><nav id="rail">
+    <button data-tab="files" title="Files" class="on"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></button>
+    <button data-tab="vc" title="Version control"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="5.5" r="2.2"/><circle cx="6.5" cy="18.5" r="2.2"/><circle cx="17.5" cy="9" r="2.2"/><path d="M6.5 7.7v8.6M17.5 11.2c0 3.6-4 3.4-10 5"/></svg></button>
+    <button data-tab="comments" title="Comments" style="display:none"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/></svg><i class="bdg" id="cbadge" hidden></i></button>
+    <button data-tab="search" title="Search and replace (Ctrl/Cmd+Shift+F)"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></button>
+    <button data-tab="chat" title="Chat"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-5 4v-4H6a2 2 0 0 1-2-2z"/><path d="M8 9h8M8 12h5"/></svg><i class="bdg" id="chbadge" hidden></i></button>
+    <button data-tab="pkgs" title="Packages"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></button>
+    <button data-tab="bookmarks" title="Bookmarks"><svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button>
+    <button data-tab="outline" title="Outline"><svg viewBox="0 0 24 24"><path d="M4 6h16M8 12h12M12 18h8"/></svg></button>
+    <button data-tab="script" title="Screenplay" style="display:none"><svg viewBox="0 0 24 24"><rect x="3.5" y="10.5" width="17" height="10" rx="2"/><path d="m3.5 10.5.9-4.3 16.1 2.6-.6 1.7M8.2 7l-1.4 3.5M12.9 7.8l-1.4 2.7M17.6 8.6l-1.4 1.9"/></svg></button>
+    <div class="rsp"></div>
+    <button data-tab="settings" title="Project settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </nav><div id="side-body"></div></aside><div class="grip" id="sdiv" title="Drag to resize"></div>
+  <section class="pane" id="epane">
+    <div class="bar"><span id="fname">No file</span><span class="bgrp"><button id="wslinks" hidden title="Linked tasks" aria-label="Tasks and cards linked to this file"><svg viewBox="0 0 24 24"><path d="m20 11-8.2 8.2a5 5 0 0 1-7-7L13.5 3.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5L14.6 7"/></svg><span></span></button><button id="wc" title="Word, character and page count" aria-label="Document statistics"></button><button id="bmbtn" title="Bookmark this line (Ctrl/Cmd+Alt+B)" aria-label="Bookmark this line"><svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button><button id="bibbtn" title="Add a reference (BibTeX)" aria-label="Add a reference"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6"/></svg></button><button id="tblbtn" title="Table editor" aria-label="Table editor"><svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4 10h16M4 14.5h16M9.5 10v9"/></svg></button><button id="cbtn" title="Comment on selection (Ctrl/Cmd+Shift+L)" aria-label="Add comment"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5zM12 7.5v6M9 10.5h6"/></svg></button><span id="conn"></span></span></div>
+    <div id="editor"></div><div id="spv" hidden></div>
+    <div id="imgview" hidden></div>
+  </section>
+  <div id="divider" class="grip" title="Drag to resize"></div>
+  <section class="pane" style="position:relative">
+    <div class="bar"><span>Preview <small id="pvnote" style="opacity:.7">· double-click text, or click a picture or table, to jump to the source</small></span><span class="zc"><button type="button" id="pvfol" class="ia" title="Preview follows your cursor in the markup" aria-label="Preview follows your cursor" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><span id="zoomctl"><button id="zout" title="Zoom out">&#8722;</button><button id="zval" title="Zoom presets" aria-haspopup="true">100%</button><button id="zin" title="Zoom in">+</button><div id="zmenu" hidden></div></span><button id="svbtn" hidden title="Surveys" aria-label="Survey data for your report"><svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17.5" rx="2.4"/><path d="M8.5 3.5V2.5h7v1M8.5 9.5h.01M8.5 13.5h.01M8.5 17.5h.01M11.5 9.5h4M11.5 13.5h4M11.5 17.5h2.5"/></svg><b hidden></b></button><button id="errbtn" title="Show errors" aria-label="Show errors"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg><b>1</b></button><span id="status">Loading compiler…</span></span></div>
+    <div id="view"><div id="msg">Loading the Typst compiler…</div></div>
+    <pre id="err"></pre>
+    <div id="hist" hidden></div>
+  </section>
+  <div id="wsroot" hidden><aside id="wside" aria-label="Workspace"></aside><section id="wsmain" tabindex="-1" aria-label="Workspace view"></section></div>
+</main>
+<div id="toast"></div>
+<button id="mvtoggle" class="primary">Preview</button>
+<div id="dropzone"><span>Drop files to add them to this project<small>Drop images onto the editor to insert them at that spot</small></span></div>
+<input id="up" type="file" accept=".typ,.md,.final,.fountain,.png,.jpg,.jpeg,.gif,.svg,.webp,.pdf,.csv,.json,.txt,.bib,.yml,.yaml" multiple hidden><input id="upd" type="file" webkitdirectory multiple hidden>
+<script src="./collab.js"></script>
+<script>
+// The script is in page/js/. The server puts each "include" file here, in this order (page/README.md).
+// It is one script: every file can call the functions of every other file, but code that runs
+// straight away (not inside a function) can only use what the files before it have set up.
+// include js/app/start.js
+// include js/app/login.js
+// include js/app/wrapped.js
+// include js/editor/table-editor.js
+// include js/editor/bibtex.js
+// include js/editor/bookmarks.js
+// include js/editor/main-document.js
+// include js/app/dropdown-and-spelling.js
+// include js/app/crop-picture.js
+// include js/dashboard/zip-import.js
+// include js/editor/paste-picture.js
+// include js/editor/compiler-errors.js
+// include js/dashboard/team-order.js
+// include js/app/supervisor-pages.js
+// include js/editor/preview-to-source.js
+// include js/workspace/wslib.js
+// include js/workspace/store.js
+// include js/workspace/ui.js
+// include js/workspace/shell.js
+// include js/workspace/palette.js
+// include js/workspace/standup.js
+// include js/workspace/project-settings.js
+// include js/workspace/item-dialog.js
+// include js/workspace/tasks.js
+// include js/workspace/calendar.js
+// include js/workspace/timeline.js
+// include js/workspace/canvas.js
+// include js/app/drop-folders.js
+// include js/surveys/svlib.js
+// include js/surveys/surveys.js
+// include js/surveys/survey-data.js
+// include js/screenplay/finallib.js
+// include js/screenplay/setup.js
+// include js/screenplay/editor.js
+// include js/screenplay/writing-view.js
+// include js/screenplay/panel.js
+// include js/screenplay/views.js
+// include js/screenplay/open-close.js
+// include js/editor/long-documents.js
+// include js/editor/rename-file.js
+// include js/workspace/prefetch.js
+// include js/app/dropdowns.js
+// include js/editor/font-and-follow.js
+// include js/app/login-actions.js
+// include js/app/accounts.js
+// include js/app/projects.js
+// include js/editor/sidebar.js
+// include js/editor/history.js
+// include js/editor/compile.js
+// include js/dashboard/dashboard.js
+// include js/app/dialogs.js
+// include js/editor/uploads.js
+// include js/editor/preview.js
+// include js/app/theme.js
+// include js/editor/comments.js
+// include js/editor/outline.js
+// include js/editor/panes-and-zoom.js
+// include js/dashboard/thumbnails.js
+// include js/editor/citations.js
+// include js/app/boot.js
+// include js/editor/search-chat-export.js
+// include js/app/accessibility.js
+</script>
+</body>
+</html>
