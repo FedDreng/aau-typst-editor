@@ -1,11 +1,8 @@
 <div align="center">
 
-<img src="icons/logo-512.png" alt="AAU Typst Editor logo" width="104">
+<a href="https://typstaau.online"><img src=".github/readme/banner.png" alt="AAU Typst Editor: write Typst reports together, live, in the browser" width="100%"></a>
 
-# AAU Typst Editor
-
-**Write Typst reports together, live, in the browser.**<br>
-Plus a canvas, tasks, a timeline, a calendar and surveys for planning the project around the report.
+<br>
 
 <a href="https://typstaau.online"><img src=".github/readme/globe.svg" width="16" height="16" alt=""> <b>Open the editor</b></a>
 &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -13,8 +10,13 @@ Plus a canvas, tasks, a timeline, a calendar and surveys for planning the projec
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="DEPLOY.md"><img src=".github/readme/code.svg" width="16" height="16" alt=""> <b>Host your own</b></a>
 
+<br>
+
+<sub><b>Nothing to install</b> &nbsp;·&nbsp; <b>Compiles in your browser</b> &nbsp;·&nbsp; <b>Free for AAU students</b> &nbsp;·&nbsp; <b>Run your own in minutes</b></sub>
+
 <br><br>
 
+<!-- Hero shot: swap this for the GIF when it arrives (same alt text, width 100%). -->
 <img src=".github/readme/screenshots/editor.png" alt="The editor: Typst source on the left, the live preview of the report on the right" width="100%">
 
 </div>
@@ -108,6 +110,22 @@ Open http://localhost:8001 and create an account. (On Windows you can also doubl
 
 **Putting it online for your group?** The [hosting guide](DEPLOY.md) takes a fresh Ubuntu 24.04 server to https, a firewall, email codes, automatic updates and nightly backups, step by step.
 
+## Under the hood
+
+```mermaid
+flowchart LR
+  subgraph B["Your browser"]
+    E["Editor<br/>CodeMirror 6"] --> C["Typst compiler<br/>WebAssembly"]
+    C --> P["Live preview"]
+  end
+  E <-->|"live edits (Yjs)<br/>over a WebSocket"| S["Node.js server"]
+  S --> D[("Data folder<br/>projects, files,<br/>git history")]
+  S <-->|"push and pull"| G["GitHub"]
+  S -->|"packages, once"| T["packages.typst.org"]
+```
+
+Typst runs **in each student's browser**, so the server only syncs keystrokes and stores files: one small virtual machine is enough for a whole class. Everything the page needs (compiler, fonts, packages) comes from your own server, never from a third party.
+
 ## Documentation
 
 - **[Features and shortcuts](FEATURES.md):** everything it can do, and every keyboard shortcut.
@@ -121,3 +139,10 @@ The same pages are on the website at [typstaau.online/docs](https://typstaau.onl
 The built-in **AAU Quick Report** template is [AAU-Typst-Template](https://github.com/Naitsabot/AAU-Typst-Template) by Sebastian H. Lorenzen ([@Naitsabot](https://github.com/Naitsabot)), bundled unchanged under its MIT licence (`templates/aau-quick-report/LICENSE`). If you like it, give that repo a star.
 
 Built with [Typst](https://typst.app) and [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) (compiled in the browser), [CodeMirror 6](https://codemirror.net), [Yjs](https://yjs.dev) and [ws](https://github.com/websockets/ws). Third-party parts keep their own licences: Typst and typst.ts (Apache-2.0), the default Typst fonts (see `fonts/typst/NOTICE.txt`), CodeMirror, Yjs and ws (MIT).
+
+<br>
+
+<div align="center">
+<img src="icons/icon-64.png" width="32" height="32" alt=""><br>
+<sub>Made by students in Aalborg, with <a href="https://claude.ai">Claude</a>. Not an official AAU or Typst product.</sub>
+</div>
