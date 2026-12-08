@@ -13,6 +13,10 @@ Plus a canvas, tasks, a timeline, a calendar and surveys for planning the projec
 &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="DEPLOY.md"><img src=".github/readme/code.svg" width="16" height="16" alt=""> <b>Host your own</b></a>
 
+<br><br>
+
+<img src=".github/readme/screenshots/editor.png" alt="The editor: Typst source on the left, the live preview of the report on the right" width="100%">
+
 </div>
 
 > [!IMPORTANT]
@@ -57,6 +61,29 @@ Build a questionnaire, share a link, and put the answers straight into your repo
 <img src=".github/readme/screenplay.svg" width="22" height="22" alt=""><br>
 <b>Screenplays</b><br>
 A proper script view, with Typst doing the layout.
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/screenshots/timeline.png" alt="Timeline: a Gantt chart of the team's tasks with dependencies and a milestone"><br>
+<b>Timeline:</b> tasks with dates as a Gantt chart, with dependencies and milestones.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/screenshots/calendar.png" alt="Calendar: a month view with tasks, meetings and the hand-in"><br>
+<b>Calendar:</b> lectures, meetings and deadlines, also as a feed for your own calendar app.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src=".github/readme/screenshots/screenplay.png" alt="Screenplay: the script view next to the pages Typst makes"><br>
+<b>Screenplays:</b> write in a script view, and Typst makes the pages.
+</td>
+<td valign="top">
+<img src=".github/readme/screenshots/canvas.png" alt="Canvas: notes, a task and a milestone on a shared board"><br>
+<b>Canvas:</b> notes, links, pictures and live task cards on one shared board.
 </td>
 </tr>
 </table>
