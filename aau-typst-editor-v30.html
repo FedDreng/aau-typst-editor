@@ -166,6 +166,10 @@ body.dragging{cursor:col-resize;user-select:none}body.dragging iframe,body.dragg
 #errbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #errbtn b{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--err);color:var(--bg);font:700 10px/15px system-ui,sans-serif;text-align:center}
 #msg{padding:30px;text-align:center;color:var(--muted)}
+.pv-wait{display:flex;align-items:center;justify-content:center;gap:10px;min-height:160px;font-size:13px}
+.pv-spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:pvspin .8s linear infinite;flex:none}
+@keyframes pvspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pv-spin{animation:none}}
 #users{display:flex;gap:6px;align-items:center}
 .av{--s:30px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:calc(var(--s) * .4);line-height:1;overflow:hidden;position:relative;user-select:none}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1439,9 +1443,10 @@ body[data-wsv=canvas] #toast{bottom:80px}
 .spempty span{max-width:360px;font-size:13px;line-height:1.45}
 .spempty svg{width:28px;height:28px;opacity:.7}
 #spside .spdoc span.sptw{pointer-events:none}
-body.wsLoad::after{content:"";position:fixed;left:0;top:0;height:2px;width:30%;background:var(--accent,#5b8cff);z-index:9999;animation:wsld 1s ease-in-out infinite}
+body.wsLoad::after,body.wsSync::after{content:"";position:fixed;left:0;top:0;height:2px;width:30%;background:var(--accent,#5b8cff);z-index:9999;animation:wsld 1s ease-in-out infinite}
 @keyframes wsld{0%{left:-30%}100%{left:100%}}
 body.wsLoad{cursor:progress}
+.ws-wait{display:flex;align-items:center;justify-content:center;gap:10px;min-height:260px;height:100%;color:var(--muted);font-size:14px}
 /* icon buttons drawn as icons: the same size, centred */
 .tb svg,.pkx svg,.wx svg,button[data-rm] svg,button[data-cx] svg,.ia svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .tb,.pkx,.wx,button[data-rm],button[data-cx]{display:inline-flex;align-items:center;justify-content:center}
@@ -2042,6 +2047,11 @@ function updatePvNote(){
   else n.textContent=(active&&/\.final$/i.test(active))?'':'· double-click text, or click a picture or table, to jump to the source';
 }
 function recompileNow(){lastSvg='';updatePvNote();render(true);refreshOutline();compile()}
+/* the preview never shows one document while another is compiling: pvShown is the project/file it currently shows */
+let pvShown='';
+function pvBlank(t,k){const h=$('view');if(!h)return;const m=document.createElement('div');m.id='msg';m.className='pv-wait';m.dataset.k=k||'';
+  if(t){const sp=document.createElement('span');sp.className='pv-spin';m.append(sp,t)}
+  h.replaceChildren(m);h.scrollTop=0;pvPrev=[];lastSvg='';lastPageCount=0;pvShown=''}
 function setPreview(n){localPrev=(!n||n===mainName())?null:n;recompileNow()}
 function setMain(n){
   if(!ydoc||!proj||!proj.canEdit||!files||!files.has(n))return;
@@ -3073,7 +3083,7 @@ function wsMd(src){
 
 /* ---------- the shell: views, tabs, shortcuts, sidebar ---------- */
 const WS={
-  on:false,tab:'docs',views:{},filter:{q:'',tags:[],who:[],pri:[],hideDone:false},ver:0,drawn:{},
+  on:false,synced:false,tab:'docs',views:{},filter:{q:'',tags:[],who:[],pri:[],hideDone:false},ver:0,drawn:{},
   register(v){this.views[v.id]=v},
   canEdit:()=>!!(proj&&proj.canEdit),
   isWs:()=>!!(proj&&proj.ws),
@@ -3100,12 +3110,21 @@ const WS={
     wsPeopleLoad();
     WS.unsub=WSD.on(ch=>WS.changed(ch));
     scope=proj.team||'';store.set('aau:scope',scope);wsDashLoad();
+    /* views are drawn once the workspace data has arrived, so nobody sees an empty board (or "make your first survey") that then fills up */
+    WS.synced=!!(provider&&provider.synced);clearTimeout(WS.slowT);
+    if(!WS.synced&&provider){
+      const p=provider;document.body.classList.add('wsSync');
+      const done=st=>{if(!st)return;try{p.off('sync',done)}catch{}clearTimeout(WS.slowT);if(provider!==p||!WS.on||WS.synced)return;
+        WS.synced=true;document.body.classList.remove('wsSync');WS.drawn={};WS.ver++;WS.show(WS.tab,{quiet:true})};
+      p.on('sync',done);
+      WS.slowT=setTimeout(()=>{if(provider===p&&WS.on&&!WS.synced)$('wsmain').querySelectorAll('.ws-wait span:last-child').forEach(n=>n.textContent='Still connecting to the server…')},6000);
+    }
     const want=wsWant||store.get('aau:wstab:'+proj.id);wsWant=null;
     WS.show(want&&WS_REAL.includes(want)?want:'canvas',{quiet:true});
     WS.renderTabs();
   },
   onClose(){
-    if(!WS.on)return;WS.on=false;if(WS.unsub){WS.unsub();WS.unsub=null}
+    if(!WS.on)return;WS.on=false;WS.synced=false;clearTimeout(WS.slowT);document.body.classList.remove('wsSync');if(WS.unsub){WS.unsub();WS.unsub=null}
     wsFloatClose();document.body.classList.remove('wsOn');delete document.body.dataset.wsv;
     $('wsroot').hidden=true;[...$('ed').children].forEach(c=>{if(c.id!=='wsroot')c.inert=false});
     WSD.detach();WS.tab='docs';
@@ -3128,14 +3147,15 @@ const WS={
       if(!host){host=document.createElement('div');host.className='wsv';host.dataset.v=id;host.tabIndex=-1;main.appendChild(host)}
       host.hidden=false;
       const v=WS.views[id];
-      if(v&&(WS.drawn[id]!==WS.ver||!host.firstChild)){WS.drawn[id]=WS.ver;try{v.render(host)}catch(e){console.error(e);host.innerHTML='<div class="ws-empty"><b>Something went wrong showing this view.</b><p>Try another tab and come back.</p></div>'}}
+      if(!WS.synced){if(!host.querySelector('.ws-wait')){const nm=(WS_VIEWS.find(x=>x[0]===id)||[,''])[1];host.innerHTML=`<div class="ws-wait"><span class="pv-spin"></span><span>Loading ${esc(nm.toLowerCase())}…</span></div>`}WS.drawn[id]=-1}
+      else if(v&&(WS.drawn[id]!==WS.ver||!host.firstChild||host.querySelector(':scope > .ws-wait'))){WS.drawn[id]=WS.ver;try{v.render(host)}catch(e){console.error(e);host.innerHTML='<div class="ws-empty"><b>Something went wrong showing this view.</b><p>Try another tab and come back.</p></div>'}}
       wsRenderSide();
       if(!o.quiet)setTimeout(()=>{if(WS.tab===id){const f=host.querySelector('[data-autofocus]');(f||host).focus({preventScroll:true})}},0);
     }else{
       if(!o.quiet&&prev!=='docs'&&view)setTimeout(()=>{try{view.focus()}catch{}},0);
       if(view){try{view.requestMeasure()}catch{}}
     }
-    if(WS.views[id]&&WS.views[id].onShow)try{WS.views[id].onShow()}catch{}
+    if(WS.synced&&WS.views[id]&&WS.views[id].onShow)try{WS.views[id].onShow()}catch{}
   },
   cycle(d){const v=WS.real();const i=Math.max(0,v.indexOf(WS.tab));WS.show(v[(i+d+v.length)%v.length])},
   changed(ch){
@@ -3148,7 +3168,7 @@ const WS={
       WS.renderTabs();
       const host=$('wsmain').querySelector('.wsv[data-v="'+WS.tab+'"]'),v=WS.views[WS.tab];
       wsRenderSide();
-      if(host&&v){WS.drawn[WS.tab]=WS.ver;try{if(v.update)v.update(c,host);else v.render(host)}catch(e){console.error(e)}}
+      if(host&&v&&WS.synced){WS.drawn[WS.tab]=WS.ver;try{if(v.update)v.update(c,host);else v.render(host)}catch(e){console.error(e)}}
     });
   },
   renderTabs(){
@@ -3270,7 +3290,7 @@ function wsRenderSide(){
   el.innerHTML=head+
     (can?`<div class="ws-new"><button type="button" data-wsa="new-task">${wsIc('plus',15)}Task</button><button type="button" data-wsa="new-note">${wsIc('plus',15)}Note</button><button type="button" data-wsa="new-event">${wsIc('plus',15)}Event</button></div>`:'')+
     `<div class="ws-sec"><div class="ws-st"><span>Projects</span><button type="button" class="ws-ib" data-wsa="all-proj" title="All projects" aria-label="All projects">${wsIc('projects',16)}</button></div>${pl}</div>`+
-    `<div class="ws-sec"><div class="ws-st"><span>Coming up</span></div>${up.length?up.map(row).join(''):'<p class="ws-none">Nothing scheduled. Give a task a date, or add an event, and it shows up here.</p>'}</div>`+
+    `<div class="ws-sec"><div class="ws-st"><span>Coming up</span></div>${!WS.synced?'<p class="ws-none">Loading…</p>':up.length?up.map(row).join(''):'<p class="ws-none">Nothing scheduled. Give a task a date, or add an event, and it shows up here.</p>'}</div>`+
     `<div class="ws-foot"><button type="button" data-wsa="feed">${wsIc('rss',15)}Calendar feed</button><button type="button" data-wsa="keys">${wsIc('kbd',15)}Shortcuts</button></div>`;
   el.scrollTop=st;if(typeof fillAvatars==='function')fillAvatars(el);
 }
@@ -8934,11 +8954,12 @@ function teardown(){
   WS.onClose();SVP.close();SP.close();
   closeAssetView();
   if(view){try{view.destroy()}catch(e){}view=null} if(provider){const p=provider;provider=null;try{p.destroy()}catch(e){}} if(ydoc){const y=ydoc;ydoc=null;try{y.destroy()}catch(e){}}
-  pvTok++;pvPrev=[];lastSvg='';comments=[];activeCid=null;proj=null;remoteInfo=null;files=null;assets=null;dirs=null;active=null;assetCache.clear();commits=[];$('hist').hidden=true;$('fname').textContent='No file';$('users').innerHTML='';
+  pvTok++;pvBlank(ready?'Opening…':'Loading the Typst compiler…');clearErr();if(ready)statusEl.textContent='';comments=[];activeCid=null;proj=null;remoteInfo=null;files=null;assets=null;dirs=null;active=null;assetCache.clear();commits=[];$('hist').hidden=true;$('fname').textContent='No file';$('users').innerHTML='';
 }
 async function openProject(c){
   c=String(c||'').trim();if(!/^[A-Za-z0-9]{4,16}$/.test(c))throw new Error('That project link is not valid');
-  const m=await docFetch(c); teardown(); proj=m; setMode('editor');
+  let m;document.body.classList.add('wsLoad');try{m=await docFetch(c)}finally{document.body.classList.remove('wsLoad')}
+  teardown(); proj=m; setMode('editor');if(!m.ws)$('editor').innerHTML='<div class="pv-wait"><span class="pv-spin"></span>Opening '+esc(m.title||'the project')+'…</div>';
   proj.ws=!!m.ws; if(!m.ws)store.set('aau:last',m.code); if(location.hash.slice(1)!==m.code) location.hash=m.code;
   ydoc=new Y.Doc(); files=ydoc.getMap('files'); assets=ydoc.getMap('assets'); dirs=ydoc.getMap('dirs'); closedDirs=new Set();
   provider=new C.WebsocketProvider((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws',m.code,ydoc,{protocols:['aau.v1',token]});
@@ -9373,19 +9394,24 @@ async function diagnose(){
     const rank={error:0,warning:1,hint:2};return (o.diagnostics||[]).slice().sort((a,b)=>(rank[a.severity]??3)-(rank[b.severity]??3))}catch{return null}
 }
 async function compile(){
+  if(ready&&proj&&!proj.ws&&files&&provider&&provider.synced&&!files.has(previewName())){const w=$('view').querySelector('.pv-wait');if(w)w.textContent='Nothing to preview yet: add a .typ file to the project.'}
   if(!ready||!proj||!files||!files.has(previewName())) return;
   if(busy){again=true;return} busy=true;again=false;statusEl.textContent='Compiling…';
+  const pk=proj.code+'/'+previewName(),same=()=>proj&&proj.code+'/'+previewName()===pk;if(pk!==pvShown){const w=$('view').querySelector('.pv-wait');if(!w||w.dataset.k!==pk)pvBlank('Compiling '+previewName()+'…',pk)}
   const t0=performance.now();
   try{
     await prepare();
     const svg=await $typst.svg({mainFilePath:'/'+previewName()});
-    if(svg!==lastSvg){const rp=renderPreview(svg);if(rp&&rp.then)await rp;lastSvg=svg}
+    if(!same()){busy=false;compile();return}
+    if(svg!==lastSvg){const rp=renderPreview(svg);if(rp&&rp.then)await rp;lastSvg=svg}pvShown=pk;
     cdelay=Math.max(400,Math.min(1500,Math.round((performance.now()-t0)*.6)+200));
     clearErr();statusEl.textContent='Compiled';if(!localPrev)scheduleThumb();
   }catch(e){
+    if(!same()){busy=false;compile();return}
     const d=await diagnose();
     if(d&&d.length)setErr(fmtErr(d),Math.max(1,d.filter(x=>x.severity==='error').length),d);
-    else setErr(fmtErr(e),Array.isArray(e)?Math.max(1,e.length):1,e)}
+    else setErr(fmtErr(e),Array.isArray(e)?Math.max(1,e.length):1,e);
+    if(pk!==pvShown){if(!$('view').querySelector('.pv-wait'))pvBlank('',pk);const w=$('view').querySelector('.pv-wait');if(w)w.dataset.k=pk;if(w)w.textContent='There are errors in '+previewName()+'. The preview appears once they are fixed.'}}
   busy=false;if(again)compile();
 }
 const dl=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
@@ -9448,7 +9474,7 @@ let dq='',updOpen=false,updList=[],notesList=[],mode='dash',scope=store.get('aau
 function setMode(m){mode=m;const e=m==='editor';document.body.classList.toggle('inEd',e);$('ed').hidden=!e;$('dash').hidden=e;
   ['users','share','dlwrap','back','hsep','htitle'].forEach(i=>$(i).style.display=e?'':'none');$('gear').style.display=e?'none':'inline-flex';updateGitBtn();if(e)restorePanes();wsChrome()}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)}
-async function showDash(){if(thumbT)uploadThumb();teardown();if(location.hash)location.hash='';setMode('dash');await loadDash()}
+async function showDash(){if(thumbT)uploadThumb();teardown();if(location.hash)location.hash='';setMode('dash');document.body.classList.add('wsLoad');try{await loadDash()}finally{document.body.classList.remove('wsLoad')}}
 async function loadDash(quiet){
   let nd;
   try{nd=await api('GET','dash'+(scope?'?team='+scope:''))}
@@ -10207,8 +10233,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&me
     // set the compiler and renderer up in the background right away (while somebody is still logging in); anything that needs them waits in prepare()
     warmP=(async()=>{await mod.$typst.getCompiler();await mod.$typst.getRenderer()})();warmP.catch(()=>{});
     ready=true;statusEl.textContent='Ready';
-    $('msg').textContent='';compile();return;
-  }catch(e){$('msg').textContent='Could not load the Typst compiler.';setErr(String(e&&e.message||e),1);statusEl.textContent='Failed'}
+    {const m=$('msg');if(m&&!proj)m.textContent=''}compile();return;
+  }catch(e){{const m=$('msg');if(m)m.textContent='Could not load the Typst compiler.'}setErr(String(e&&e.message||e),1);statusEl.textContent='Failed'}
 })();
 if(token)$('auth').style.display='none';
 if(token) api('GET','me').then(start).catch(()=>{token=null;$('auth').style.display='flex';discNotice()});else discNotice();

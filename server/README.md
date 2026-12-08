@@ -1,0 +1,74 @@
+# The server
+
+`node server.js` starts it. `server.js` loads the files in this folder, starts the web server, and saves everything before it stops.
+
+The server is one Node.js program with no database and no `npm install`. The libraries it uses are bundled in [`../vendor/libs.js`](../vendor/README.md). You never need to open that file.
+
+## Where to look
+
+**Start here**
+
+| File | What it does |
+| --- | --- |
+| [`router.js`](router.js) | Every request starts here. It serves files and sends `/api/...` requests on to a handler. `route()` lists the whole API, one line per request type. |
+| [`config.js`](config.js) | Settings from environment variables (`PORT`, `DATA_DIR`, `ALLOWED_DOMAIN`, …), the data folders, and the GitHub App settings. |
+| [`store.js`](store.js) | `db`, the data from `data.json`, which is kept in memory. Call `save()` after changing it and it is written to disk shortly after. Open projects (`rooms`) are saved here too. |
+| [`util.js`](util.js) | Small helpers used everywhere: `send()` (answer with JSON), `httpErr()`, cleaning text, the caller's IP address, rate limits. |
+
+**The API: one file per area, each request type is one function**
+
+| File | Requests |
+| --- | --- |
+| [`api/account.js`](api/account.js) | Signing up, logging in, password reset, your profile, notes, inbox |
+| [`api/projects.js`](api/projects.js) | Dashboard, folders, search, favourites, bookmarks, import, creating, changing and deleting projects |
+| [`api/files.js`](api/files.js) | Uploading, downloading and deleting files inside a project |
+| [`api/teams.js`](api/teams.js) | Teams: creating them, inviting, members, settings |
+| [`api/social.js`](api/social.js) | Comments, chat, poke, Wrapped |
+| [`api/tools.js`](api/tools.js) | The package list, DOI lookup, calendar feed settings |
+| [`api/admin.js`](api/admin.js) | Admin tools (only for `ADMIN_EMAILS`) |
+
+**Features**
+
+| File | What it does |
+| --- | --- |
+| [`rooms.js`](rooms.js) | Live editing. Every open project is a room with its Yjs document, and edits and cursors pass through it. |
+| [`sockets.js`](sockets.js) | The WebSocket connections behind live editing: who may connect, and the limits. |
+| [`projects.js`](projects.js) | Finding a project by its code, safe file names, templates, new projects. |
+| [`accounts.js`](accounts.js) | Passwords, sessions, who may sign up, administrators. |
+| [`email.js`](email.js) | Sending sign-up and password-reset codes (SMTP or Resend). |
+| [`updates.js`](updates.js) | "While you were away" updates, notifications, who is in a project right now. |
+| [`activity.js`](activity.js) | Typing statistics for Wrapped and the team heatmap. |
+| [`git.js`](git.js) | Version history: a real git repository per project. |
+| [`github.js`](github.js) | The GitHub App, and pushing to or pulling from GitHub. |
+| [`surveys.js`](surveys.js) | Surveys: storing answers, and the public survey page. |
+| [`survey-data.js`](survey-data.js) | Putting survey answers into a project as a data file. |
+| [`calendar.js`](calendar.js) | The calendar feed (`.ics`) for Google, Apple and Outlook calendars. |
+| [`packages.js`](packages.js) | Downloading Typst packages that are not bundled. |
+| [`zip-import.js`](zip-import.js) | Importing a project from a `.zip` (for example from typst.app). |
+| [`backup.js`](backup.js) | The daily backup, and the full backup admins can download. |
+| [`static.js`](static.js) | Sending files: headers, caching, compressed copies, pictures. |
+| [`page.js`](page.js) | The editor page with its Content-Security-Policy, and the `/docs` page. |
+
+`../src/wslib.js` (calendar dates and the `.ics` feed) and `../src/svlib.js` (survey questions) are shared with the web page, which embeds the same code.
+
+## How the code fits together
+
+- **Imports at the top, exports at the bottom.** Each file starts with the `require` lines for what it uses, and ends with `module.exports = { … }` for what other files use.
+- **No file depends on a file that depends back on it.** That keeps the loading order simple: `config` → `util` → `store` → … → `router` → `sockets` → `server.js`.
+- **Shared data is `db`** (from `store.js`). Change it, then call `save()`.
+- **Errors:** throw `httpErr(status, message)` inside a handler, and the router answers with that status and message.
+
+### Adding an API request
+
+1. Write `async function somethingRoute({ req, res, j, me })` in the right `api/` file and add it to that file's `module.exports`.
+   - `j` is the JSON body and `me` is the signed-in person.
+   - `parts`, `key` and `m` are the path pieces, the code in the path and the HTTP method.
+2. Add one line to `route()` in `router.js`, after the "Not logged in" check if it needs an account:
+   ```js
+   if (kind === 'something' && m === 'POST') return somethingRoute(ctx);
+   ```
+3. Call it from the page with `api('POST', 'something', {...})`.
+
+## Formatting
+
+The files are formatted with [Prettier](https://prettier.io): `npx prettier --print-width 100 --single-quote --write server.js "server/**/*.js"`.

@@ -1,0 +1,6 @@
+# Generated or bundled files: collapsed in diffs, left out of the language statistics
+vendor/libs.js linguist-generated=true
+collab.js linguist-generated=true
+typst-all-in-one.js linguist-generated=true
+spell-worker.js linguist-generated=true
+*.br binary linguist-generated=true

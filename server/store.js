@@ -1,0 +1,274 @@
+/*
+ * Saving data: data.json (accounts, teams, projects, sessions) lives in
+ * memory as `db` and is written to disk shortly after it changes (save /
+ * flush). Open projects (`rooms`) are written to docs/<id>.ystate.
+ * Also reads data.json at start, falling back to the newest backup if it is
+ * damaged, and upgrades data from older versions.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const Y = require('../vendor/libs.js').yjs;
+
+const { BK, DB, DOCS } = require('./config.js');
+const { logErr } = require('./util.js');
+
+let db = { users: {}, sessions: {}, teams: {}, docs: {}, folders: {}, invites: [] };
+const docFile = (id) => path.join(DOCS, id + '.ystate');
+const bkDirs = () => {
+  try {
+    return fs
+      .readdirSync(BK)
+      .filter((f) => /^\d{4}-\d\d-\d\d$/.test(f))
+      .sort();
+  } catch {
+    return [];
+  }
+};
+const bkLegacy = () => {
+  try {
+    return fs
+      .readdirSync(BK)
+      .filter((f) => /^data-\d{4}-\d\d-\d\d\.json$/.test(f))
+      .sort();
+  } catch {
+    return [];
+  }
+};
+const bkList = () => bkDirs().concat(bkLegacy());
+// atomic, serialised file writes (write a temp file, fsync it, rename it over the target)
+const wq = new Map();
+function writeAtomic(file, data, mode = 0o600) {
+  const prev = wq.get(file) || Promise.resolve();
+  const p = prev
+    .catch(() => {})
+    .then(async () => {
+      const tmp = file + '.' + process.pid + '.tmp',
+        fh = await fs.promises.open(tmp, 'w', mode);
+      try {
+        await fh.writeFile(data);
+        await fh.sync();
+      } finally {
+        await fh.close();
+      }
+      await fs.promises.rename(tmp, file);
+    });
+  wq.set(file, p);
+  p.catch(() => {}).finally(() => {
+    if (wq.get(file) === p) wq.delete(file);
+  });
+  return p;
+}
+function readDb() {
+  if (!fs.existsSync(DB)) return;
+  try {
+    Object.assign(db, JSON.parse(fs.readFileSync(DB, 'utf8')));
+    return;
+  } catch (e) {
+    const bad = DB + '.corrupt-' + Date.now();
+    const cands = bkDirs()
+      .reverse()
+      .map((d) => ({
+        name: d,
+        file: path.join(BK, d, 'data.json'),
+        docs: path.join(BK, d, 'docs'),
+      }))
+      .concat(
+        bkLegacy()
+          .reverse()
+          .map((f) => ({ name: f, file: path.join(BK, f) })),
+      );
+    let from = null;
+    for (const c of cands) {
+      try {
+        Object.assign(db, JSON.parse(fs.readFileSync(c.file, 'utf8')));
+        from = c.name;
+        if (c.docs)
+          try {
+            for (const f of fs.readdirSync(c.docs))
+              if (!fs.existsSync(path.join(DOCS, f)))
+                fs.copyFileSync(path.join(c.docs, f), path.join(DOCS, f));
+          } catch {}
+        break;
+      } catch {}
+    }
+    if (!from) {
+      console.error(
+        'data.json could not be read (' +
+          e.message +
+          ') and there is no backup to restore from. The file was left exactly as it is. Stopping so nothing gets overwritten. Fix or restore data.json, then start again.',
+      );
+      process.exit(1);
+    }
+    try {
+      fs.renameSync(DB, bad);
+    } catch {}
+    console.error(
+      'data.json was damaged. Restored from backups/' +
+        from +
+        ' (the damaged file was kept as ' +
+        bad +
+        ').',
+    );
+  }
+}
+readDb();
+// older versions kept every project's content inside data.json: move it to docs/<id>.ystate
+{
+  let moved = 0;
+  for (const d of Object.values(db.docs))
+    if (typeof d.state === 'string') {
+      if (!moved && fs.existsSync(DB))
+        try {
+          fs.copyFileSync(DB, DB + '.before-split-' + Date.now());
+        } catch {}
+      if (!fs.existsSync(docFile(d.id)))
+        fs.writeFileSync(docFile(d.id), Buffer.from(d.state, 'base64'), { mode: 0o600 });
+      delete d.state;
+      moved++;
+    }
+  if (moved) {
+    fs.writeFileSync(DB, JSON.stringify(db), { mode: 0o600 });
+    console.log(
+      'Moved ' +
+        moved +
+        ' project(s) into the docs/ folder (a copy of the old data.json was kept as data.json.before-split-*).',
+    );
+  }
+  // sessions used to be stored as the raw token: keep only a hash of it, with an expiry
+  let ses = 0;
+  for (const [k, v] of Object.entries(db.sessions)) {
+    if (typeof v === 'string') {
+      delete db.sessions[k];
+      db.sessions[crypto.createHash('sha256').update(k).digest('hex')] = {
+        e: v,
+        c: Date.now(),
+        l: Date.now(),
+      };
+      ses++;
+    }
+  }
+  if (ses) console.log('Upgraded ' + ses + ' login session(s) to hashed tokens.');
+}
+// plain dictionaries without a prototype: a key such as "__proto__" or "constructor" can never reach anything built in
+for (const k of ['users', 'sessions', 'teams', 'docs', 'folders'])
+  db[k] = Object.assign(Object.create(null), db[k]);
+if (!Array.isArray(db.invites)) db.invites = [];
+if (!db.act || typeof db.act !== 'object' || Array.isArray(db.act)) db.act = {};
+// the language of a project and the packages it uses, found by reading its files (done when the project is saved)
+const DA_WORDS = new Set(
+    'og det at en til af for på med som er der ikke har den de jeg vi om fra et var kan til denne også eller været skal blev'.split(
+      ' ',
+    ),
+  ),
+  EN_WORDS = new Set(
+    'the and of to is in that it for with as are this be on was by from or an which have has not can will were'.split(
+      ' ',
+    ),
+  );
+function analyse(d, doc) {
+  try {
+    const pk = new Set();
+    let lang = null,
+      sample = '';
+    doc.getMap('files').forEach((t, name) => {
+      if (!(t instanceof Y.Text) || !/\.typ$/i.test(name)) return;
+      const x = t.toString();
+      for (const m of x.matchAll(/@preview\/([a-z0-9][a-z0-9_-]{0,60})/g)) {
+        if (pk.size < 60) pk.add(m[1]);
+      }
+      if (!lang) {
+        const m = /#set\s+text\s*\([^)]*?\blang\s*:\s*"([a-z]{2,3})(?:-[A-Za-z]+)?"/.exec(x);
+        if (m) lang = m[1];
+      }
+      if (sample.length < 40000) sample += ' ' + x.slice(0, 20000);
+    });
+    if (!lang) {
+      let da = 0,
+        en = 0;
+      for (const w of sample.toLowerCase().match(/[a-zæøå]+/g) || []) {
+        if (DA_WORDS.has(w)) da++;
+        if (EN_WORDS.has(w)) en++;
+      }
+      if (da + en >= 20) lang = da > en * 1.15 ? 'da' : en > da * 1.15 ? 'en' : null;
+    }
+    const list = [...pk].sort();
+    if (d.lang !== (lang || undefined) || (d.pk || []).join() !== list.join()) {
+      if (lang) d.lang = lang;
+      else delete d.lang;
+      d.pk = list;
+      metaDirty = true;
+    }
+  } catch (e) {
+    logErr('reading project languages and packages', e);
+  }
+}
+const rooms = new Map();
+let timer,
+  maxTimer = null,
+  metaDirty = false;
+const DOC_LIMIT = 64e6;
+const schedule = () => {
+  clearTimeout(timer);
+  timer = setTimeout(flush, 800);
+  if (!maxTimer) maxTimer = setTimeout(flush, 5000);
+};
+const save = () => {
+  metaDirty = true;
+  schedule();
+};
+function flush() {
+  clearTimeout(timer);
+  clearTimeout(maxTimer);
+  maxTimer = null;
+  const jobs = [];
+  for (const [id, r] of rooms)
+    if (r.dirty && db.docs[id]) {
+      r.dirty = false;
+      const buf = Buffer.from(Y.encodeStateAsUpdate(r.doc));
+      if (Date.now() - (r.anAt || 0) > 6e4) {
+        r.anAt = Date.now();
+        analyse(db.docs[id], r.doc);
+      }
+      if (buf.length > DOC_LIMIT && !r.frozen) {
+        r.frozen = true;
+        logErr(
+          'project ' + id,
+          'content is over ' + DOC_LIMIT / 1e6 + ' MB, so further edits to it are refused',
+        );
+      }
+      jobs.push(
+        writeAtomic(docFile(id), buf).catch((e) => {
+          r.dirty = true;
+          logErr('saving project ' + id, e);
+          setTimeout(schedule, 3000);
+        }),
+      );
+    }
+  if (metaDirty) {
+    metaDirty = false;
+    jobs.push(
+      writeAtomic(DB, JSON.stringify(db)).catch((e) => {
+        metaDirty = true;
+        logErr('saving data.json', e);
+        setTimeout(save, 3000);
+      }),
+    );
+  }
+  return Promise.all(jobs);
+}
+
+module.exports = {
+  bkDirs,
+  bkLegacy,
+  bkList,
+  db,
+  docFile,
+  flush,
+  rooms,
+  save,
+  schedule,
+  wq,
+  writeAtomic,
+};

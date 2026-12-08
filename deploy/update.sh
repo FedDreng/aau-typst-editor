@@ -25,7 +25,10 @@ else
 fi
 [ -f "$rel/server.js" ] || die "No server.js found in $src - is this the right download?"
 ls "$rel"/aau-typst-editor-v*.html >/dev/null 2>&1 || die "The editor page is missing from $src."
-node --check "$rel/server.js" || die "The new server.js cannot be run by this Node.js version ($(node -v))."
+for f in "$rel"/server.js "$rel"/server/*.js "$rel"/server/api/*.js; do
+  [ -f "$f" ] || continue
+  node --check "$f" || die "The new ${f#"$rel"/} cannot be run by this Node.js version ($(node -v))."
+done
 new_html="$(basename "$(ls "$rel"/aau-typst-editor-v*.html | sort -V | tail -n1)")"
 old_html="$(basename "$(ls "$APP_DIR"/aau-typst-editor-v*.html 2>/dev/null | sort -V | tail -n1)" 2>/dev/null || true)"
 echo "==> Updating ${old_html:-(none)} -> $new_html"

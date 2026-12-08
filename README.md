@@ -123,6 +123,8 @@ flowchart LR
   S -->|"packages, once"| T["packages.typst.org"]
 ```
 
+The server's own code is in [`server/`](server/README.md), one short file per topic.
+
 Typst runs **in each student's browser**, so the server only syncs keystrokes and stores files: one small virtual machine is enough for a whole class. Everything the page needs (compiler, fonts, packages) comes from your own server, never from a third party.
 
 ## Documentation

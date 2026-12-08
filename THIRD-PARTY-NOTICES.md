@@ -678,7 +678,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## On the server (`server.js`)
+## On the server (`vendor/libs.js`)
 
 ### ws
 
