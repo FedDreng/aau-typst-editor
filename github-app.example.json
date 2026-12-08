@@ -1,0 +1,6 @@
+{
+  "slug": "your-app-slug",
+  "clientId": "Iv23liXXXXXXXXXXXXXX",
+  "clientSecret": "paste-the-client-secret-here",
+  "publicUrl": "http://localhost:8001"
+}

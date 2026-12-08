@@ -1,0 +1,27 @@
+{
+ "format": "final",
+ "version": 1,
+ "title": "Untitled screenplay",
+ "meta": {"credit":"Written by","author":"","source":"","contact":"","draft":"","date":"","copyright":""},
+ "settings": {"sceneNumbers":false,"sceneSpacing":2,"boldScenes":false,"more":true,"contd":true,"pageNumbers":true,"paper":"us-letter","titlePage":true},
+ "characters": [
+  {}
+ ],
+ "locations": [
+  {}
+ ],
+ "notes": [
+  {}
+ ],
+ "blocks": [
+  {"t":"scene","x":"INT. APARTMENT - NIGHT"},
+  {"t":"action","x":"A small apartment. Rain taps against the window. **MARA** (30s) sits at a cluttered desk."},
+  {"t":"character","x":"MARA"},
+  {"t":"dialogue","x":"I thought you said nobody was coming."},
+  {"t":"character","x":"ELI"},
+  {"t":"paren","x":"(at the door)"},
+  {"t":"dialogue","x":"I said I hoped nobody was coming."},
+  {"t":"action","x":""},
+  {}
+ ]
+}

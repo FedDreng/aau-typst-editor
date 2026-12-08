@@ -1,0 +1,19 @@
+# AAU-TYPST-MANAGED
+# Written by deploy/install-ubuntu.sh - run the installer again instead of editing this file.
+{
+	servers {
+		timeouts {
+			read_header 15s
+			idle 2m
+		}
+	}
+}
+
+@SITE@ {
+	reverse_proxy 127.0.0.1:@PORT@ {
+		transport http {
+			# the editor closes idle connections after 65 s; Caddy must give up on them sooner
+			keepalive 30s
+		}
+	}
+}

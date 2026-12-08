@@ -1,0 +1,8 @@
+{
+  "host": "smtp.gmail.com",
+  "port": 587,
+  "secure": false,
+  "user": "your.address@gmail.com",
+  "pass": "your-app-password",
+  "from": "AAU Typst Editor <your.address@gmail.com>"
+}

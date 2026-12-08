@@ -1,0 +1,52 @@
+[Unit]
+Description=AAU Typst Editor
+Documentation=file:///opt/aau-typst-editor/DEPLOY.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aau
+Group=aau
+WorkingDirectory=/opt/aau-typst-editor
+# fixed settings; everything you may change lives in /etc/aau-typst/aau-typst.env (that file wins if a name appears in both)
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=8001 DATA_DIR=/var/lib/aau-typst TRUST_PROXY=1
+EnvironmentFile=/etc/aau-typst/aau-typst.env
+ExecStart=/usr/bin/node /opt/aau-typst-editor/server.js
+Restart=always
+RestartSec=3
+# the editor saves everything and closes connections when it is asked to stop; give it time
+TimeoutStopSec=30
+LimitNOFILE=65536
+# if the program ever eats too much memory, only it is restarted and the rest of the computer (ssh, web server) stays healthy
+MemoryHigh=70%
+MemoryMax=85%
+TasksMax=512
+
+# --- lock the program into a small box -------------------------------------------------------------------------------
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+UMask=0077
+StateDirectory=aau-typst
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/aau-typst
+
+[Install]
+WantedBy=multi-user.target

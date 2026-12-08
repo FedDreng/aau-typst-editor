@@ -1,0 +1,10 @@
+[Unit]
+Description=AAU Typst Editor - weekly upgrade of Node.js and Caddy
+
+[Timer]
+OnCalendar=Sun *-*-* 05:10:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

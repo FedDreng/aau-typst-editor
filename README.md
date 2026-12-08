@@ -1,0 +1,96 @@
+<div align="center">
+
+<img src="icons/logo-512.png" alt="AAU Typst Editor logo" width="104">
+
+# AAU Typst Editor
+
+**Write Typst reports together, live, in the browser.**<br>
+Plus a canvas, tasks, a timeline, a calendar and surveys for planning the project around the report.
+
+<a href="https://typstaau.online"><img src=".github/readme/globe.svg" width="16" height="16" alt=""> <b>Open the editor</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://typstaau.online/docs"><img src=".github/readme/docs.svg" width="16" height="16" alt=""> <b>Documentation</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="DEPLOY.md"><img src=".github/readme/code.svg" width="16" height="16" alt=""> <b>Host your own</b></a>
+
+</div>
+
+> [!IMPORTANT]
+> **This is an unofficial student project.** It is not made, run, endorsed or supported by Aalborg University (AAU), and it is not affiliated with Typst or Typst GmbH. "AAU" and "Typst" are only used to say what it is for.
+>
+> **It is 100% vibe coded with [Claude](https://claude.ai).** Every line was written by an AI, with a human steering.
+
+## What it does
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/write.svg" width="22" height="22" alt=""><br>
+<b>Live Typst preview</b><br>
+Errors underlined in place, autocomplete, spell check, citations from your <code>.bib</code>, and double-click the preview to jump to the source.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/together.svg" width="22" height="22" alt=""><br>
+<b>Write together</b><br>
+Everyone types at once and sees each other. Teams, invitations, edit, view and supervisor links, comments and chat.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src=".github/readme/history.svg" width="22" height="22" alt=""><br>
+<b>History and GitHub</b><br>
+Every project keeps its own git history, and can push to and pull from a GitHub repository.
+</td>
+<td valign="top">
+<img src=".github/readme/plan.svg" width="22" height="22" alt=""><br>
+<b>Plan the project</b><br>
+A shared canvas, a Kanban board, a Gantt timeline and a calendar you can subscribe to, all on the same data.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src=".github/readme/surveys.svg" width="22" height="22" alt=""><br>
+<b>Surveys</b><br>
+Build a questionnaire, share a link, and put the answers straight into your report.
+</td>
+<td valign="top">
+<img src=".github/readme/screenplay.svg" width="22" height="22" alt=""><br>
+<b>Screenplays</b><br>
+A proper script view, with Typst doing the layout.
+</td>
+</tr>
+</table>
+
+Everything is listed on [Features and shortcuts](FEATURES.md).
+
+## Use it
+
+Go to **https://typstaau.online**, sign up with your `@student.aau.dk` address, and start writing. There is nothing to install.
+
+## Run your own copy
+
+One Node.js program, no database, no `npm install`. You need [Node.js 20+](https://nodejs.org) and [git](https://git-scm.com).
+
+```bash
+git clone https://github.com/FedDreng/aau-typst-editor.git
+cd aau-typst-editor
+node server.js
+```
+
+Open http://localhost:8001 and create an account. (On Windows you can also double-click `start.bat`, on Mac or Linux run `./start.sh`.) Data is kept in the folder, or wherever `DATA_DIR` points. Update with `git pull` and start it again.
+
+**Putting it online for your group?** The [hosting guide](DEPLOY.md) takes a fresh Ubuntu 24.04 server to https, a firewall, email codes, automatic updates and nightly backups, step by step.
+
+## Documentation
+
+- **[Features and shortcuts](FEATURES.md):** everything it can do, and every keyboard shortcut.
+- **[Using the editor](GUIDE.md):** the full guide for students.
+- **[Hosting your own](DEPLOY.md):** server setup, every setting, admin tools and how it is secured.
+
+The same pages are on the website at [typstaau.online/docs](https://typstaau.online/docs).
+
+## Credits
+
+The built-in **AAU Quick Report** template is [AAU-Typst-Template](https://github.com/Naitsabot/AAU-Typst-Template) by Sebastian H. Lorenzen ([@Naitsabot](https://github.com/Naitsabot)), bundled unchanged under its MIT licence (`templates/aau-quick-report/LICENSE`). If you like it, give that repo a star.
+
+Built with [Typst](https://typst.app) and [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) (compiled in the browser), [CodeMirror 6](https://codemirror.net), [Yjs](https://yjs.dev) and [ws](https://github.com/websockets/ws). Third-party parts keep their own licences: Typst and typst.ts (Apache-2.0), the default Typst fonts (see `fonts/typst/NOTICE.txt`), CodeMirror, Yjs and ws (MIT).

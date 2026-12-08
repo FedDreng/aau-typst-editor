@@ -1,0 +1,9 @@
+[Unit]
+Description=AAU Typst Editor - save a copy of the data
+After=aau-typst.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/aau-typst-editor/deploy/backup.sh
+Nice=10
+IOSchedulingClass=idle

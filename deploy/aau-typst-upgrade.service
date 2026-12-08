@@ -1,0 +1,7 @@
+[Unit]
+Description=AAU Typst Editor - upgrade Node.js and Caddy (security fixes)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/aau-typst-editor/deploy/upgrade-components.sh
+Nice=10
