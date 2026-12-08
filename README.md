@@ -16,8 +16,7 @@
 
 <br><br>
 
-<!-- Hero shot: swap this for the GIF when it arrives (same alt text, width 100%). -->
-<img src=".github/readme/screenshots/editor.png" alt="The editor: Typst source on the left, the live preview of the report on the right" width="100%">
+<img src=".github/readme/hero.gif" alt="A 40-second tour: writing Typst with a live preview, then the canvas, calendar, surveys and screenplays" width="100%">
 
 </div>
 
@@ -134,11 +133,19 @@ Typst runs **in each student's browser**, so the server only syncs keystrokes an
 
 The same pages are on the website at [typstaau.online/docs](https://typstaau.online/docs).
 
-## Credits
+## Credits and licence
 
-The built-in **AAU Quick Report** template is [AAU-Typst-Template](https://github.com/Naitsabot/AAU-Typst-Template) by Sebastian H. Lorenzen ([@Naitsabot](https://github.com/Naitsabot)), bundled unchanged under its MIT licence (`templates/aau-quick-report/LICENSE`). If you like it, give that repo a star.
+**No rights reserved.** The editor's own code is released into the public domain with [the Unlicense](LICENSE): use it, copy it, change it, host it, no permission or credit needed.
 
-Built with [Typst](https://typst.app) and [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) (compiled in the browser), [CodeMirror 6](https://codemirror.net), [Yjs](https://yjs.dev) and [ws](https://github.com/websockets/ws). Third-party parts keep their own licences: Typst and typst.ts (Apache-2.0), the default Typst fonts (see `fonts/typst/NOTICE.txt`), CodeMirror, Yjs and ws (MIT).
+It stands on other people's work, which keeps its own licence and credit:
+
+- **[AAU-Typst-Template](https://github.com/Naitsabot/AAU-Typst-Template)** by Sebastian H. Lorenzen ([@Naitsabot](https://github.com/Naitsabot)) is the built-in AAU Quick Report template, bundled unchanged (MIT, `templates/aau-quick-report/LICENSE`). If you like it, give that repo a star.
+- **[Typst](https://typst.app)** and **[typst.ts](https://github.com/Myriad-Dreamin/typst.ts)** compile your documents in the browser (Apache-2.0).
+- **[CodeMirror 6](https://codemirror.net)**, **[Yjs](https://yjs.dev)**, **[ws](https://github.com/websockets/ws)**, **[isomorphic-git](https://isomorphic-git.org)**, **[nspell](https://github.com/wooorm/nspell)**, **[Nodemailer](https://nodemailer.com)** and a few smaller libraries (MIT, BSD, ISC, Apache-2.0).
+- **Fonts** (SIL Open Font License): Barlow, Source Sans Pro, Atkinson Hyperlegible Mono, Courier Prime, OpenDyslexic and the Typst default fonts.
+- **Spell-check dictionaries** for English, Danish, German, Norwegian, French and Spanish, each under its own licence in `dict/`.
+
+Every licence text and copyright notice is in **[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)** or next to the files it covers. The AAU logos in the template, and the names "AAU" and "Typst", belong to their owners and are not covered by any licence here.
 
 <br>
 

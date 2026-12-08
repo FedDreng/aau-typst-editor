@@ -384,4 +384,4 @@ The workspace lives in the live document of its hidden project (`wsItems`, `wsCa
 - `deploy/`: installer, service files, backup, update, status and mail scripts
 - `DEPLOY.md`: step-by-step guide to hosting; `smtp.example.json`, `github-app.example.json`: examples for the optional config files
 
-Third-party parts keep their own licences: Typst and typst.ts (Apache-2.0), the default Typst fonts (see `fonts/typst/NOTICE.txt`), CodeMirror, Yjs and ws (MIT).
+- `LICENSE`: the editor's own code is public domain (the Unlicense); `THIRD-PARTY-NOTICES.md`: the licences and copyright notices of the bundled libraries and the Typst compiler. Fonts, dictionaries, packages and the AAU template carry their licence files next to them.
