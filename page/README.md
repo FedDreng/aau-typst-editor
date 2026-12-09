@@ -43,7 +43,7 @@ The ones you will meet most often:
 | `C`, `Y` | `app/start.js` | `window.Collab`, what `collab.js` exports (the editor, Yjs, diffing), and Yjs itself. |
 | `me`, `token`, `proj`, `ydoc`, `files`, `assets`, `view`, `active` | `app/start.js` | The state of the page: who is signed in, the open project, its live document and files, the editor and the open file. Each is described where it is declared. |
 | `toast(message)` | `dashboard/dashboard.js` | A short message at the bottom of the screen. |
-| `modal(build)`, `askText`, `askConfirm`, `askChoice` | `app/dialogs.js` | The page's own dialogs, used instead of the browser's `prompt` and `confirm`. Each returns a promise with the answer. |
+| `modal(build)`, `askText`, `askConfirm`, `askType`, `askChoice`, `askSelect` | `app/dialogs.js` | The page's own dialogs, used instead of the browser's `prompt` and `confirm`. Each returns a promise with the answer. `askType` makes you type a name first. |
 | `openProject(code)`, `openFile(name)` | `app/projects.js` | Open a project, and open one of its files in the editor. |
 | `mainName()` | `editor/main-document.js` | The file Typst compiles (usually `main.typ`). |
 | `dd`, `mode`, `scope`, `folder` | `dashboard/dashboard.js` | The dashboard's data from the server, which screen is showing, the team being looked at (`''` for your own projects) and the open folder. |
@@ -65,13 +65,13 @@ The ones you will meet most often:
 | [`app/wrapped.js`](js/app/wrapped.js) | 275 | Poking someone, the team's contributions heatmap, and Wrapped: your half year in numbers, offered at the end of each semester. |
 | [`app/dropdown-and-spelling.js`](js/app/dropdown-and-spelling.js) | 134 | The drop-down lists the page draws itself (ddOpen; ddOn says what each one does when you pick something), and the glue to the spell checker: languages and your personal dictionary. |
 | [`app/crop-picture.js`](js/app/crop-picture.js) | 347 | Cropping a picture before it is used: pictures in a project, your profile picture and a team picture. |
-| [`app/supervisor-pages.js`](js/app/supervisor-pages.js) | 89 | A confirmation where you type a word before something is deleted (askType), and the range of pages a supervisor's link may see. |
+| [`app/supervisor-pages.js`](js/app/supervisor-pages.js) | 66 | The range of pages a supervisor's link may see. |
 | [`app/drop-folders.js`](js/app/drop-folders.js) | 361 | .typ files and folders dropped (or chosen) on the dashboard become projects; inside an open project, dropped folders keep their structure. |
 | [`app/dropdowns.js`](js/app/dropdowns.js) | 84 | Drop-downs (&lt;select>) open as a menu inside the page, never as the browser's own pop-up. |
 | [`app/login-actions.js`](js/app/login-actions.js) | 137 | What the login buttons do (log in, sign up, send a new code, forgot password), the notice that this is an unofficial student project, and logging out. |
 | [`app/accounts.js`](js/app/accounts.js) | 181 | Pictures of people and teams, the account menu, and who you are to the people editing with you. |
 | [`app/projects.js`](js/app/projects.js) | 324 | Opening a project (and closing the one before): joining its live document, showing uploaded files (pictures, PDFs), opening a file in the editor, and the people in the header. |
-| [`app/dialogs.js`](js/app/dialogs.js) | 447 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes, a new project from a template, team settings and sharing. |
+| [`app/dialogs.js`](js/app/dialogs.js) | 471 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes (also one you type), a new project from a template, team settings and sharing. |
 | [`app/theme.js`](js/app/theme.js) | 110 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
 | [`app/boot.js`](js/app/boot.js) | 130 | Starting up: start() runs after the login check and opens the dashboard, or the project in the address. |
 | [`app/accessibility.js`](js/app/accessibility.js) | 26 | Buttons that only show a symbol are named after their tooltip, so screen readers can say what they do. |
@@ -88,9 +88,9 @@ The ones you will meet most often:
 | [`editor/compiler-errors.js`](js/editor/compiler-errors.js) | 74 | Compiler errors shown in the editor itself: a wavy underline, a coloured line, and the message when you hover over it. |
 | [`editor/preview-to-source.js`](js/editor/preview-to-source.js) | 334 | Clicking a picture or table in the preview jumps to the matching place in the source. |
 | [`editor/long-documents.js`](js/editor/long-documents.js) | 117 | Long documents: the preview is built page by page in small steps, and only the pages that changed are rebuilt. |
-| [`editor/rename-file.js`](js/editor/rename-file.js) | 83 | Renaming a file in a project (text files and uploads), keeping the references in the .typ files up to date. |
+| [`editor/move-files.js`](js/editor/move-files.js) | 278 | Moving and renaming files and folders: dragging them in the file list, and the Rename button. The paths in the .typ files, the main document, comments and bookmarks follow. |
 | [`editor/font-and-follow.js`](js/editor/font-and-follow.js) | 122 | The editor font for Typst markup (including one made for dyslexia), and a preview that follows the cursor. |
-| [`editor/sidebar.js`](js/editor/sidebar.js) | 968 | The editor's side bar: the file tree, version control and GitHub (push, pull, choosing a repository), and the panel behind each button of the rail. |
+| [`editor/sidebar.js`](js/editor/sidebar.js) | 969 | The editor's side bar: the file tree, version control and GitHub (push, pull, choosing a repository), and the panel behind each button of the rail. |
 | [`editor/history.js`](js/editor/history.js) | 88 | History: the saved versions of a project, and what changed in each. |
 | [`editor/compile.js`](js/editor/compile.js) | 397 | Compiling: Typst runs in the browser and makes the preview. Errors and hints on how to fix them, and downloads: PDF, PDF/A, and the project as a .zip. |
 | [`editor/uploads.js`](js/editor/uploads.js) | 238 | Uploading files by dragging them in or choosing them, and putting a picture in where it is dropped in the editor. |
@@ -107,7 +107,7 @@ The ones you will meet most often:
 | --- | ---: | --- |
 | [`dashboard/zip-import.js`](js/dashboard/zip-import.js) | 316 | Importing a project from a .zip file (for example one exported from typst.app): drop it on the dashboard or press Import zip. |
 | [`dashboard/team-order.js`](js/dashboard/team-order.js) | 79 | Dragging your teams into the order you like (kept on the server, so it follows you to other devices). |
-| [`dashboard/dashboard.js`](js/dashboard/dashboard.js) | 520 | The dashboard: teams in the side bar, folders and projects in the main area, searching, and the Back and Share buttons. |
+| [`dashboard/dashboard.js`](js/dashboard/dashboard.js) | 549 | The dashboard: teams in the side bar, folders and projects in the main area, moving projects between folders and teams, searching, and the Back and Share buttons. |
 | [`dashboard/thumbnails.js`](js/dashboard/thumbnails.js) | 88 | Thumbnails for the dashboard: a picture of a project's first page, made after it compiles. |
 
 **The workspace: Canvas, Tasks, Timeline, Calendar**

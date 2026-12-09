@@ -1,7 +1,7 @@
 /*
  * /api/dash, folder, search, fav, bm, thumb, import, ws and doc: the
  * dashboard, folders, search, favourites, bookmarks, importing, and
- * creating, changing and deleting projects.
+ * creating, changing, moving and deleting projects.
  */
 
 const fs = require('fs');
@@ -13,7 +13,7 @@ const { db, docFile, rooms, save, writeAtomic } = require('../store.js');
 const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
 const { calCache, withDoc } = require('../rooms.js');
 const { findDoc, listTemplates, meta, newDoc } = require('../projects.js');
-const { activityFor } = require('../updates.js');
+const { actCache, activityFor, notify } = require('../updates.js');
 const { pubUser, trackUpload } = require('../accounts.js');
 const { svForget } = require('../surveys.js');
 const { calIdx, calSource } = require('../calendar.js');
@@ -350,6 +350,39 @@ async function wsRoute({ res, key, me, isMember }) {
   }
   return send(res, 200, meta(d, true));
 }
+// moving a project to another team, or to your own projects ({ team: null }). It lands at the top
+// level there. Whoever may delete the project (its owner, or a member of its team) may move it,
+// into a team they are in. The page asks them to type the team's name first.
+async function moveRoute({ req, res, key, j, me, isMember, scopeOk }) {
+  const [d] = findDoc(key, req, me);
+  if (!d) return send(res, 404, { error: 'Project not found' });
+  if (d.ws) return send(res, 403, { error: 'A workspace cannot be moved' });
+  if (!scopeOk(d))
+    return send(res, 403, { error: 'Only the owner or a team member can move this project' });
+  const to = j.team ? String(j.team).toUpperCase() : null,
+    t = to ? db.teams[to] : null;
+  if (to && !t) return send(res, 404, { error: 'Team not found' });
+  if (to && !isMember(t)) return send(res, 403, { error: 'You are not a member of this team' });
+  if ((d.team || null) === to) return send(res, 400, { error: 'The project is already there' });
+  if (limited('move:' + me.email, 60, 3600e3))
+    return send(res, 429, { error: 'Too many moves. Try again later.' });
+  d.team = to;
+  // if its team is deleted, a project goes back to its owner, so the owner must be in the new place
+  if (!t || !t.members.includes(d.owner)) d.owner = me.email;
+  delete d.folder; // folders belong to one team (or one person)
+  if (t)
+    for (const e of t.members)
+      if (e !== me.email)
+        notify(e, {
+          kind: 'move',
+          title: me.name + ' moved ' + d.title + ' to ' + t.name,
+          text: 'Everyone in the team can open and change it.',
+          doc: d.editCode,
+        });
+  actCache.clear(); // the "while you were away" lists depend on who can see the project
+  save();
+  return send(res, 200, meta(d, true));
+}
 async function docRoute({ req, res, key, m, j, me, isMember, scopeOk }) {
   if (m === 'POST') {
     const team = j.team ? String(j.team).toUpperCase() : null;
@@ -416,6 +449,7 @@ module.exports = {
   favRoute,
   folderRoute,
   importRoute,
+  moveRoute,
   removeDoc,
   searchRoute,
   thumbRoute,

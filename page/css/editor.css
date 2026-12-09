@@ -325,6 +325,14 @@ main {
 .tree .tr:focus-visible {
   background: rgba(127, 130, 150, 0.14);
 }
+.tree.dropto,
+.tree .tr.dropto {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+.tree .tr.dropto {
+  background: rgba(127, 130, 150, 0.2);
+}
 .tree .tr.on {
   background: rgba(127, 130, 150, 0.24);
   font-weight: 600;

@@ -1,31 +1,8 @@
 /*
- * A confirmation where you type a word before something is deleted (askType),
- * and the range of pages a supervisor's link may see.
+ * The range of pages a supervisor's link may see.
  */
 
 let lastPageCount = 0;
-const askType = (title, message, word, { ok = 'Delete' } = {}) =>
-  modal((c, done) => {
-    c.innerHTML = `<b>${esc(title)}</b><p class="mm">${esc(message)}</p><p class="mm">Type <b class="tword"></b> to confirm.</p><input type="text" id="tyc" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Confirm by typing the name"><div class="row"><button data-r="x">Cancel</button><button class="danger" data-r="ok" disabled>${esc(ok)}</button></div>`;
-    c.querySelector('.tword').textContent = word;
-    const i = c.querySelector('#tyc'),
-      b = c.querySelector('[data-r=ok]'),
-      same = () => i.value.trim() === String(word).trim();
-    i.addEventListener('input', () => {
-      b.disabled = !same();
-    });
-    i.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && same()) {
-        e.preventDefault();
-        done(true);
-      }
-    });
-    b.onclick = () => {
-      if (same()) done(true);
-    };
-    c.querySelector('[data-r=x]').onclick = () => done(null);
-    setTimeout(() => i.focus(), 30);
-  }).then((v) => v === true);
 function supLimited() {
   return !!(proj && proj.role === 'comment' && proj.supPages);
 }

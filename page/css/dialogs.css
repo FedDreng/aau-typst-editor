@@ -101,6 +101,10 @@ body {
   color: #fff;
   border-color: var(--err);
 }
+.modal button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .modal .card.wide {
   width: min(520px, 94vw);
 }

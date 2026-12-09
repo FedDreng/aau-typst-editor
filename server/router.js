@@ -37,6 +37,7 @@ const {
   favRoute,
   folderRoute,
   importRoute,
+  moveRoute,
   searchRoute,
   thumbRoute,
   wsRoute,
@@ -328,6 +329,7 @@ async function route(req, res, p, raw) {
   if (kind === 'svsync') return svSyncRoute(req, res, parts, j, me);
   if (kind === 'cal') return calRoute(ctx);
   if (kind === 'ws' && m === 'GET') return wsRoute(ctx);
+  if (kind === 'doc' && parts[4] === 'move' && m === 'POST') return moveRoute(ctx);
   if (kind === 'doc') return docRoute(ctx);
   if (isAsset) return assetRoute(ctx);
   send(res, 404, { error: 'Not found' });

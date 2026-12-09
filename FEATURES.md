@@ -13,7 +13,7 @@ On a Mac, use <kbd>Cmd</kbd> wherever this page says <kbd>Ctrl</kbd>, and <kbd>O
 - **Live preview** of your Typst document as you type, with zoom, and **double-click in the preview** to jump to that spot in the source. [More](GUIDE.md#preview-errors-zoom-and-theme)
 - **Errors in place:** a red count above the preview, and wavy underlines in the text that explain what is wrong. [More](GUIDE.md#preview-errors-zoom-and-theme)
 - **Autocomplete** for Typst commands, their options, your project's files, labels and reference keys. [More](GUIDE.md#handy-to-know)
-- **Files and folders** like the Typst web app: drag files in, paste screenshots, rename files and have the references in your text follow. [More](GUIDE.md#handy-to-know)
+- **Files and folders** like the Typst web app: drag files in, paste screenshots, drag files and folders into other folders, and rename them, with the references in your text following. [More](GUIDE.md#handy-to-know)
 - **Spell check and auto-correct** in normal text (never in code or math), in English, Danish, German, Norwegian, French and Spanish. [More](GUIDE.md#settings-editor-font-and-preview-following)
 - **Word, character and page count**, a **table editor** that takes paste from Excel, and private **bookmarks**. [More](GUIDE.md#editor-extras-counts-tables-references-bookmarks-favorites)
 - **AAU template** and the popular Typst packages ready to use. [More](GUIDE.md#aau-template-and-packages)
@@ -22,7 +22,7 @@ On a Mac, use <kbd>Cmd</kbd> wherever this page says <kbd>Ctrl</kbd>, and <kbd>O
 ### Working together
 
 - **Write at the same time** as your group, live, and see where everybody is.
-- **Teams** that share all their projects, with invitations in your Inbox. [More](GUIDE.md#sharing-teams-and-codes)
+- **Teams** that share all their projects, with invitations in your Inbox. Move a project from your own projects to a team, or between teams. [More](GUIDE.md#sharing-teams-and-codes)
 - **Edit, view-only and supervisor links**, where supervisors can read and comment but not change anything, optionally only on some pages. [More](GUIDE.md#sharing-teams-and-codes)
 - **Comments** on selected text, a **chat** per project, and an **Updates** list of what others did. [More](GUIDE.md#sharing-teams-and-codes)
 - **Version history** for every project, and **GitHub** push and pull. [More](GUIDE.md#git-and-github)

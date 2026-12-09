@@ -89,6 +89,9 @@ async function loadDash(quiet) {
   if (folder && !dd.folders.some((f) => f.id === folder)) folder = null;
   renderDash();
 }
+// the project behind a tile's button: one in the team (or My projects) that is open, or a favorite
+const tileDoc = (c) =>
+  dd.docs.find((x) => x.code === c) || (dd.favs || []).find((x) => x.code === c);
 function pathOf(id) {
   const out = [];
   let f = dd.folders.find((x) => x.id === id);
@@ -425,31 +428,57 @@ const dact = {
     }
   },
   async renproj(el) {
-    const d = dd.docs.find((x) => x.code === el.dataset.c),
+    const d = tileDoc(el.dataset.c),
       n = await askText('Rename project', { value: d.title, ok: 'Rename' });
     if (!n) return;
     await api('PUT', 'doc/' + d.code, { title: n });
     await loadDash();
   },
+  // Move a project into a folder here, or to another team or My projects. Moving it to another
+  // place asks you to type the name of a team first: the one it goes to, or the one it leaves.
   async moveproj(el) {
-    const d = dd.docs.find((x) => x.code === el.dataset.c);
-    const opts = [{ v: '', t: '(top level)' }].concat(
-      dd.folders
-        .map((f) => ({
-          v: f.id,
-          t: pathOf(f.id)
-            .map((x) => x.name)
-            .join(' / '),
-        }))
-        .sort((a, b) => a.t.localeCompare(b.t)),
-    );
+    const d = dd.docs.find((x) => x.code === el.dataset.c),
+      here = dd.team ? dd.team.name : 'My projects';
+    // a favorite from another team: its folders are not loaded, so move it from its own team
+    if (!d)
+      return toast(
+        'Open ' + (tileDoc(el.dataset.c).team || 'My projects') + ' to move this project',
+      );
+    const opts = [{ v: '', t: here }]
+      .concat(
+        dd.folders
+          .map((f) => ({
+            v: f.id,
+            t: [here, ...pathOf(f.id).map((x) => x.name)].join(' / '),
+          }))
+          .sort((a, b) => a.t.localeCompare(b.t)),
+      )
+      .concat(scope ? [{ v: 'to:', t: 'My projects' }] : [])
+      .concat(
+        dd.teams.filter((t) => t.code !== scope).map((t) => ({ v: 'to:' + t.code, t: t.name })),
+      );
     const v = await askSelect('Move "' + d.title + '" to', opts, d.folder || '', 'Move');
     if (v === null) return;
-    await api('PUT', 'doc/' + d.code, { folder: v || null });
+    if (!v.startsWith('to:')) {
+      await api('PUT', 'doc/' + d.code, { folder: v || null });
+      await loadDash();
+      return;
+    }
+    const to = v.slice(3),
+      dest = to ? dd.teams.find((t) => t.code === to).name : 'My projects',
+      word = to ? dest : dd.team.name, // the team that gets it, or the one that loses it
+      msg =
+        (dd.team ? `It leaves ${dd.team.name}, so the team no longer sees it. ` : '') +
+        (to ? `Everyone in ${dest} can open and change it. ` : '') +
+        `It goes to the top level of ${dest}. Anyone who has its link can still open it.`;
+    if (!(await askType(`Move "${d.title}" to ${dest}?`, msg, word, { ok: 'Move', danger: false })))
+      return;
+    await api('POST', 'doc/' + d.code + '/move', { team: to || null });
+    toast('Moved "' + d.title + '" to ' + dest);
     await loadDash();
   },
   async delproj(el) {
-    const d = dd.docs.find((x) => x.code === el.dataset.c);
+    const d = tileDoc(el.dataset.c);
     if (
       !(await askConfirm(
         'Delete project "' + d.title + '"?',

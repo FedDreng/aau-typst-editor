@@ -77,7 +77,8 @@ function treeHtml(ed) {
   assets.forEach((_, n) => put(n, 'a'));
   if (dirs) dirs.forEach((_, d) => ensure(d));
   const act = (a, p, t, ic) =>
-    `<button class="ia" data-act="${a}" data-p="${esc(p)}" title="${t}">${ic}</button>`;
+      `<button class="ia" data-act="${a}" data-p="${esc(p)}" title="${t}">${ic}</button>`,
+    drag = ed ? ' draggable="true"' : ''; // editors can drag files and folders (move-files.js)
   const walk = (node, path) => {
     // folders and files are listed together, alphabetically, like the Typst editor
     const rows = Object.keys(node.dirs)
@@ -91,7 +92,7 @@ function treeHtml(ed) {
           p = path ? path + '/' + d : d,
           closed = closedDirs.has(p);
         h +=
-          `<div class="tr dir" tabindex="0" role="button" data-act="toggledir" data-p="${esc(p)}" data-dir="${esc(p)}"><span class="ico">${closed ? IC.fold : IC.open}</span><span class="nm">${esc(d)}</span>` +
+          `<div class="tr dir" tabindex="0" role="button" data-act="toggledir" data-p="${esc(p)}" data-dir="${esc(p)}"${drag}><span class="ico">${closed ? IC.fold : IC.open}</span><span class="nm">${esc(d)}</span>` +
           (ed
             ? `<span class="ias">${act('dirnew', p, 'New file in this folder', IC.plus)}${act('dirup', p, 'Upload into this folder', IC.up)}${act('deldir', p, 'Delete folder', IC.x)}</span>`
             : '') +
@@ -101,12 +102,12 @@ function treeHtml(ed) {
         const it = r.it;
         if (it.t === 'f')
           h +=
-            `<div class="tr ${it.n === active && !viewing ? 'on' : ''}" tabindex="0" role="button" data-act="file" data-n="${esc(it.n)}" title="${esc(it.n)}"><span class="ico">${fileIcon(it.n, 'f')}</span><span class="nm">${presenceDots(it.n)}${esc(it.b)}</span>` +
+            `<div class="tr ${it.n === active && !viewing ? 'on' : ''}" tabindex="0" role="button" data-act="file" data-n="${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">${fileIcon(it.n, 'f')}</span><span class="nm">${presenceDots(it.n)}${esc(it.b)}</span>` +
             rowActs(it, ed) +
             `</div>`;
         else
           h +=
-            `<div class="tr asset ${it.n === viewing ? 'on' : ''}" tabindex="0" role="button" data-act="viewasset" data-n="${esc(it.n)}" title="${esc(it.n)}"><span class="ico">${fileIcon(it.n, 'a')}</span><span class="nm">${esc(it.b)}</span>` +
+            `<div class="tr asset ${it.n === viewing ? 'on' : ''}" tabindex="0" role="button" data-act="viewasset" data-n="${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">${fileIcon(it.n, 'a')}</span><span class="nm">${esc(it.b)}</span>` +
             (ed
               ? `<span class="ias"><button class="ia" data-act="renasset" data-n="${esc(it.n)}" title="Rename" aria-label="Rename">${IC.pencil}</button><button class="ia" data-act="delasset" data-n="${esc(it.n)}" title="Delete">${IC.x}</button></span>`
               : '') +
@@ -529,8 +530,8 @@ const acts = {
     files.set(n, new Y.Text(''));
     openFile(n);
   },
-  renfile: (el) => renameItem(el.dataset.n, false),
-  renasset: (el) => renameItem(el.dataset.n, true),
+  renfile: (el) => renameItem(el.dataset.n),
+  renasset: (el) => renameItem(el.dataset.n),
   async delfile(el) {
     if (
       await askConfirm(

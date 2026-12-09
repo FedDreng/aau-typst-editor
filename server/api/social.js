@@ -114,6 +114,15 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
     return send(res, 200, out(c));
   }
   if (m === 'PUT') {
+    // the file it is on moved or was renamed: the page sends the new name and positions
+    if (typeof j.file === 'string') {
+      if (!edit) return send(res, 403, { error: 'Only editors can move files' });
+      const file = clean(j.file, 120),
+        from = clean(j.from, 300),
+        to = clean(j.to, 300);
+      if (!file || !from || !to) return send(res, 400, { error: 'Missing file or position' });
+      Object.assign(c, { file, from, to });
+    }
     if (typeof j.resolved === 'boolean') {
       if (!(edit || c.by === me.email))
         return send(res, 403, { error: 'Only the author or an editor can resolve this' });

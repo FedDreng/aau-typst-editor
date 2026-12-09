@@ -1,7 +1,7 @@
 /*
  * Dialogs the page draws instead of the browser's prompt and confirm: asking for
- * text, a choice or a yes, a new project from a template, team settings and
- * sharing.
+ * text, a choice or a yes (also one you type), a new project from a template,
+ * team settings and sharing.
  */
 
 function modal(build) {
@@ -95,6 +95,30 @@ const askConfirm = async (title, message, { ok = 'OK', danger = false } = {}) =>
     b.onclick = () => done(true);
     c.querySelector('[data-r=x]').onclick = () => done(null);
   })) === true;
+// A yes that has to be typed, for things that are hard to take back (deleting a team, moving a
+// project to another team). The button only works once `word` is typed exactly.
+const askType = (title, message, word, { ok = 'Delete', danger = true } = {}) =>
+  modal((c, done) => {
+    c.innerHTML = `<b>${esc(title)}</b><p class="mm">${esc(message)}</p><p class="mm">Type <b class="tword"></b> to confirm.</p><input type="text" id="tyc" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Confirm by typing the name"><div class="row"><button data-r="x">Cancel</button><button class="${danger ? 'danger' : 'primary'}" data-r="ok" disabled>${esc(ok)}</button></div>`;
+    c.querySelector('.tword').textContent = word;
+    const i = c.querySelector('#tyc'),
+      b = c.querySelector('[data-r=ok]'),
+      same = () => i.value.trim() === String(word).trim();
+    i.addEventListener('input', () => {
+      b.disabled = !same();
+    });
+    i.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && same()) {
+        e.preventDefault();
+        done(true);
+      }
+    });
+    b.onclick = () => {
+      if (same()) done(true);
+    };
+    c.querySelector('[data-r=x]').onclick = () => done(null);
+    setTimeout(() => i.focus(), 30);
+  }).then((v) => v === true);
 const askChoice = (title, message, options) =>
   modal((c, done) => {
     c.innerHTML =
