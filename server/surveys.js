@@ -9,7 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const SVLIB = require('../src/svlib.js');
 
-const { SV } = require('./config.js');
+const { SURVEYS_DIR } = require('./config.js');
 const { clientIp, httpErr, limited, logErr, send } = require('./util.js');
 const { db } = require('./store.js');
 const { svDefCache, withDoc } = require('./rooms.js');
@@ -20,7 +20,7 @@ const { bearer, userOf } = require('./accounts.js');
 // A survey has a secret public address (/s/<token>) that anybody can open without an account. The token only allows answering; reading the answers needs the project's edit code.
 let SVKEY = null;
 try {
-  const kf = path.join(SV, '.key');
+  const kf = path.join(SURVEYS_DIR, '.key');
   try {
     SVKEY = fs.readFileSync(kf);
   } catch {
@@ -44,9 +44,9 @@ function svForget(d) {
   for (const t of Object.values(d.svTokens || {})) svIdx.delete(t);
   for (const k of [...svCounts.keys()]) if (k.startsWith(d.id + '/')) svCounts.delete(k);
   for (const k of [...svDefCache.keys()]) if (k.startsWith(d.id + '/')) svDefCache.delete(k);
-  fs.rm(path.join(SV, d.id), { recursive: true, force: true }, () => {});
+  fs.rm(path.join(SURVEYS_DIR, d.id), { recursive: true, force: true }, () => {});
 }
-const svFile = (pid, sid) => path.join(SV, pid, sid + '.jsonl');
+const svFile = (pid, sid) => path.join(SURVEYS_DIR, pid, sid + '.jsonl');
 function svRead(pid, sid) {
   let txt = '';
   try {
@@ -266,8 +266,8 @@ function serveSurveyPage(req, res) {
 }
 
 module.exports = {
-  SV_CSP,
   serveSurveyPage,
+  SV_CSP,
   svDefinition,
   svExists,
   svForget,

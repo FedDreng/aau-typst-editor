@@ -6,8 +6,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const { APP_DIR, DIR } = require('./config.js');
-const { esc0 } = require('./util.js');
+const { APP_DIR, DATA_DIR } = require('./config.js');
+const { escHtml } = require('./util.js');
 
 // ---- email verification for new accounts
 let MAILCFG = null,
@@ -45,10 +45,10 @@ let MAILCFG = null,
     };
   else
     for (const f of [
-      path.join(DIR, 'smtp.json'),
+      path.join(DATA_DIR, 'smtp.json'),
       path.join(APP_DIR, 'smtp.json'),
       path.join(HC, 'smtp.json'),
-      path.join(DIR, 'smtp.json.txt'),
+      path.join(DATA_DIR, 'smtp.json.txt'),
       path.join(APP_DIR, 'smtp.json.txt'),
     ]) {
       try {
@@ -113,7 +113,7 @@ async function resendSend(to, subject, c, name) {
             to: [to],
             subject,
             text: `Hi ${name},\n\nYour confirmation code is ${c}\n\nIt works for 10 minutes. If you did not try to create an account, you can ignore this email.\n`,
-            html: `<p>Hi ${esc0(name)},</p><p>Your confirmation code is</p><p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p><p>It works for 10 minutes. If you did not try to create an account, you can ignore this email.</p>`,
+            html: `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p><p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p><p>It works for 10 minutes. If you did not try to create an account, you can ignore this email.</p>`,
           }
         : {
             from: MAILCFG.from,
@@ -137,7 +137,7 @@ const sendCode = async (email, name, c) => {
     to: email,
     subject: 'Your AAU Typst Editor code: ' + c,
     text: `Hi ${name},\n\nYour confirmation code is ${c}\n\nIt works for 10 minutes. If you did not try to create an account, you can ignore this email.\n`,
-    html: `<p>Hi ${esc0(name)},</p><p>Your confirmation code is</p><p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p><p>It works for 10 minutes. If you did not try to create an account, you can ignore this email.</p>`,
+    html: `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p><p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p><p>It works for 10 minutes. If you did not try to create an account, you can ignore this email.</p>`,
   });
   if (MAILCFG.json) console.log('[mail json] to', email, 'code', c);
   return info;

@@ -1,0 +1,24 @@
+{
+  "name": "aau-typst-editor-bundles",
+  "private": true,
+  "description": "Builds ../collab.js and ../spell-worker.js from this folder. Only needed to change the editor: the server itself never needs npm install.",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
+    "@lezer/highlight": "1.2.5",
+    "@replit/codemirror-vim": "6.4.0",
+    "diff": "9.0.0",
+    "esbuild": "0.28.2",
+    "nspell": "2.1.5",
+    "y-codemirror.next": "0.3.6",
+    "y-websocket": "3.1.0",
+    "yjs": "13.6.33"
+  }
+}

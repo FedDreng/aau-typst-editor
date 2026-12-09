@@ -11,7 +11,7 @@ const path = require('path');
 const { APP_DIR } = require('./config.js');
 const { clientIp, limited, logErr, send } = require('./util.js');
 const { db, save } = require('./store.js');
-const { IMMUTABLE, MIME, SEC, fileVer, isHttps, sendStaticFile } = require('./static.js');
+const { fileVer, IMMUTABLE, isHttps, MIME, SEC, sendStaticFile } = require('./static.js');
 const { listTemplates } = require('./projects.js');
 const { bearer, sha, userOf } = require('./accounts.js');
 const { serveSurveyPage, svPublic } = require('./surveys.js');
@@ -41,7 +41,7 @@ const {
   thumbRoute,
   wsRoute,
 } = require('./api/projects.js');
-const { teamRoute, teamavatarRoute, teamorderRoute } = require('./api/teams.js');
+const { teamavatarRoute, teamorderRoute, teamRoute } = require('./api/teams.js');
 const { chatRoute, commentsRoute, pokeRoute, wrappedRoute } = require('./api/social.js');
 const { calRoute, citeRoute, packagesRoute } = require('./api/tools.js');
 const { adminRoute } = require('./api/admin.js');
@@ -64,8 +64,11 @@ function serveStatic(req, res, p, u) {
   if ((m = /^\/s\/([A-Za-z0-9_-]{16,64})$/.exec(p))) return serveSurveyPage(req, res);
   if (p === '/docs' || p === '/docs/' || p === '/docs/guide' || p === '/docs/hosting')
     return serveHelpPage(req, res);
-  if (p === '/survey.js' || p === '/survey.css' || p === '/docs.js' || p === '/docs.css') {
-    file = path.join(APP_DIR, p.slice(1));
+  if (p === '/survey.js' || p === '/survey.css') {
+    file = path.join(APP_DIR, 'page', 'survey', p.slice(1));
+    cc = 'no-cache';
+  } else if (p === '/docs.js' || p === '/docs.css') {
+    file = path.join(APP_DIR, 'page', 'docs', p.slice(1));
     cc = 'no-cache';
   } else if (p === '/docs/features.md' || p === '/docs/guide.md' || p === '/docs/hosting.md') {
     file = path.join(

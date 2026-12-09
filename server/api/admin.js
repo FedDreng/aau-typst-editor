@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 
-const { ADMINS, ALLOWED_ENV, DB, DOMAIN } = require('../config.js');
+const { ADMINS, ALLOWED_DOMAIN, ALLOWED_EMAILS, DATA_FILE } = require('../config.js');
 const { code, decUri, logErr, send } = require('../util.js');
 const { bkList, db, flush, save } = require('../store.js');
 const { MAILCFG } = require('../email.js');
@@ -33,7 +33,7 @@ async function adminRoute({ res, parts, key, m, j, me }) {
       teams: Object.keys(db.teams).length,
       size: (() => {
         try {
-          return fs.statSync(DB).size;
+          return fs.statSync(DATA_FILE).size;
         } catch {
           return 0;
         }
@@ -42,7 +42,11 @@ async function adminRoute({ res, parts, key, m, j, me }) {
       mail: !!MAILCFG,
     });
   if (m === 'GET' && key === 'allowed')
-    return send(res, 200, { env: [...ALLOWED_ENV], list: db.allowed || [], domain: DOMAIN });
+    return send(res, 200, {
+      env: [...ALLOWED_EMAILS],
+      list: db.allowed || [],
+      domain: ALLOWED_DOMAIN,
+    });
   if (m === 'POST' && key === 'allowed') {
     const em = String(j.email || '')
       .trim()
@@ -53,13 +57,13 @@ async function adminRoute({ res, parts, key, m, j, me }) {
     db.allowed = db.allowed || [];
     if (!db.allowed.includes(em)) db.allowed.push(em);
     save();
-    return send(res, 200, { env: [...ALLOWED_ENV], list: db.allowed, domain: DOMAIN });
+    return send(res, 200, { env: [...ALLOWED_EMAILS], list: db.allowed, domain: ALLOWED_DOMAIN });
   }
   if (m === 'DELETE' && key === 'allowed') {
     const em = decUri(parts[4]).toLowerCase();
     db.allowed = (db.allowed || []).filter((x) => x !== em);
     save();
-    return send(res, 200, { env: [...ALLOWED_ENV], list: db.allowed, domain: DOMAIN });
+    return send(res, 200, { env: [...ALLOWED_EMAILS], list: db.allowed, domain: ALLOWED_DOMAIN });
   }
   if (m === 'POST' && key === 'resetpw') {
     const em = decUri(parts[4]).toLowerCase(),

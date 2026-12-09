@@ -7,7 +7,7 @@
 const crypto = require('crypto');
 const zlib = require('zlib');
 
-const { APP_DIR, DIR, TRUST_PROXY } = require('./config.js');
+const { APP_DIR, DATA_DIR, TRUST_PROXY } = require('./config.js');
 
 const logErr = (w, e) =>
   console.error(
@@ -43,7 +43,7 @@ const send = (r, s, o) => {
 const httpErr = (status, message) => Object.assign(new Error(message), { http: status });
 const scrub = (m) =>
   String(m == null ? '' : m)
-    .split(DIR)
+    .split(DATA_DIR)
     .join('...')
     .split(APP_DIR)
     .join('...');
@@ -80,7 +80,7 @@ setInterval(() => {
   const now = Date.now();
   for (const [k, b] of buckets) if (now - b.t > b.w) buckets.delete(k);
 }, 60000).unref();
-const esc0 = (s) =>
+const escHtml = (s) =>
   String(s).replace(
     /[&<>"]/g,
     (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch],
@@ -92,7 +92,7 @@ const sameCode = (a, b) => {
 };
 const cleanPw = (v) => String(v == null ? '' : v).slice(0, 256);
 // short text from a user: no control characters, trimmed, length-limited
-const clean1 = (v, n) =>
+const cleanText = (v, n) =>
   String(v == null ? '' : v)
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .trim()
@@ -108,13 +108,13 @@ const decUri = (x) => {
 module.exports = {
   buckets,
   bump,
-  clean1,
   cleanPw,
+  cleanText,
   clientIp,
   code,
   count,
   decUri,
-  esc0,
+  escHtml,
   httpErr,
   isLoopback,
   limited,

@@ -9,8 +9,8 @@ const crypto = require('crypto');
 const git = require('../vendor/libs.js').isomorphicGit;
 const gitHttp = require('../vendor/libs.js').isomorphicGitHttp;
 
-const { GH } = require('./config.js');
-const { esc0, limited, scrub, send } = require('./util.js');
+const { GITHUB } = require('./config.js');
+const { escHtml, limited, scrub, send } = require('./util.js');
 const { db, save } = require('./store.js');
 const { findDoc } = require('./projects.js');
 const { locked, readCommit, repoDir, restore, snapshot } = require('./git.js');
@@ -21,10 +21,10 @@ const ghInstallUrl = (email) => {
   for (const [k, v] of ghStates) if (v.exp < Date.now()) ghStates.delete(k);
   const state = crypto.randomBytes(18).toString('hex');
   ghStates.set(state, { email, exp: Date.now() + 15 * 60000 });
-  return GH.web + '/apps/' + GH.slug + '/installations/new?state=' + state;
+  return GITHUB.web + '/apps/' + GITHUB.slug + '/installations/new?state=' + state;
 };
 async function ghTokenRequest(params) {
-  const r = await fetch(GH.web + '/login/oauth/access_token', {
+  const r = await fetch(GITHUB.web + '/login/oauth/access_token', {
     method: 'POST',
     signal: AbortSignal.timeout(20000),
     headers: {
@@ -32,7 +32,11 @@ async function ghTokenRequest(params) {
       Accept: 'application/json',
       'User-Agent': 'aau-typst-editor',
     },
-    body: JSON.stringify({ client_id: GH.clientId, client_secret: GH.clientSecret, ...params }),
+    body: JSON.stringify({
+      client_id: GITHUB.clientId,
+      client_secret: GITHUB.clientSecret,
+      ...params,
+    }),
   });
   const t = await r.json().catch(() => ({}));
   if (!r.ok || t.error || !t.access_token)
@@ -44,7 +48,7 @@ async function ghTokenRequest(params) {
   };
 }
 async function ghApi(p, tok) {
-  const r = await fetch(GH.api + p, {
+  const r = await fetch(GITHUB.api + p, {
     signal: AbortSignal.timeout(20000),
     headers: {
       Authorization: 'Bearer ' + tok,
@@ -67,7 +71,7 @@ async function ghAccess(me) {
     let pr = ghRefreshing.get(me.email);
     if (!pr) {
       pr = (async () => {
-        if (!me.gh.refresh || !GH.configured) {
+        if (!me.gh.refresh || !GITHUB.configured) {
           delete me.gh;
           save();
           throw new Error('Your GitHub connection expired. Connect GitHub again.');
@@ -105,11 +109,11 @@ async function ghCallback(req, res) {
       'Content-Security-Policy': GH_CSP,
     });
     res.end(
-      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitHub</title><body style="font:16px system-ui,sans-serif;max-width:460px;margin:12vh auto;padding:0 20px;text-align:center"><h2>${ok ? 'GitHub connected' : 'Could not connect GitHub'}</h2><p>${esc0(String(msg).slice(0, 300))}</p><p><a href="${esc0(GH.publicUrl)}/">Back to the editor</a></p>${ok ? '<script>' + GH_CLOSE + '</script>' : ''}</body></html>`,
+      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitHub</title><body style="font:16px system-ui,sans-serif;max-width:460px;margin:12vh auto;padding:0 20px;text-align:center"><h2>${ok ? 'GitHub connected' : 'Could not connect GitHub'}</h2><p>${escHtml(String(msg).slice(0, 300))}</p><p><a href="${escHtml(GITHUB.publicUrl)}/">Back to the editor</a></p>${ok ? '<script>' + GH_CLOSE + '</script>' : ''}</body></html>`,
     );
   };
   try {
-    if (!GH.configured) return page(false, 'The GitHub App is not set up on this server.');
+    if (!GITHUB.configured) return page(false, 'The GitHub App is not set up on this server.');
     if (q.get('error')) return page(false, q.get('error_description') || q.get('error'));
     const st = ghStates.get(q.get('state') || '');
     ghStates.delete(q.get('state') || '');
@@ -121,7 +125,7 @@ async function ghCallback(req, res) {
     if (!q.get('code')) return page(false, 'GitHub did not send an authorization code.');
     const t = await ghTokenRequest({
       code: q.get('code'),
-      redirect_uri: GH.publicUrl + '/api/github/callback',
+      redirect_uri: GITHUB.publicUrl + '/api/github/callback',
     });
     const u = await ghApi('/user', t.access),
       user = db.users[st.email];
@@ -150,24 +154,26 @@ async function ghRoute(req, res, parts, me) {
   try {
     if (act === 'status' && m === 'GET')
       return send(res, 200, {
-        configured: GH.configured,
-        slug: GH.slug,
+        configured: GITHUB.configured,
+        slug: GITHUB.slug,
         connected: !!(me.gh && typeof me.gh === 'object'),
         login: (me.gh && me.gh.login) || '',
-        installUrl: GH.configured ? GH.web + '/apps/' + GH.slug + '/installations/new' : '',
+        installUrl: GITHUB.configured
+          ? GITHUB.web + '/apps/' + GITHUB.slug + '/installations/new'
+          : '',
       });
-    if (!GH.configured)
+    if (!GITHUB.configured)
       return send(res, 400, { error: 'The GitHub App is not set up on this server yet.' });
     if (act === 'connect' && m === 'POST') {
       for (const [k, v] of ghStates) if (v.exp < Date.now()) ghStates.delete(k);
       const state = crypto.randomBytes(18).toString('hex');
       ghStates.set(state, { email: me.email, exp: Date.now() + 10 * 60000 });
       const url =
-        GH.web +
+        GITHUB.web +
         '/login/oauth/authorize?' +
         new URLSearchParams({
-          client_id: GH.clientId,
-          redirect_uri: GH.publicUrl + '/api/github/callback',
+          client_id: GITHUB.clientId,
+          redirect_uri: GITHUB.publicUrl + '/api/github/callback',
           state,
         });
       return send(res, 200, { url });
@@ -178,12 +184,13 @@ async function ghRoute(req, res, parts, me) {
       delete me.gh;
       save();
       if (g && g.access)
-        fetch(GH.api + '/applications/' + GH.clientId + '/grant', {
+        fetch(GITHUB.api + '/applications/' + GITHUB.clientId + '/grant', {
           method: 'DELETE',
           signal: AbortSignal.timeout(20000),
           headers: {
             Authorization:
-              'Basic ' + Buffer.from(GH.clientId + ':' + GH.clientSecret).toString('base64'),
+              'Basic ' +
+              Buffer.from(GITHUB.clientId + ':' + GITHUB.clientSecret).toString('base64'),
             Accept: 'application/vnd.github+json',
             'Content-Type': 'application/json',
             'User-Agent': 'aau-typst-editor',
@@ -223,7 +230,7 @@ async function ghRoute(req, res, parts, me) {
       return send(res, 200, {
         repos,
         manage,
-        installUrl: GH.web + '/apps/' + GH.slug + '/installations/new',
+        installUrl: GITHUB.web + '/apps/' + GITHUB.slug + '/installations/new',
       });
     }
     return send(res, 404, { error: 'Not found' });

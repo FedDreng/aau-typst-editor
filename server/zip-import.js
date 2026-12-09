@@ -6,7 +6,7 @@
 const zlib = require('zlib');
 
 const { httpErr } = require('./util.js');
-const { TEXT_RE, safeRel } = require('./projects.js');
+const { safeRel, TEXT_RE } = require('./projects.js');
 
 // ---- importing a project from a .zip (for example one exported from typst.app)
 const inflateRawA = require('util').promisify(zlib.inflateRaw);

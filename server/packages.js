@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { DIR } = require('./config.js');
+const { DATA_DIR } = require('./config.js');
 const { clientIp, limited, logErr } = require('./util.js');
 const { writeAtomic } = require('./store.js');
 const { sendStaticFile } = require('./static.js');
@@ -16,7 +16,7 @@ const { bearer, userOf } = require('./accounts.js');
 const PKG_REGISTRY = String(
   process.env.PACKAGE_REGISTRY_URL || 'https://packages.typst.org/preview',
 ).replace(/\/+$/, '');
-const PKGCACHE = path.join(DIR, 'pkgcache'),
+const PKGCACHE = path.join(DATA_DIR, 'pkgcache'),
   PKG_MAX_FILE = 60e6,
   PKG_MAX_TOTAL = 500e6;
 const PKG_RE = /^(?=.{1,64}-\d)[a-z0-9]+(?:[-_][a-z0-9]+)*-\d{1,5}\.\d{1,5}\.\d{1,5}\.tar\.gz$/;

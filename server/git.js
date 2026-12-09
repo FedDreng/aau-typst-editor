@@ -8,12 +8,12 @@ const path = require('path');
 const Y = require('../vendor/libs.js').yjs;
 const git = require('../vendor/libs.js').isomorphicGit;
 
-const { DIR, UP } = require('./config.js');
+const { DATA_DIR, UPLOADS_DIR } = require('./config.js');
 const { room } = require('./rooms.js');
-const { ASSET_RE, RESTORE_MAX, TEXT_RE, safeJoin, safeRel, walk } = require('./projects.js');
+const { ASSET_RE, RESTORE_MAX, safeJoin, safeRel, TEXT_RE, walk } = require('./projects.js');
 
 // ---- git (real repositories via isomorphic-git, one per project, stored in DATA_DIR/repos/<id>)
-const repoDir = (id) => path.join(DIR, 'repos', id),
+const repoDir = (id) => path.join(DATA_DIR, 'repos', id),
   MANIFEST = '.aau-manifest.json',
   OID = /^[0-9a-f]{40}$/,
   queue = new Map();
@@ -43,7 +43,7 @@ async function snapshot(d, me, message) {
     fs.writeFileSync(f, String(t && t.toString ? t.toString() : ''));
   });
   r.doc.getMap('assets').forEach((_, n) => {
-    const src = safeJoin(path.join(UP, d.id), n),
+    const src = safeJoin(path.join(UPLOADS_DIR, d.id), n),
       f = safeJoin(dir, n);
     if (src && f && fs.existsSync(src)) {
       fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -98,7 +98,7 @@ async function restore(d, oid, only) {
     total += blobs[n].length;
     if (total > RESTORE_MAX) throw tooBig();
   }
-  const ud = path.join(UP, d.id),
+  const ud = path.join(UPLOADS_DIR, d.id),
     uf = (n) => safeJoin(ud, n);
   const gone = only
     ? man.files.includes(only) || man.assets.includes(only)

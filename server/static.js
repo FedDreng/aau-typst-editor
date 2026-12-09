@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { pipeline } = require('stream');
 
-const { DIR, GH, TRUST_PROXY } = require('./config.js');
+const { DATA_DIR, GITHUB, TRUST_PROXY } = require('./config.js');
 const { isLoopback, logErr, send } = require('./util.js');
 const { writeAtomic } = require('./store.js');
 
@@ -59,7 +59,7 @@ const proxyTrusted = (req) =>
   TRUST_PROXY !== '0' && (TRUST_PROXY === '1' || isLoopback(req.socket.remoteAddress));
 const isHttps = (req) =>
   !!req.socket.encrypted ||
-  /^https:/i.test(GH.publicUrl) ||
+  /^https:/i.test(GITHUB.publicUrl) ||
   (proxyTrusted(req) &&
     String(req.headers['x-forwarded-proto'] || '')
       .split(',')
@@ -98,7 +98,7 @@ const COMPRESSIBLE = new Set([
   '.dic',
   '.md',
 ]);
-const CACHE = path.join(DIR, 'cache');
+const CACHE = path.join(DATA_DIR, 'cache');
 try {
   fs.mkdirSync(CACHE, { recursive: true, mode: 0o700 });
   for (const f of fs.readdirSync(CACHE)) {
@@ -250,15 +250,15 @@ function streamPlain(req, res, file, type, cc) {
 }
 
 module.exports = {
+  fileVer,
   IMG_LONG,
   IMG_SHORT,
-  IMMUTABLE,
-  MIME,
-  SEC,
-  fileVer,
   imgKind,
+  IMMUTABLE,
   isHttps,
+  MIME,
   notModified,
+  SEC,
   sendImage,
   sendStaticFile,
   streamPlain,

@@ -6,11 +6,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const { UP } = require('../config.js');
+const { UPLOADS_DIR } = require('../config.js');
 const { limited, send } = require('../util.js');
 const { writeAtomic } = require('../store.js');
 const { streamPlain } = require('../static.js');
-const { PROJECT_QUOTA, dirSize, findDoc, safeJoin, safeRel } = require('../projects.js');
+const { dirSize, findDoc, PROJECT_QUOTA, safeJoin, safeRel } = require('../projects.js');
 const { trackUpload } = require('../accounts.js');
 
 async function assetRoute({ req, res, raw, parts, key, m, me }) {
@@ -29,7 +29,7 @@ async function assetRoute({ req, res, raw, parts, key, m, me }) {
     name.length > 120
   )
     return send(res, 400, { error: 'Unsupported file name or type' });
-  const f = safeJoin(path.join(UP, d.id), name);
+  const f = safeJoin(path.join(UPLOADS_DIR, d.id), name);
   if (!f) return send(res, 400, { error: 'Unsupported file name or type' });
   if (m === 'GET') return streamPlain(req, res, f, 'application/octet-stream', 'private, no-cache');
   if (!edit) return send(res, 403, { error: 'View-only code' });
@@ -39,7 +39,7 @@ async function assetRoute({ req, res, raw, parts, key, m, me }) {
     if (!raw || !raw.length) return send(res, 400, { error: 'The file is empty' });
     let used = 0;
     try {
-      used = dirSize(path.join(UP, d.id));
+      used = dirSize(path.join(UPLOADS_DIR, d.id));
     } catch {}
     let prev = 0;
     try {

@@ -9,7 +9,7 @@ const { dayOf } = require('../activity.js');
 const { notifyComments } = require('../rooms.js');
 const { findDoc } = require('../projects.js');
 const { notify, present } = require('../updates.js');
-const { ahash, pubUser } = require('../accounts.js');
+const { emailHash, pubUser } = require('../accounts.js');
 
 async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
   const [d, edit, role] = findDoc(key, req, me);
@@ -153,7 +153,7 @@ async function pokeRoute({ res, kind, j, me }) {
   let to = String(j.to || '')
     .trim()
     .toLowerCase();
-  if (!to && j.ah) to = Object.keys(db.users).find((e) => ahash(e) === String(j.ah)) || '';
+  if (!to && j.ah) to = Object.keys(db.users).find((e) => emailHash(e) === String(j.ah)) || '';
   const u = db.users[to];
   if (!u || to === me.email) return send(res, 400, { error: 'Pick somebody else to poke' });
   if (

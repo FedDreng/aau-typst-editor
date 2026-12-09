@@ -6,8 +6,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const { AV, DOMAIN } = require('../config.js');
-const { clean1, code, limited, send } = require('../util.js');
+const { ALLOWED_DOMAIN, AVATARS_DIR } = require('../config.js');
+const { cleanText, code, limited, send } = require('../util.js');
 const { db, save, writeAtomic } = require('../store.js');
 const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
 const { dayOf } = require('../activity.js');
@@ -20,7 +20,7 @@ async function teamavatarRoute({ req, res, raw, key, m, me }) {
   const tc = String(key || '').toUpperCase(),
     t = /^[A-Z0-9]{4,12}$/.test(tc) ? db.teams[tc] : null;
   if (!t) return send(res, 404, { error: 'Team not found' });
-  const f = path.join(AV, 'team-' + tc);
+  const f = path.join(AVATARS_DIR, 'team-' + tc);
   if (m === 'GET') {
     if (!t.avatar) return send(res, 404, { error: 'No picture' });
     return sendImage(req, res, f, req.url.includes('v=') ? IMG_LONG : IMG_SHORT);
@@ -54,7 +54,7 @@ async function teamorderRoute({ res, j, me, isMember }) {
 }
 async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
   if (m === 'POST' && !key) {
-    const name = clean1(j.name, 60);
+    const name = cleanText(j.name, 60);
     if (!name) return send(res, 400, { error: 'Team name required' });
     if (
       Object.values(db.teams).filter((t) => t.owner === me.email).length >= 40 ||
@@ -134,7 +134,9 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
     if (m === 'POST') {
       if (!okDomain(who))
         return send(res, 400, {
-          error: DOMAIN ? `Invite someone with an @${DOMAIN} email` : 'Invalid email',
+          error: ALLOWED_DOMAIN
+            ? `Invite someone with an @${ALLOWED_DOMAIN} email`
+            : 'Invalid email',
         });
       if (t.members.includes(who))
         return send(res, 400, { error: 'That person is already in the team' });
@@ -201,7 +203,7 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
     }
     for (const [id, f] of Object.entries(db.folders)) if (f.team === c) delete db.folders[id];
     db.invites = db.invites.filter((i) => i.team !== c);
-    if (t.avatar) fs.rm(path.join(AV, 'team-' + c), { force: true }, () => {});
+    if (t.avatar) fs.rm(path.join(AVATARS_DIR, 'team-' + c), { force: true }, () => {});
     delete db.teams[c];
     actCache.clear();
     save();
@@ -210,7 +212,7 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
   if (m === 'PUT' && !parts[4]) {
     if (t.owner !== me.email)
       return send(res, 403, { error: 'Only the team owner can rename the team' });
-    const name = clean1(j.name, 60);
+    const name = cleanText(j.name, 60);
     if (!name) return send(res, 400, { error: 'Team name required' });
     t.name = name;
     save();
@@ -219,4 +221,4 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
   return send(res, 200, { name: t.name });
 }
 
-module.exports = { teamRoute, teamavatarRoute, teamorderRoute };
+module.exports = { teamavatarRoute, teamorderRoute, teamRoute };

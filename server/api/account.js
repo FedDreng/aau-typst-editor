@@ -7,12 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const { AV, DOMAIN } = require('../config.js');
+const { ALLOWED_DOMAIN, AVATARS_DIR } = require('../config.js');
 const {
   buckets,
   bump,
-  clean1,
   cleanPw,
+  cleanText,
   clientIp,
   count,
   limited,
@@ -24,11 +24,11 @@ const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
 const { actCache, activityFor } = require('../updates.js');
 const { MAILCFG, sendCode } = require('../email.js');
 const {
-  MAIL_CAP,
-  ahash,
   checkPw,
+  emailHash,
   isAdmin,
   killSessions,
+  MAIL_CAP,
   newCred,
   okDomain,
   okFormat,
@@ -52,7 +52,9 @@ async function registerRoute({ res, j }) {
       .slice(0, 40),
     pw = cleanPw(j.password);
   if (!okDomain(email))
-    return send(res, 400, { error: DOMAIN ? `Use your @${DOMAIN} school email` : 'Invalid email' });
+    return send(res, 400, {
+      error: ALLOWED_DOMAIN ? `Use your @${ALLOWED_DOMAIN} school email` : 'Invalid email',
+    });
   if (!okFormat(email))
     return send(res, 400, {
       error:
@@ -213,7 +215,7 @@ async function loginRoute({ req, res, j }) {
 }
 async function meRoute({ res, m, j, me }) {
   if (m === 'PUT' && j.name) {
-    me.name = clean1(j.name, 40) || me.name;
+    me.name = cleanText(j.name, 40) || me.name;
     save();
   }
   if (m === 'PUT' && typeof j.noPoke === 'boolean') {
@@ -238,7 +240,7 @@ async function avatarRoute({ req, res, raw, key, m, me }) {
     return sendImage(
       req,
       res,
-      path.join(AV, ahash(u.email)),
+      path.join(AVATARS_DIR, emailHash(u.email)),
       req.url.includes('v=') ? IMG_LONG : IMG_SHORT,
     );
   }
@@ -247,13 +249,13 @@ async function avatarRoute({ req, res, raw, key, m, me }) {
       return send(res, 429, { error: 'Too many changes. Try again later.' });
     if (raw.length < 100 || raw.length > 300000 || !imgKind(raw))
       return send(res, 400, { error: 'The picture must be a PNG or JPEG under 300 KB' });
-    await writeAtomic(path.join(AV, ahash(me.email)), raw);
+    await writeAtomic(path.join(AVATARS_DIR, emailHash(me.email)), raw);
     me.avatar = Date.now();
     save();
     return send(res, 200, pubUser(me));
   }
   if (m === 'DELETE') {
-    fs.rmSync(path.join(AV, ahash(me.email)), { force: true });
+    fs.rmSync(path.join(AVATARS_DIR, emailHash(me.email)), { force: true });
     delete me.avatar;
     save();
     return send(res, 200, pubUser(me));

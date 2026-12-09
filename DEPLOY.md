@@ -372,18 +372,18 @@ The workspace lives in the live document of its hidden project (`wsItems`, `wsCa
 
 ### Files in this folder
 
-- `page/`: the web app (served at `/`): `index.html` with its styles (`css/`) and script (`js/`), one file per topic, which the server puts together into one page; [page/README.md](page/README.md) is a map of it
+- `page/`: the web app (served at `/`): `index.html` with its styles (`css/`) and script (`js/`), one file per topic, which the server puts together into one page; also the documentation pages (`docs/`) and the public survey page (`survey/`). [page/README.md](page/README.md) is a map of it
 - `server.js`: starts the server (`node server.js`)
 - `server/`: the server's code, one file per topic; [server/README.md](server/README.md) is a map of it
 - `vendor/libs.js`: the libraries the server uses (WebSocket, Yjs, git, email), bundled into one file so no `npm install` is needed
-- `collab.js`: editor and live-sync bundle
+- `collab.js`, `spell-worker.js`: the code editor with live editing, and the spell checker, built from `src/`
 - `typst-all-in-one.js` and `typst/`: the Typst compiler (typst.ts 0.8.0-rc4, Typst 0.14; WebAssembly in `typst/`)
 - `templates/`, `pkg/`, `fonts/`: AAU template, a Screenplay template, bundled Typst packages, and fonts (including Courier Prime for screenplays) (`fonts/typst/` holds the 17 default Typst fonts with their licences)
 - `icons/`: logo in several sizes (the favicon is embedded in the page)
 - `README.md`: the short introduction on GitHub; `FEATURES.md`: the feature overview and keyboard shortcuts; `GUIDE.md`: the user guide
-- `docs.js`, `docs.css`: the documentation pages at `/docs` (`FEATURES.md`), `/docs/guide` (`GUIDE.md`) and `/docs/hosting` (`DEPLOY.md`), rendered from those three files, so editing them updates the docs. Open them from the account menu (**Documentation**) or Ctrl+K in the workspace
-- `src/`: readable source of the editor bundle (`collab.js`), and the calendar and survey code that the page and the server share
+- `page/docs/`: the documentation pages at `/docs` (`FEATURES.md`), `/docs/guide` (`GUIDE.md`) and `/docs/hosting` (`DEPLOY.md`), rendered from those three files, so editing them updates the docs. Open them from the account menu (**Documentation**) or Ctrl+K in the workspace
+- `src/`: source of the browser bundles (`collab.js`, `spell-worker.js`), and the calendar, survey and screenplay code that the page and the server share; [src/README.md](src/README.md) says how to rebuild
 - `deploy/`: installer, service files, backup, update, status and mail scripts
-- `DEPLOY.md`: step-by-step guide to hosting; `smtp.example.json`, `github-app.example.json`: examples for the optional config files
+- `DEPLOY.md`: step-by-step guide to hosting; `DEVELOPING.md`: for programmers changing the code; `smtp.example.json`, `github-app.example.json`: examples for the optional config files
 
 - `LICENSE`: the editor's own code is public domain (the Unlicense); `THIRD-PARTY-NOTICES.md`: the licences and copyright notices of the bundled libraries and the Typst compiler. Fonts, dictionaries, packages and the AAU template carry their licence files next to them.

@@ -123,7 +123,7 @@ flowchart LR
   S -->|"packages, once"| T["packages.typst.org"]
 ```
 
-The server's own code is in [`server/`](server/README.md), one short file per topic. The web page is in [`page/`](page/README.md): its HTML, styles and script, again one file per topic.
+The server's own code is in [`server/`](server/README.md), one short file per topic. The web page is in [`page/`](page/README.md): its HTML, styles and script, again one file per topic. **Want to change it?** [Changing the code](DEVELOPING.md) shows where everything is and how it fits together.
 
 Typst runs **in each student's browser**, so the server only syncs keystrokes and stores files: one small virtual machine is enough for a whole class. Everything the page needs (compiler, fonts, packages) comes from your own server, never from a third party.
 
@@ -132,6 +132,7 @@ Typst runs **in each student's browser**, so the server only syncs keystrokes an
 - **[Features and shortcuts](FEATURES.md):** everything it can do, and every keyboard shortcut.
 - **[Using the editor](GUIDE.md):** the full guide for students.
 - **[Hosting your own](DEPLOY.md):** server setup, every setting, admin tools and how it is secured.
+- **[Changing the code](DEVELOPING.md):** for programmers: what is where, how it works, and how to make it your own.
 
 The same pages are on the website at [typstaau.online/docs](https://typstaau.online/docs).
 

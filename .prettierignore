@@ -1,0 +1,19 @@
+# Built or downloaded: never reformat these
+collab.js
+spell-worker.js
+typst-all-in-one.js
+vendor/
+*.br
+
+# Kept as they are on purpose
+page/index.html
+*.md
+*.json
+templates/
+fonts/
+dict/
+pkg/
+typst/
+icons/
+deploy/
+.github/readme/*.svg

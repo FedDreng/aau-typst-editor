@@ -5,15 +5,15 @@
 
 const crypto = require('crypto');
 
-const { ADMINS, ALLOWED_ENV, DOMAIN, PROD } = require('./config.js');
+const { ADMINS, ALLOWED_DOMAIN, ALLOWED_EMAILS, PROD } = require('./config.js');
 const { httpErr } = require('./util.js');
 const { db, save } = require('./store.js');
 const { notify } = require('./updates.js');
 const { MAILCFG } = require('./email.js');
 
 const allowedEmail = (e) =>
-  ALLOWED_ENV.has(e) || ((typeof db !== 'undefined' && db.allowed) || []).includes(e);
-const ahash = (e) => crypto.createHash('sha256').update(String(e)).digest('hex').slice(0, 16);
+  ALLOWED_EMAILS.has(e) || ((typeof db !== 'undefined' && db.allowed) || []).includes(e);
+const emailHash = (e) => crypto.createHash('sha256').update(String(e)).digest('hex').slice(0, 16);
 let ahCache = null;
 const usersChanged = () => {
   ahCache = null;
@@ -21,7 +21,7 @@ const usersChanged = () => {
 const userByAh = (h) => {
   if (!ahCache) {
     ahCache = new Map();
-    for (const u of Object.values(db.users)) ahCache.set(ahash(u.email), u);
+    for (const u of Object.values(db.users)) ahCache.set(emailHash(u.email), u);
   }
   return ahCache.get(h);
 };
@@ -32,7 +32,7 @@ setInterval(() => {
   const n = Date.now();
   for (const m of [pendingReg, pendingReset]) for (const [k, v] of m) if (n > v.exp) m.delete(k);
 }, 60000).unref();
-const pubUser = (u) => ({ ah: ahash(u.email), av: u.avatar || 0 });
+const pubUser = (u) => ({ ah: emailHash(u.email), av: u.avatar || 0 });
 // ---- auth
 // passwords: scrypt (kv 2 = N 32768; older accounts have the weaker default and are upgraded when they next log in).
 // At most two run at the same time so a flood of logins cannot freeze the server.
@@ -79,9 +79,9 @@ async function checkPw(u, pw) {
 const okDomain = (e) => {
   const m = /^[^@\s]+@([^@\s]+)$/.exec(e);
   if (!m) return false;
-  if (!DOMAIN || allowedEmail(e)) return true;
+  if (!ALLOWED_DOMAIN || allowedEmail(e)) return true;
   const d = m[1];
-  return d === DOMAIN || d.endsWith('.' + DOMAIN);
+  return d === ALLOWED_DOMAIN || d.endsWith('.' + ALLOWED_DOMAIN);
 };
 // Admin alert: someone uploading a lot of large files in a short time (tunable: UPLOAD_ALERT_FILE_MB, UPLOAD_ALERT_COUNT, UPLOAD_ALERT_TOTAL_MB, UPLOAD_ALERT_MINUTES)
 const UPA = {
@@ -144,7 +144,7 @@ function trackUpload(me, size, project) {
 // Administrators listed in ADMIN_EMAILS are always allowed, and EMAIL_FORMAT=off switches the check off.
 const okFormat = (e) =>
   process.env.EMAIL_FORMAT === 'off' ||
-  DOMAIN !== 'student.aau.dk' ||
+  ALLOWED_DOMAIN !== 'student.aau.dk' ||
   ADMINS.includes(e) ||
   allowedEmail(e) ||
   /^[a-z]{2,12}\d{2}@student\.aau\.dk$/.test(e);
@@ -205,12 +205,12 @@ setInterval(() => {
 
 module.exports = {
   ADMIN_BLOCKED,
-  MAIL_CAP,
-  ahash,
   bearer,
   checkPw,
+  emailHash,
   isAdmin,
   killSessions,
+  MAIL_CAP,
   newCred,
   okDomain,
   okFormat,

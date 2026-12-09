@@ -8,14 +8,14 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 
-const { BK, DIR, DOCS, SV } = require('./config.js');
+const { BACKUPS_DIR, DATA_DIR, DOCS_DIR, SURVEYS_DIR } = require('./config.js');
 const { logErr } = require('./util.js');
 const { bkDirs, bkLegacy, db, flush } = require('./store.js');
 
 async function dailyBackup() {
   try {
     const day = new Date().toISOString().slice(0, 10),
-      dir = path.join(BK, day);
+      dir = path.join(BACKUPS_DIR, day);
     if (fs.existsSync(dir)) return;
     await flush();
     const tmp = dir + '.partial';
@@ -26,11 +26,11 @@ async function dailyBackup() {
       JSON.stringify({ ...db, sessions: {} }),
       { mode: 0o600 },
     );
-    for (const f of await fs.promises.readdir(DOCS))
+    for (const f of await fs.promises.readdir(DOCS_DIR))
       if (f.endsWith('.ystate'))
-        await fs.promises.copyFile(path.join(DOCS, f), path.join(tmp, 'docs', f));
+        await fs.promises.copyFile(path.join(DOCS_DIR, f), path.join(tmp, 'docs', f));
     try {
-      await fs.promises.cp(SV, path.join(tmp, 'surveys'), {
+      await fs.promises.cp(SURVEYS_DIR, path.join(tmp, 'surveys'), {
         recursive: true,
         filter: (f) => !/\.tmp$/.test(f) && path.basename(f) !== '.key',
       });
@@ -40,10 +40,10 @@ async function dailyBackup() {
     await fs.promises.rename(tmp, dir);
     const all = bkDirs();
     for (const x of all.slice(0, Math.max(0, all.length - 14)))
-      await fs.promises.rm(path.join(BK, x), { recursive: true, force: true });
+      await fs.promises.rm(path.join(BACKUPS_DIR, x), { recursive: true, force: true });
     const old = bkLegacy();
     for (const x of old.slice(0, Math.max(0, old.length - 14)))
-      await fs.promises.rm(path.join(BK, x), { force: true });
+      await fs.promises.rm(path.join(BACKUPS_DIR, x), { force: true });
   } catch (e) {
     logErr('daily backup', e);
   }
@@ -176,7 +176,7 @@ async function streamBackup(res) {
     }
   };
   for (const d of ['docs', 'uploads', 'thumbs', 'avatars', 'repos', 'surveys'])
-    await addDir(path.join(DIR, d), d);
+    await addDir(path.join(DATA_DIR, d), d);
   const gz = zlib.createGzip({ level: 6 }),
     { Readable } = require('stream'),
     { pipeline } = require('stream/promises');

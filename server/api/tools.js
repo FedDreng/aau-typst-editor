@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const { APP_DIR } = require('../config.js');
-const { clean1, limited, send } = require('../util.js');
+const { cleanText, limited, send } = require('../util.js');
 const { save } = require('../store.js');
 const { calCache } = require('../rooms.js');
 const { findDoc } = require('../projects.js');
@@ -36,7 +36,7 @@ async function packagesRoute({ res }) {
 }
 // ---- BibTeX helper: look a DOI up at Crossref (fixed host, DOI is URL-encoded)
 async function citeRoute({ req, res, me }) {
-  const doi = clean1(
+  const doi = cleanText(
     String(new URL(req.url, 'http://x').searchParams.get('doi') || '').replace(
       /^https?:\/\/(dx\.)?doi\.org\//i,
       '',
@@ -74,27 +74,27 @@ async function citeRoute({ req, res, me }) {
     return send(res, 200, {
       type,
       doi: w.DOI || doi,
-      title: clean1(one(w.title), 400),
+      title: cleanText(one(w.title), 400),
       year: String(yr),
       author: (w.author || [])
         .slice(0, 30)
         .map((a) =>
           a.family
-            ? clean1(a.family, 80) + (a.given ? ', ' + clean1(a.given, 80) : '')
-            : clean1(a.name, 120),
+            ? cleanText(a.family, 80) + (a.given ? ', ' + cleanText(a.given, 80) : '')
+            : cleanText(a.name, 120),
         )
         .filter(Boolean)
         .join(' and '),
-      journal: type === 'article' ? clean1(one(w['container-title']), 200) : '',
+      journal: type === 'article' ? cleanText(one(w['container-title']), 200) : '',
       booktitle:
         type === 'inproceedings' || type === 'incollection'
-          ? clean1(one(w['container-title']), 200)
+          ? cleanText(one(w['container-title']), 200)
           : '',
-      volume: clean1(w.volume, 30),
-      number: clean1(w.issue, 30),
-      pages: clean1(w.page, 40).replace('-', '--'),
-      publisher: clean1(w.publisher, 160),
-      url: clean1(w.URL, 300),
+      volume: cleanText(w.volume, 30),
+      number: cleanText(w.issue, 30),
+      pages: cleanText(w.page, 40).replace('-', '--'),
+      publisher: cleanText(w.publisher, 160),
+      url: cleanText(w.URL, 300),
     });
   } catch {
     return send(res, 502, { error: 'Could not reach the DOI service right now.' });

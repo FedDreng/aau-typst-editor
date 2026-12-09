@@ -5,7 +5,7 @@
 
 const { WebSocketServer } = require('../vendor/libs.js').ws;
 
-const { GH } = require('./config.js');
+const { GITHUB } = require('./config.js');
 const { clientIp, limited } = require('./util.js');
 const { save } = require('./store.js');
 const { connect } = require('./rooms.js');
@@ -61,7 +61,7 @@ function originOk(req) {
   }
   if (ou.host.toLowerCase() === String(req.headers.host || '').toLowerCase()) return true;
   try {
-    if (new URL(GH.publicUrl).host.toLowerCase() === ou.host.toLowerCase()) return true;
+    if (new URL(GITHUB.publicUrl).host.toLowerCase() === ou.host.toLowerCase()) return true;
   } catch {}
   return EXTRA_ORIGINS.has(ou.origin.toLowerCase());
 }

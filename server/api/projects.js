@@ -7,8 +7,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const { TH, UP } = require('../config.js');
-const { clean1, code, limited, send } = require('../util.js');
+const { THUMBS_DIR, UPLOADS_DIR } = require('../config.js');
+const { cleanText, code, limited, send } = require('../util.js');
 const { db, docFile, rooms, save, writeAtomic } = require('../store.js');
 const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
 const { calCache, withDoc } = require('../rooms.js');
@@ -41,9 +41,9 @@ function removeDoc(d) {
       rm.doc.destroy();
     } catch {}
   }
-  for (const x of [path.join(UP, d.id), repoDir(d.id)])
+  for (const x of [path.join(UPLOADS_DIR, d.id), repoDir(d.id)])
     fs.rm(x, { recursive: true, force: true }, () => {});
-  for (const x of [path.join(TH, d.id + '.png'), docFile(d.id)])
+  for (const x of [path.join(THUMBS_DIR, d.id + '.png'), docFile(d.id)])
     fs.rm(x, { force: true }, () => {});
 }
 async function searchRoute({ req, res, me, isMember }) {
@@ -133,11 +133,11 @@ async function bmRoute({ req, res, key, m, j, me }) {
   me.bm[d.id] = j.list
     .slice(0, 100)
     .map((b) => ({
-      id: clean1(b && b.id, 24) || code(8),
-      file: clean1(b && b.file, 200),
+      id: cleanText(b && b.id, 24) || code(8),
+      file: cleanText(b && b.file, 200),
       line: Math.max(1, Math.min(1e7, (b && b.line) | 0)),
-      text: clean1(b && b.text, 120),
-      label: clean1(b && b.label, 80),
+      text: cleanText(b && b.text, 120),
+      label: cleanText(b && b.label, 80),
     }))
     .filter((b) => b.file);
   const ids = Object.keys(me.bm);
@@ -229,7 +229,7 @@ const sameScope = (f, team, owner) =>
 
 async function folderRoute({ res, key, m, j, me, isMember, scopeOk }) {
   if (m === 'POST') {
-    const name = clean1(j.name, 60);
+    const name = cleanText(j.name, 60);
     if (!name) return send(res, 400, { error: 'Folder name required' });
     if (
       Object.values(db.folders).filter((f) => f.owner === me.email).length >= 600 ||
@@ -250,7 +250,7 @@ async function folderRoute({ res, key, m, j, me, isMember, scopeOk }) {
   const f = db.folders[key];
   if (!f || !scopeOk(f)) return send(res, 404, { error: 'Folder not found' });
   if (m === 'PUT') {
-    const name = clean1(j.name, 60);
+    const name = cleanText(j.name, 60);
     if (!name) return send(res, 400, { error: 'Folder name required' });
     f.name = name;
     save();
@@ -278,7 +278,7 @@ async function thumbRoute({ req, res, raw, key, m, me, scopeOk }) {
     return sendImage(
       req,
       res,
-      path.join(TH, d.id + '.png'),
+      path.join(THUMBS_DIR, d.id + '.png'),
       req.url.includes('v=') ? IMG_LONG : IMG_SHORT,
     );
   }
@@ -290,7 +290,7 @@ async function thumbRoute({ req, res, raw, key, m, me, scopeOk }) {
       return send(res, 400, { error: 'Thumbnail must be a PNG under 400 KB' });
     if (limited('th:' + me.email, 120, 3600e3))
       return send(res, 429, { error: 'Too many thumbnails. Try again later.' });
-    await writeAtomic(path.join(TH, d.id + '.png'), raw);
+    await writeAtomic(path.join(THUMBS_DIR, d.id + '.png'), raw);
     d.thumb = Date.now();
     save();
     return send(res, 200, { thumb: d.thumb });
@@ -382,7 +382,7 @@ async function docRoute({ req, res, key, m, j, me, isMember, scopeOk }) {
   if (d.ws) return send(res, 403, { error: 'A workspace cannot be changed this way' });
   if (!edit) return send(res, 403, { error: 'View-only code' });
   if (m === 'PUT') {
-    if (typeof j.title === 'string') d.title = clean1(j.title, 80) || 'Untitled';
+    if (typeof j.title === 'string') d.title = cleanText(j.title, 80) || 'Untitled';
     if (j.supPages !== undefined) {
       const v = String(j.supPages || '').replace(/\s+/g, '');
       if (v && !/^\d{1,4}(-\d{1,4})?$/.test(v))

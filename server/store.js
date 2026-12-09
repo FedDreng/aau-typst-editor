@@ -11,15 +11,15 @@ const path = require('path');
 const crypto = require('crypto');
 const Y = require('../vendor/libs.js').yjs;
 
-const { BK, DB, DOCS } = require('./config.js');
+const { BACKUPS_DIR, DATA_FILE, DOCS_DIR } = require('./config.js');
 const { logErr } = require('./util.js');
 
 let db = { users: {}, sessions: {}, teams: {}, docs: {}, folders: {}, invites: [] };
-const docFile = (id) => path.join(DOCS, id + '.ystate');
+const docFile = (id) => path.join(DOCS_DIR, id + '.ystate');
 const bkDirs = () => {
   try {
     return fs
-      .readdirSync(BK)
+      .readdirSync(BACKUPS_DIR)
       .filter((f) => /^\d{4}-\d\d-\d\d$/.test(f))
       .sort();
   } catch {
@@ -29,7 +29,7 @@ const bkDirs = () => {
 const bkLegacy = () => {
   try {
     return fs
-      .readdirSync(BK)
+      .readdirSync(BACKUPS_DIR)
       .filter((f) => /^data-\d{4}-\d\d-\d\d\.json$/.test(f))
       .sort();
   } catch {
@@ -38,9 +38,9 @@ const bkLegacy = () => {
 };
 const bkList = () => bkDirs().concat(bkLegacy());
 // atomic, serialised file writes (write a temp file, fsync it, rename it over the target)
-const wq = new Map();
+const writeQueue = new Map();
 function writeAtomic(file, data, mode = 0o600) {
-  const prev = wq.get(file) || Promise.resolve();
+  const prev = writeQueue.get(file) || Promise.resolve();
   const p = prev
     .catch(() => {})
     .then(async () => {
@@ -54,30 +54,30 @@ function writeAtomic(file, data, mode = 0o600) {
       }
       await fs.promises.rename(tmp, file);
     });
-  wq.set(file, p);
+  writeQueue.set(file, p);
   p.catch(() => {}).finally(() => {
-    if (wq.get(file) === p) wq.delete(file);
+    if (writeQueue.get(file) === p) writeQueue.delete(file);
   });
   return p;
 }
 function readDb() {
-  if (!fs.existsSync(DB)) return;
+  if (!fs.existsSync(DATA_FILE)) return;
   try {
-    Object.assign(db, JSON.parse(fs.readFileSync(DB, 'utf8')));
+    Object.assign(db, JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')));
     return;
   } catch (e) {
-    const bad = DB + '.corrupt-' + Date.now();
+    const bad = DATA_FILE + '.corrupt-' + Date.now();
     const cands = bkDirs()
       .reverse()
       .map((d) => ({
         name: d,
-        file: path.join(BK, d, 'data.json'),
-        docs: path.join(BK, d, 'docs'),
+        file: path.join(BACKUPS_DIR, d, 'data.json'),
+        docs: path.join(BACKUPS_DIR, d, 'docs'),
       }))
       .concat(
         bkLegacy()
           .reverse()
-          .map((f) => ({ name: f, file: path.join(BK, f) })),
+          .map((f) => ({ name: f, file: path.join(BACKUPS_DIR, f) })),
       );
     let from = null;
     for (const c of cands) {
@@ -87,8 +87,8 @@ function readDb() {
         if (c.docs)
           try {
             for (const f of fs.readdirSync(c.docs))
-              if (!fs.existsSync(path.join(DOCS, f)))
-                fs.copyFileSync(path.join(c.docs, f), path.join(DOCS, f));
+              if (!fs.existsSync(path.join(DOCS_DIR, f)))
+                fs.copyFileSync(path.join(c.docs, f), path.join(DOCS_DIR, f));
           } catch {}
         break;
       } catch {}
@@ -102,7 +102,7 @@ function readDb() {
       process.exit(1);
     }
     try {
-      fs.renameSync(DB, bad);
+      fs.renameSync(DATA_FILE, bad);
     } catch {}
     console.error(
       'data.json was damaged. Restored from backups/' +
@@ -119,9 +119,9 @@ readDb();
   let moved = 0;
   for (const d of Object.values(db.docs))
     if (typeof d.state === 'string') {
-      if (!moved && fs.existsSync(DB))
+      if (!moved && fs.existsSync(DATA_FILE))
         try {
-          fs.copyFileSync(DB, DB + '.before-split-' + Date.now());
+          fs.copyFileSync(DATA_FILE, DATA_FILE + '.before-split-' + Date.now());
         } catch {}
       if (!fs.existsSync(docFile(d.id)))
         fs.writeFileSync(docFile(d.id), Buffer.from(d.state, 'base64'), { mode: 0o600 });
@@ -129,7 +129,7 @@ readDb();
       moved++;
     }
   if (moved) {
-    fs.writeFileSync(DB, JSON.stringify(db), { mode: 0o600 });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(db), { mode: 0o600 });
     console.log(
       'Moved ' +
         moved +
@@ -249,7 +249,7 @@ function flush() {
   if (metaDirty) {
     metaDirty = false;
     jobs.push(
-      writeAtomic(DB, JSON.stringify(db)).catch((e) => {
+      writeAtomic(DATA_FILE, JSON.stringify(db)).catch((e) => {
         metaDirty = true;
         logErr('saving data.json', e);
         setTimeout(save, 3000);
@@ -269,6 +269,6 @@ module.exports = {
   rooms,
   save,
   schedule,
-  wq,
   writeAtomic,
+  writeQueue,
 };

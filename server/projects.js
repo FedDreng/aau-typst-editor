@@ -7,8 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const Y = require('../vendor/libs.js').yjs;
 
-const { APP_DIR, UP } = require('./config.js');
-const { bump, clean1, clientIp, code, count, httpErr } = require('./util.js');
+const { APP_DIR, UPLOADS_DIR } = require('./config.js');
+const { bump, cleanText, clientIp, code, count, httpErr } = require('./util.js');
 const { db, docFile, save } = require('./store.js');
 
 // ---- file names inside projects: never let a name reach the disk unless it is plainly inside the project folder
@@ -173,7 +173,7 @@ function newDoc(title, team, owner, tplId, src) {
   } else y.getMap('files').set('main.typ', new Y.Text(SAMPLE));
   const d = {
     id: code(10),
-    title: clean1(title || 'Untitled', 80) || 'Untitled',
+    title: cleanText(title || 'Untitled', 80) || 'Untitled',
     team,
     owner,
     editCode: code(8),
@@ -183,9 +183,9 @@ function newDoc(title, team, owner, tplId, src) {
     updated: Date.now(),
   };
   if (assets.length) {
-    fs.mkdirSync(path.join(UP, d.id), { recursive: true, mode: 0o700 });
+    fs.mkdirSync(path.join(UPLOADS_DIR, d.id), { recursive: true, mode: 0o700 });
     for (const [n, buf] of assets) {
-      const f = safeJoin(path.join(UP, d.id), n);
+      const f = safeJoin(path.join(UPLOADS_DIR, d.id), n);
       if (!f) continue;
       fs.mkdirSync(path.dirname(f), { recursive: true });
       fs.writeFileSync(f, buf, { mode: 0o600 });
@@ -201,9 +201,6 @@ function newDoc(title, team, owner, tplId, src) {
 
 module.exports = {
   ASSET_RE,
-  PROJECT_QUOTA,
-  RESTORE_MAX,
-  TEXT_RE,
   dirSize,
   findDoc,
   listTemplates,
@@ -211,7 +208,10 @@ module.exports = {
   newDoc,
   probeBlocked,
   probeMiss,
+  PROJECT_QUOTA,
+  RESTORE_MAX,
   safeJoin,
   safeRel,
+  TEXT_RE,
   walk,
 };

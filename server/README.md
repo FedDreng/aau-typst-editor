@@ -59,6 +59,13 @@ The server is one Node.js program with no database and no `npm install`. The lib
 - **Shared data is `db`** (from `store.js`). Change it, then call `save()`.
 - **Errors:** throw `httpErr(status, message)` inside a handler, and the router answers with that status and message.
 
+### Names you will see
+
+- **Settings** from `config.js` are in capitals and named after their environment variable where there is one: `DATA_DIR`, `ALLOWED_DOMAIN`, `GITHUB` (the GitHub App), and one constant per data folder (`UPLOADS_DIR`, `DOCS_DIR`, `BACKUPS_DIR`, ...).
+- **Prefixes** say what a name belongs to: `sv…` surveys, `cal…` the calendar feed, `gh…` GitHub, `bk…` backups, `ws…` the workspace (Canvas, Tasks, Timeline, Calendar), `pkg…` Typst packages, `tpl…` templates.
+- **Inside a handler:** `me` is the signed-in person (`db.users[email]`), `j` the JSON body, `d` usually a project from `db.docs`, and `res` the answer, sent with `send(res, status, object)`.
+- **Small helpers** from `util.js`: `cleanText(value, maxLength)` for short text from a person, `escHtml()` for text that goes into HTML, `code(n)` for a random code, and `limited()` for rate limits.
+
 ### Adding an API request
 
 1. Write `async function somethingRoute({ req, res, j, me })` in the right `api/` file and add it to that file's `module.exports`.
@@ -72,4 +79,4 @@ The server is one Node.js program with no database and no `npm install`. The lib
 
 ## Formatting
 
-The files are formatted with [Prettier](https://prettier.io): `npx prettier --print-width 100 --single-quote --write server.js "server/**/*.js"`.
+The files are formatted with [Prettier](https://prettier.io), with the settings in [`../.prettierrc.json`](../.prettierrc.json): run `npx prettier --write .` in the top folder.

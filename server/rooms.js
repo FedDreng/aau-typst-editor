@@ -12,16 +12,16 @@ const aw = require('../vendor/libs.js').yProtocolsAwareness;
 const enc = require('../vendor/libs.js').lib0Encoding;
 const dec = require('../vendor/libs.js').lib0Decoding;
 
-const { BK } = require('./config.js');
+const { BACKUPS_DIR } = require('./config.js');
 const { logErr } = require('./util.js');
-const { bkDirs, docFile, rooms, save, schedule, wq } = require('./store.js');
+const { bkDirs, docFile, rooms, save, schedule, writeQueue } = require('./store.js');
 const { record } = require('./activity.js');
 
-// ---- yjs rooms
-// reads a project's saved state without changing anything on disk (falls back to the newest backup that has it)
 // derived data that is dropped whenever a project changes: the calendar feed and the survey definitions
 const calCache = new Map(),
   svDefCache = new Map();
+
+// reads a project's saved state without changing anything on disk (falls back to the newest backup that has it)
 function readDocFile(id) {
   let buf = null,
     damaged = false;
@@ -45,7 +45,7 @@ function readDocFile(id) {
       const doc = new Y.Doc();
       Y.applyUpdate(
         doc,
-        new Uint8Array(fs.readFileSync(path.join(BK, day, 'docs', id + '.ystate'))),
+        new Uint8Array(fs.readFileSync(path.join(BACKUPS_DIR, day, 'docs', id + '.ystate'))),
       );
       return { doc, restored: day, damaged };
     } catch {}
@@ -151,7 +151,7 @@ setInterval(() => {
   const now = Date.now();
   for (const [id, r] of rooms) {
     if (r.conns.size || now - r.touch < 10 * 60000) continue;
-    if (r.dirty || wq.has(docFile(id))) {
+    if (r.dirty || writeQueue.has(docFile(id))) {
       schedule();
       continue;
     }

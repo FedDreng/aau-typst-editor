@@ -12,11 +12,11 @@ const os = require('os');
 
 const {
   ADMINS,
+  ALLOWED_DOMAIN,
   APP_DIR,
-  DIR,
-  DOMAIN,
-  GH,
-  GHNOTE,
+  DATA_DIR,
+  GITHUB,
+  GITHUB_APP_NOTE,
   HOST,
   PORT,
   PROD,
@@ -63,11 +63,11 @@ for (const d of Object.values(db.docs)) {
 save();
 function startupNotes() {
   const out = [],
-    pub = /^https:/i.test(GH.publicUrl);
+    pub = /^https:/i.test(GITHUB.publicUrl);
   if ((PROD || pub) && !MAILCFG)
     out.push(
       'WARNING: email verification is not set up. Anybody can create an account with any ' +
-        (DOMAIN ? '@' + DOMAIN + ' ' : '') +
+        (ALLOWED_DOMAIN ? '@' + ALLOWED_DOMAIN + ' ' : '') +
         'address, even one that is not theirs, and the admin tools stay switched off. Set up SMTP before sharing the site widely (README, "Email verification").',
     );
   if (ADMINS.length && ADMIN_BLOCKED())
@@ -75,10 +75,10 @@ function startupNotes() {
   if (process.platform !== 'win32') {
     const HC = path.join(os.homedir(), '.aau-typst-editor');
     for (const f of [
-      path.join(DIR, 'smtp.json'),
+      path.join(DATA_DIR, 'smtp.json'),
       path.join(APP_DIR, 'smtp.json'),
       path.join(HC, 'smtp.json'),
-      path.join(DIR, 'github-app.json'),
+      path.join(DATA_DIR, 'github-app.json'),
       path.join(APP_DIR, 'github-app.json'),
       path.join(HC, 'github-app.json'),
     ]) {
@@ -116,11 +116,11 @@ server.listen(PORT, HOST, () => {
   console.log(
     MAILNOTE +
       '\n' +
-      `AAU Typst Editor running at http://${HOST === '0.0.0.0' || HOST === '::' ? 'localhost' : HOST}:${PORT}  (allowed email domain: ${DOMAIN || 'any'})` +
+      `AAU Typst Editor running at http://${HOST === '0.0.0.0' || HOST === '::' ? 'localhost' : HOST}:${PORT}  (allowed email domain: ${ALLOWED_DOMAIN || 'any'})` +
       (HOST === '127.0.0.1' || HOST === 'localhost' ? '  [only reachable from this machine]' : '') +
-      (GH.configured
-        ? `\nGitHub App "${GH.slug}" is set up. Callback URL to put in the app settings: ${GH.publicUrl}/api/github/callback`
-        : `\nGitHub App not set up yet. ${GHNOTE}\n(See DEPLOY.md, "GitHub (optional)". Git history still works without it.)`),
+      (GITHUB.configured
+        ? `\nGitHub App "${GITHUB.slug}" is set up. Callback URL to put in the app settings: ${GITHUB.publicUrl}/api/github/callback`
+        : `\nGitHub App not set up yet. ${GITHUB_APP_NOTE}\n(See DEPLOY.md, "GitHub (optional)". Git history still works without it.)`),
   );
   for (const n of startupNotes()) console.log(n);
 });

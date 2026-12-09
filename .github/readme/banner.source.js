@@ -1,26 +1,61 @@
 // Makes .github/readme/banner.png. Run from the repo root after: npm i --no-save @resvg/resvg-js
 // node .github/readme/banner.source.js   (fonts come from fonts/, so the banner looks the same everywhere)
-const fs=require('fs'),{Resvg}=require('@resvg/resvg-js');
-const REPO=require('path').join(__dirname,'../..');
-const logo='data:image/png;base64,'+fs.readFileSync(REPO+'/icons/icon-192.png').toString('base64');
-const W=1280,H=400;
-const chips=['Live collaboration','Git + GitHub','Canvas · Tasks · Calendar','Surveys'];
-let cx=64,chipSvg='';
-for(const c of chips){const w=Math.round(c.length*6.7+34);chipSvg+=`<g transform="translate(${cx},298)"><rect width="${w}" height="32" rx="16" fill="#ffffff" fill-opacity=".09" stroke="#ffffff" stroke-opacity=".18"/><text x="${w/2}" y="21" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="15" fill="#e9e7ff">${c}</text></g>`;cx+=w+10}
-const code=[
- [['#c792ff','#set'],['#e9e7ff',' page(paper: '],['#7ee0b5','"a4"'],['#e9e7ff',')']],
- [['#c792ff','#set'],['#e9e7ff',' text(lang: '],['#7ee0b5','"da"'],['#e9e7ff',')']],
- [],
- [['#8fb4ff','= Introduction']],
- [['#e9e7ff','Dropout is a costly problem']],
- [['#e9e7ff','for universities.']],
- [],
- [['#8fb4ff','= Method']],
- [['#ffd479','$ P(y=1 | x) $']],
- [['#c792ff','#table'],['#e9e7ff','(columns: '],['#ffb37e','3'],['#e9e7ff',', ..)']],
+const fs = require('fs'),
+  { Resvg } = require('@resvg/resvg-js');
+const REPO = require('path').join(__dirname, '../..');
+const logo =
+  'data:image/png;base64,' + fs.readFileSync(REPO + '/icons/icon-192.png').toString('base64');
+const W = 1280,
+  H = 400;
+const chips = ['Live collaboration', 'Git + GitHub', 'Canvas · Tasks · Calendar', 'Surveys'];
+let cx = 64,
+  chipSvg = '';
+for (const c of chips) {
+  const w = Math.round(c.length * 6.7 + 34);
+  chipSvg += `<g transform="translate(${cx},298)"><rect width="${w}" height="32" rx="16" fill="#ffffff" fill-opacity=".09" stroke="#ffffff" stroke-opacity=".18"/><text x="${w / 2}" y="21" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="15" fill="#e9e7ff">${c}</text></g>`;
+  cx += w + 10;
+}
+const code = [
+  [
+    ['#c792ff', '#set'],
+    ['#e9e7ff', ' page(paper: '],
+    ['#7ee0b5', '"a4"'],
+    ['#e9e7ff', ')'],
+  ],
+  [
+    ['#c792ff', '#set'],
+    ['#e9e7ff', ' text(lang: '],
+    ['#7ee0b5', '"da"'],
+    ['#e9e7ff', ')'],
+  ],
+  [],
+  [['#8fb4ff', '= Introduction']],
+  [['#e9e7ff', 'Dropout is a costly problem']],
+  [['#e9e7ff', 'for universities.']],
+  [],
+  [['#8fb4ff', '= Method']],
+  [['#ffd479', '$ P(y=1 | x) $']],
+  [
+    ['#c792ff', '#table'],
+    ['#e9e7ff', '(columns: '],
+    ['#ffb37e', '3'],
+    ['#e9e7ff', ', ..)'],
+  ],
 ];
-let codeSvg='';code.forEach((ln,i)=>{if(!ln.length)return;codeSvg+=`<text x="0" y="${i*19}" font-family="Atkinson Hyperlegible Mono ExtraLight" font-weight="500" font-size="13">`+ln.map(([c,t])=>`<tspan fill="${c}">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</tspan>`).join('')+'</text>';codeSvg+=`<text x="-22" y="${i*19}" font-family="Atkinson Hyperlegible Mono ExtraLight" font-size="12" fill="#ffffff" fill-opacity=".28" text-anchor="end">${i+1}</text>`});
-const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+let codeSvg = '';
+code.forEach((ln, i) => {
+  if (!ln.length) return;
+  codeSvg +=
+    `<text x="0" y="${i * 19}" font-family="Atkinson Hyperlegible Mono ExtraLight" font-weight="500" font-size="13">` +
+    ln
+      .map(
+        ([c, t]) => `<tspan fill="${c}">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</tspan>`,
+      )
+      .join('') +
+    '</text>';
+  codeSvg += `<text x="-22" y="${i * 19}" font-family="Atkinson Hyperlegible Mono ExtraLight" font-size="12" fill="#ffffff" fill-opacity=".28" text-anchor="end">${i + 1}</text>`;
+});
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs>
  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17124a"/><stop offset=".55" stop-color="#211a5e"/><stop offset="1" stop-color="#123a78"/></linearGradient>
  <radialGradient id="g1" cx=".12" cy=".1" r=".55"><stop offset="0" stop-color="#2ec4a0" stop-opacity=".42"/><stop offset="1" stop-color="#2ec4a0" stop-opacity="0"/></radialGradient>
@@ -35,7 +70,7 @@ const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.or
  <rect width="${W}" height="${H}" fill="url(#g2)"/>
  <rect width="${W}" height="${H}" fill="url(#dots)"/>
  <g fill="none" stroke="#ffffff" stroke-width="1.4">
-  ${[0,1,2,3,4].map(i=>`<path stroke-opacity="${.05+i*.012}" d="M${560+i*26} ${H+10} C ${700+i*30} ${260-i*14}, ${860+i*20} ${420-i*10}, ${1300} ${120+i*34}"/>`).join('')}
+  ${[0, 1, 2, 3, 4].map((i) => `<path stroke-opacity="${0.05 + i * 0.012}" d="M${560 + i * 26} ${H + 10} C ${700 + i * 30} ${260 - i * 14}, ${860 + i * 20} ${420 - i * 10}, ${1300} ${120 + i * 34}"/>`).join('')}
  </g>
  <image href="${logo}" x="64" y="60" width="88" height="88"/>
  <text x="62" y="218" font-family="Barlow" font-weight="800" font-size="62" fill="#ffffff" letter-spacing="-.5">AAU Typst Editor</text>
@@ -54,15 +89,27 @@ const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.or
    <rect x="36" y="22" width="110" height="9" rx="2" fill="#1d2330"/>
    <rect x="58" y="38" width="66" height="5" rx="2" fill="#8d95a8"/>
    <rect x="18" y="62" width="70" height="7" rx="2" fill="#1d2330"/>
-   ${[78,88,98].map((y,i)=>`<rect x="18" y="${y}" width="${[146,140,96][i]}" height="4" rx="2" fill="#b8bfcc"/>`).join('')}
+   ${[78, 88, 98].map((y, i) => `<rect x="18" y="${y}" width="${[146, 140, 96][i]}" height="4" rx="2" fill="#b8bfcc"/>`).join('')}
    <rect x="18" y="116" width="54" height="7" rx="2" fill="#1d2330"/>
    <rect x="52" y="133" width="78" height="6" rx="2" fill="#6b7385"/>
    <g stroke="#1d2330" stroke-width=".9" fill="none"><rect x="40" y="152" width="102" height="42"/><path d="M40 166h102M40 180h102M74 152v42M108 152v42"/></g>
-   ${[204,214].map((y,i)=>`<rect x="18" y="${y}" width="${[146,118][i]}" height="4" rx="2" fill="#b8bfcc"/>`).join('')}
+   ${[204, 214].map((y, i) => `<rect x="18" y="${y}" width="${[146, 118][i]}" height="4" rx="2" fill="#b8bfcc"/>`).join('')}
   </g>
  </g>
 </g>
 </svg>`;
-const fonts=['Barlow-ExtraBold','Barlow-SemiBold','Barlow-Medium','Barlow-Bold','AtkinsonMono-Regular'].map(f=>REPO+'/fonts/'+f+'.ttf');
-const png=new Resvg(svg,{fitTo:{mode:'width',value:W*2},font:{fontFiles:fonts,loadSystemFonts:false,defaultFontFamily:'Barlow'}}).render().asPng();
-fs.writeFileSync(__dirname+'/banner.png',png);console.log('png',png.length);
+const fonts = [
+  'Barlow-ExtraBold',
+  'Barlow-SemiBold',
+  'Barlow-Medium',
+  'Barlow-Bold',
+  'AtkinsonMono-Regular',
+].map((f) => REPO + '/fonts/' + f + '.ttf');
+const png = new Resvg(svg, {
+  fitTo: { mode: 'width', value: W * 2 },
+  font: { fontFiles: fonts, loadSystemFonts: false, defaultFontFamily: 'Barlow' },
+})
+  .render()
+  .asPng();
+fs.writeFileSync(__dirname + '/banner.png', png);
+console.log('png', png.length);
