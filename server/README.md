@@ -19,7 +19,7 @@ The server is one Node.js program with no database and no `npm install`. The lib
 
 | File | Requests |
 | --- | --- |
-| [`api/account.js`](api/account.js) | Signing up, logging in, password reset, your profile, notes, inbox |
+| [`api/account.js`](api/account.js) | Signing up, logging in, password reset, changing your password, your profile, notes, inbox |
 | [`api/projects.js`](api/projects.js) | Dashboard, folders, search, favourites, bookmarks, import, creating, changing, moving and deleting projects |
 | [`api/files.js`](api/files.js) | Uploading, downloading, moving and deleting the uploaded files of a project (pictures, data files) |
 | [`api/teams.js`](api/teams.js) | Teams: creating them, inviting, members, settings |

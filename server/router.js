@@ -26,6 +26,7 @@ const {
   loginRoute,
   meRoute,
   notesRoute,
+  passwordRoute,
   registerRoute,
   resetRoute,
   verifyRoute,
@@ -292,6 +293,7 @@ async function route(req, res, p, raw) {
   }
   if (kind === 'github') return ghRoute(req, res, parts, me);
   if (kind === 'me') return meRoute(ctx);
+  if (kind === 'password' && m === 'PUT') return passwordRoute(ctx);
   if (kind === 'avatar') return avatarRoute(ctx);
   if (kind === 'teamavatar') return teamavatarRoute(ctx);
   if (kind === 'comments') return commentsRoute(ctx);

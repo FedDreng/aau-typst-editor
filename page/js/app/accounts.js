@@ -73,7 +73,7 @@ function openAcctMenu() {
     `<div class="amh">${avatarHtml(me, 46)}<div><b>${esc(me.name)}</b><small>${esc(me.email)}</small></div></div>` +
     `<button data-ac="pic">${me.av ? 'Change picture' : 'Upload a picture'}</button>` +
     (me.av ? '<button data-ac="rmpic">Remove picture</button>' : '') +
-    `<button data-ac="name">Edit name</button><button data-ac="docs">Documentation</button><hr><button data-ac="out" class="so">Sign out</button>`;
+    `<button data-ac="name">Edit name</button><button data-ac="pw">Change password</button><button data-ac="docs">Documentation</button><hr><button data-ac="out" class="so">Sign out</button>`;
   m.hidden = false;
   $('acctbtn').setAttribute('aria-expanded', 'true');
   fillAvatars(m);
@@ -168,11 +168,61 @@ $('acctmenu').addEventListener('click', async (e) => {
       me.name = r.name;
       renderAcct();
       syncPresenceUser();
-    } else if (a === 'out') logout();
+    } else if (a === 'pw') changePassword();
+    else if (a === 'out') logout();
   } catch (x) {
     toast(x.message);
   }
 });
+// Change password (account menu): your current password and the new one twice. A mistake is shown
+// in the dialog so nothing has to be typed again. The server signs out your other devices.
+const changePassword = () =>
+  modal((c, done) => {
+    c.innerHTML =
+      '<b>Change password</b>' +
+      `<input type="email" autocomplete="username" value="${esc(me.email)}" hidden>` + // for password managers
+      '<input type="password" data-f="cur" placeholder="Current password" autocomplete="current-password">' +
+      '<input type="password" data-f="new" placeholder="New password (at least 8 characters)" autocomplete="new-password">' +
+      '<input type="password" data-f="rep" placeholder="New password again" autocomplete="new-password">' +
+      '<p class="mm">You stay signed in here and are signed out on your other devices.</p>' +
+      '<p class="mm merr" role="alert" hidden></p>' +
+      '<div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok">Change password</button></div>';
+    const f = (n) => c.querySelector(`[data-f=${n}]`),
+      err = c.querySelector('.merr'),
+      ok = c.querySelector('[data-r=ok]');
+    const fail = (msg, field) => {
+      err.textContent = msg;
+      err.hidden = false;
+      field.focus();
+      field.select();
+    };
+    const go = async () => {
+      if (ok.disabled) return; // already sending
+      const cur = f('cur').value,
+        pw = f('new').value;
+      if (!cur) return fail('Type your current password', f('cur'));
+      if (pw.length < 8) return fail('The new password must be at least 8 characters', f('new'));
+      if (pw !== f('rep').value) return fail('The two new passwords are not the same', f('rep'));
+      ok.disabled = true;
+      try {
+        await api('PUT', 'password', { current: cur, password: pw });
+        done(true);
+        toast('Password changed');
+      } catch (x) {
+        fail(x.message, /current|wrong/i.test(x.message) ? f('cur') : f('new'));
+      }
+      ok.disabled = false;
+    };
+    c.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+        e.preventDefault();
+        go();
+      }
+    });
+    ok.onclick = go;
+    c.querySelector('[data-r=x]').onclick = () => done(null);
+    f('cur').focus();
+  });
 function colorOf(s) {
   let h = 0;
   for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;

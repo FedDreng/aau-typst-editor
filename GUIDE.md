@@ -84,7 +84,8 @@ The gear at the top of the home screen opens Settings.
 - **Chat** is a simple group chat per project for editors and supervisors, with a badge for new messages.
 - **Updates** on the home page lists what others did since you last pressed "Mark all as read": who edited a project, and new comments, replies and chat messages in projects you own or share through a team. Projects you have open right now never produce notifications or updates, and opening a project marks its notifications as read.
 - **Search:** the search box on the home page filters projects by name and also searches inside the text files of every project you own or share through a team. Inside a project, the magnifier (or Ctrl/Cmd+Shift+F) searches every file, with match case, whole word and regular expression options; editors can replace one match or all of them.
-- Your picture (or initials) at the top right opens the account menu: profile picture, name, **Documentation** (these pages) and **Sign out**.
+- Your picture (or initials) at the top right opens the account menu: profile picture, name, **Change password**, **Documentation** (these pages) and **Sign out**.
+- **Change password** asks for your current password and the new one twice. You stay signed in on the device you change it on and are signed out everywhere else. If you have forgotten your password, sign out and use **Forgot your password?** on the login screen: you get a code by email and choose a new password.
 - **Supervisor links can be limited to some pages.** In Project settings, "Pages supervisors can see" can be set to "Only some pages" (for example 3-7). Anyone using the supervisor link then sees only those pages in the preview and can only export those pages as PNG or SVG (no full PDF). The source files stay readable for anyone with the link, so this keeps the view short, it does not hide anything.
 
 ### Git and GitHub

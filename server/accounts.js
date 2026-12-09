@@ -189,8 +189,10 @@ function session(email) {
   save();
   return t;
 }
-const killSessions = (email) => {
-  for (const [k, v] of Object.entries(db.sessions)) if (v.e === email) delete db.sessions[k];
+// Signs someone out everywhere, except the login session `keep` (its sha) if given.
+const killSessions = (email, keep) => {
+  for (const [k, v] of Object.entries(db.sessions))
+    if (v.e === email && k !== keep) delete db.sessions[k];
 };
 setInterval(() => {
   const now = Date.now();

@@ -1,6 +1,6 @@
 /*
- * /api/register, reset, verify, login, me, avatar, notes, inbox and activity:
- * your own account.
+ * /api/register, reset, verify, login, me, password, avatar, notes, inbox and
+ * activity: your own account.
  */
 
 const fs = require('fs');
@@ -24,6 +24,7 @@ const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
 const { actCache, activityFor } = require('../updates.js');
 const { MAILCFG, sendCode } = require('../email.js');
 const {
+  bearer,
   checkPw,
   emailHash,
   isAdmin,
@@ -37,6 +38,7 @@ const {
   pubUser,
   session,
   setPw,
+  sha,
   userByAh,
   usersChanged,
 } = require('../accounts.js');
@@ -233,6 +235,33 @@ async function meRoute({ res, m, j, me }) {
     ...pubUser(me),
   });
 }
+// Changing your password while logged in: PUT /api/password { current, password }.
+// The other devices you are logged in on are signed out; this one stays logged in.
+async function passwordRoute({ req, res, j, me }) {
+  const fails = 'pwf:' + me.email;
+  if (count(fails) >= 8)
+    return send(res, 429, { error: 'Too many wrong passwords. Wait 15 minutes and try again.' });
+  const pw = cleanPw(j.password);
+  if (pw.length < 8)
+    return send(res, 400, { error: 'The new password must be at least 8 characters' });
+  let good = false;
+  try {
+    good = await checkPw(me, cleanPw(j.current));
+  } catch (e) {
+    return send(res, e.http || 500, { error: e.http ? e.message : 'Server error' });
+  }
+  // 400, not 401: the page signs you out when it gets a 401
+  if (!good) {
+    bump(fails, 900000);
+    return send(res, 400, { error: 'Your current password is not right' });
+  }
+  buckets.delete(fails);
+  await setPw(me, pw);
+  pendingReset.delete(me.email); // a reset code asked for earlier no longer works
+  killSessions(me.email, sha(bearer(req)));
+  save();
+  return send(res, 200, { ok: true });
+}
 async function avatarRoute({ req, res, raw, key, m, me }) {
   if (m === 'GET') {
     const u = /^[0-9a-f]{16}$/.test(String(key)) ? userByAh(String(key)) : null;
@@ -330,6 +359,7 @@ module.exports = {
   loginRoute,
   meRoute,
   notesRoute,
+  passwordRoute,
   registerRoute,
   resetRoute,
   verifyRoute,

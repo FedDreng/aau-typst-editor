@@ -69,7 +69,7 @@ The ones you will meet most often:
 | [`app/drop-folders.js`](js/app/drop-folders.js) | 361 | .typ files and folders dropped (or chosen) on the dashboard become projects; inside an open project, dropped folders keep their structure. |
 | [`app/dropdowns.js`](js/app/dropdowns.js) | 84 | Drop-downs (&lt;select>) open as a menu inside the page, never as the browser's own pop-up. |
 | [`app/login-actions.js`](js/app/login-actions.js) | 137 | What the login buttons do (log in, sign up, send a new code, forgot password), the notice that this is an unofficial student project, and logging out. |
-| [`app/accounts.js`](js/app/accounts.js) | 181 | Pictures of people and teams, the account menu, and who you are to the people editing with you. |
+| [`app/accounts.js`](js/app/accounts.js) | 231 | Pictures of people and teams, the account menu (with the Change password dialog), and who you are to the people editing with you. |
 | [`app/projects.js`](js/app/projects.js) | 324 | Opening a project (and closing the one before): joining its live document, showing uploaded files (pictures, PDFs), opening a file in the editor, and the people in the header. |
 | [`app/dialogs.js`](js/app/dialogs.js) | 471 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes (also one you type), a new project from a template, team settings and sharing. |
 | [`app/theme.js`](js/app/theme.js) | 110 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
@@ -157,7 +157,7 @@ The ones you will meet most often:
 | [`tools.css`](css/tools.css) | 1168 | The dashboard's side bar, and the editor's helpers: bookmarks, word counts, the table editor, the BibTeX helper, favourites, the main-document switch, poke pop-ups, the spelling menu, the page's own drop-downs, and cropping pictures. |
 | [`phone.css`](css/phone.css) | 151 | Phone layout: on narrow screens the editor and the preview take turns, and the dashboard's side bar becomes a row at the top. |
 | [`dashboard.css`](css/dashboard.css) | 486 | Importing a .zip, compiler errors inside the editor, dragging teams into order, the supervisor's page range, and the dashboard: the folder path, folders and the list of projects. |
-| [`dialogs.css`](css/dialogs.css) | 239 | Dialogs (the page's own replacements for the browser's pop-ups), the toast message at the bottom, and the drop zone for files. |
+| [`dialogs.css`](css/dialogs.css) | 246 | Dialogs (the page's own replacements for the browser's pop-ups), the toast message at the bottom, and the drop zone for files. |
 | [`preview-and-tiles.css`](css/preview-and-tiles.css) | 238 | The pages of the preview, the project and folder tiles on the dashboard, and other people's cursors in the editor. |
 | [`panels-and-wrapped.css`](css/panels-and-wrapped.css) | 881 | The search, chat, notes and packages panels, more of the phone layout, the dashboard search, focus rings, the activity heatmap, Wrapped, and the notes on the login page. |
 | [`workspace.css`](css/workspace.css) | 964 | The workspace around the editor (Canvas, Tasks, Timeline, Calendar, Surveys): its colours and sizes, the tab bar in the header, the workspace layer and its side bar, building blocks shared by the views, floating panels and menus, the command palette and dialogs. |

@@ -101,6 +101,9 @@ body {
   color: #fff;
   border-color: var(--err);
 }
+.modal .merr {
+  color: var(--err);
+}
 .modal button:disabled {
   opacity: 0.5;
   cursor: default;
