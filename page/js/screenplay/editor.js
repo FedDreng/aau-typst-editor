@@ -1,9 +1,9 @@
 /*
  * The screenplay editor: the file as lines (every edit touches only the lines it
  * changes, so two people writing at once merge cleanly), blocks to the page and
- * back, the caret, typing, the keyboard, changes from other people and undo,
- * smart type (names, places, times and transitions while you write), and the
- * status line.
+ * back, the caret, typing, the keyboard, the highlighter, changes from other
+ * people and undo, smart type (names, places, times and transitions while you
+ * write), and the status line.
  */
 
 function spReload() {
@@ -105,6 +105,7 @@ const spRunsHtml = (runs) => {
     if (r.u) x = '<u>' + x + '</u>';
     if (r.i) x = '<i>' + x + '</i>';
     if (r.b) x = '<b>' + x + '</b>';
+    if (r.h) x = '<mark data-h="' + r.h + '">' + x + '</mark>';
     h += x;
     last = r.t;
   }
@@ -265,18 +266,18 @@ function spSplice(start, delN, recs) {
   });
   spPatch(start, delN, recs.length);
 }
-/* the formatting in a block, read back from the page (bold/italic/underline) */
+/* the formatting in a block, read back from the page (bold/italic/underline/highlight) */
 function spRunsFromEl(el) {
   const runs = [];
   const walk = (n, st) => {
     if (n.nodeType === 3) {
       const t = n.data.replace(/[\u200b\ufeff]/g, '').replace(/\u00a0/g, ' ');
-      if (t) runs.push({ t, b: st.b, i: st.i, u: st.u });
+      if (t) runs.push({ t, b: st.b, i: st.i, u: st.u, h: st.h });
       return;
     }
     if (n.nodeType !== 1) return;
     if (n.nodeName === 'BR') {
-      runs.push({ t: '\n', b: st.b, i: st.i, u: st.u });
+      runs.push({ t: '\n', b: st.b, i: st.i, u: st.u, h: st.h });
       return;
     }
     let s = st;
@@ -288,9 +289,12 @@ function spRunsFromEl(el) {
       s = Object.assign({}, s, { i: true });
     if (g === 'U' || /underline/.test(css.textDecoration || css.textDecorationLine || ''))
       s = Object.assign({}, s, { u: true });
+    // a highlight is a <mark>; after deleting highlighted text the browser may type on in a <span> with its colour
+    const h = g === 'MARK' ? n.dataset.h || 'y' : SP_HL_OF_BG[css.backgroundColor];
+    if (h) s = Object.assign({}, s, { h });
     for (const c of n.childNodes) walk(c, s);
   };
-  walk(el, { b: false, i: false, u: false });
+  walk(el, { b: false, i: false, u: false, h: '' });
   // the browser keeps one extra <br> at the end of a block so the caret can sit on the last line: it is not part of the text
   let d = el;
   while (d.lastChild) d = d.lastChild;
@@ -625,6 +629,80 @@ function spPasteBlocks(blocks) {
   const li = i + add.length;
   spCaretTo(li, FL.plain(add[add.length - 1].x).length);
 }
+/* ----- the highlighter ----- */
+// The colours are in FL.HIGHLIGHTS; the page shows them with screenplay.css and the PDF with screenplay.typ.
+const SP_HL_HUE = { y: 52, g: 120, p: 330, b: 210 }, // for the dots in the colour menu
+  SP_HL_OF_BG = {
+    'rgb(255, 241, 118)': 'y',
+    'rgb(185, 240, 176)': 'g',
+    'rgb(255, 194, 223)': 'p',
+    'rgb(181, 220, 255)': 'b',
+  };
+/* colour the selected text r ({ a, ao, z, zo } from spRange) with highlight h; '' takes the colour away */
+function spHighlight(r, h) {
+  if (!r || r.collapsed || !spCan()) return;
+  if (spUM) spUM.stopCapturing();
+  const recs = [];
+  for (let i = r.a; i <= r.z; i++) {
+    const b = spDoc.blocks[i];
+    if (b.t === 'doc') {
+      recs.push(b);
+      continue;
+    }
+    const a = i === r.a ? r.ao : 0,
+      z = i === r.z ? r.zo : Infinity;
+    recs.push(
+      Object.assign({}, b, { x: FL.stringifyRuns(FL.runsSet(FL.parseRuns(b.x), a, z, { h })) }),
+    );
+  }
+  spSplice(r.a, recs.length, recs);
+  spSelect(r);
+  if (h) spHl = h;
+}
+/* Ctrl/Cmd+Shift+H: the last colour picked, or no colour when the selection already has it */
+function spHighlightKey() {
+  const r = spRange();
+  if (!r || r.collapsed) return toast('Select some text to highlight');
+  const has = spSelBlocks(r)
+    .filter((b) => b.t !== 'doc')
+    .every((b) => FL.parseRuns(b.x).every((x) => x.h === spHl));
+  spHighlight(r, has ? '' : spHl);
+}
+/* the toolbar's highlighter button: pick a colour, or take it away */
+async function spHighlightMenu(btn) {
+  const r = spRange();
+  if (!r || !spCan()) return;
+  if (r.collapsed) return toast('Select some text to highlight');
+  const v = await wsMenu(
+    btn,
+    [
+      ...Object.entries(FL.HIGHLIGHTS).map(([h, t]) => ({
+        v: h,
+        t,
+        dot: SP_HL_HUE[h],
+        k: h === spHl ? 'Ctrl+Shift+H' : '',
+      })),
+      { sep: true },
+      { v: 'none', t: 'No highlight' },
+    ],
+    { w: 210 },
+  );
+  spDom.focus();
+  if (v) spHighlight(r, v === 'none' ? '' : v);
+}
+/* select the text from block r.a, offset r.ao to block r.z, offset r.zo */
+function spSelect(r) {
+  const p = spPoint(spDom.children[r.a], r.ao),
+    q = spPoint(spDom.children[r.z], r.zo),
+    rg = document.createRange();
+  if (document.activeElement !== spDom) spDom.focus({ preventScroll: true });
+  rg.setStart(p.node, p.offset);
+  rg.setEnd(q.node, q.offset);
+  const s = getSelection();
+  s.removeAllRanges();
+  s.addRange(rg);
+}
+
 function spSelBlocks(r) {
   const out = [];
   for (let i = r.a; i <= r.z; i++) {
@@ -673,6 +751,11 @@ function spKey(e) {
   if (mod && !e.altKey && (k === 'y' || k === 'Y')) {
     e.preventDefault();
     spRedo();
+    return;
+  }
+  if (mod && e.shiftKey && !e.altKey && (k === 'h' || k === 'H')) {
+    e.preventDefault();
+    spHighlightKey();
     return;
   }
   if (mod && e.shiftKey && (k === 'e' || k === 'E')) {

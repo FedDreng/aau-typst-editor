@@ -11,21 +11,26 @@
 //  pages with (MORE) and NAME (CONT'D), keep scene headings with the text that follows,
 //  and set dual dialogue side by side.
 //
-//  You may edit this file freely: the editor never overwrites it.
-//  final-lib 2
+//  You may edit this file freely. The editor only replaces it when it comes with a newer
+//  version (the number below), and then keeps your copy as screenplay-old.typ.
+//  final-lib 3
 // =====================================================================================
 
 #let CW = 7.2pt // width of one character: Courier Prime 12 pt = 10 characters per inch
 #let LH = 12pt // one line = 1/6 inch
 #let WIDTH = 60 // characters per line of action (6 inches)
 
-// ---------- inline formatting:  **bold**  *italic*  _underline_  \* escapes ----------
+// ---------- inline formatting:  **bold**  *italic*  _underline_  {=y}highlight{=}  \* escapes ----------
+// the highlighter's colours, by the letter in the file: {=y}text{=} is yellow
+#let HIGHLIGHT = (y: rgb("#fff176"), g: rgb("#b9f0b0"), p: rgb("#ffc2df"), b: rgb("#b5dcff"))
+
 #let parse-runs(s) = {
   let runs = ()
   let buf = ""
   let b = false
   let i = false
   let u = false
+  let h = "" // the highlight colour, "" for none
   let cs = s.clusters()
   let n = cs.len()
   let k = 0
@@ -36,7 +41,7 @@
       k += 2
     } else if c == "*" or c == "_" {
       if buf != "" {
-        runs.push((t: buf, b: b, i: i, u: u))
+        runs.push((t: buf, b: b, i: i, u: u, h: h))
         buf = ""
       }
       if c == "_" {
@@ -49,12 +54,31 @@
         i = not i
         k += 1
       }
+    } else if c == "{" and k + 1 < n and cs.at(k + 1) == "=" {
+      // {=y} starts a highlight, {=} ends it (the letter can be upper case: scene headings are made capitals first)
+      let name = ""
+      let j = k + 2
+      while j < n and j - k < 12 and cs.at(j).match(regex("^[a-zA-Z]$")) != none {
+        name += cs.at(j)
+        j += 1
+      }
+      if j < n and cs.at(j) == "}" {
+        if buf != "" {
+          runs.push((t: buf, b: b, i: i, u: u, h: h))
+          buf = ""
+        }
+        h = lower(name)
+        k = j + 1
+      } else {
+        buf += c
+        k += 1
+      }
     } else {
       buf += c
       k += 1
     }
   }
-  if buf != "" { runs.push((t: buf, b: b, i: i, u: u)) }
+  if buf != "" { runs.push((t: buf, b: b, i: i, u: u, h: h)) }
   runs
 }
 
@@ -76,7 +100,7 @@
           words.push(cur)
           cur = ()
         }
-        if p != "" { cur.push((t: p, b: r.b, i: r.i, u: r.u)) }
+        if p != "" { cur.push((t: p, b: r.b, i: r.i, u: r.u, h: r.h)) }
       }
     }
   }
@@ -105,7 +129,9 @@
       curlen = 0
     }
     if curlen > 0 {
-      cur.push((t: " ", b: false, i: false, u: cur.last().u and w.first().u))
+      // the space between two words is underlined or highlighted only when both words are
+      let hl = if cur.last().h == w.first().h { w.first().h } else { "" }
+      cur.push((t: " ", b: false, i: false, u: cur.last().u and w.first().u, h: hl))
       curlen += 1
     }
     cur += w
@@ -135,7 +161,9 @@
 
 #let seg(s) = {
   let c = text(weight: if s.b { "bold" } else { "regular" }, style: if s.i { "italic" } else { "normal" }, s.t)
-  if s.u { underline(c) } else { c }
+  let c = if s.u { underline(c) } else { c }
+  let h = s.at("h", default: "")
+  if h == "" { c } else { highlight(fill: HIGHLIGHT.at(h, default: HIGHLIGHT.y), c) }
 }
 
 #let part(x, segs) = {
@@ -213,6 +241,8 @@
   {
     set par(leading: 0pt, spacing: 0pt, justify: false, first-line-indent: 0pt)
     set text(font: S.font, size: 12pt, lang: S.lang, hyphenate: false, fill: black)
+    // "Print highlights" switched off: the text is printed without its highlighter colours
+    show highlight: it => if S.highlights { it } else { it.body }
     block(width: 100%, height: total-h, {
       if S.pageNumbers and n > 1 { place(top + right, dy: -0.5in, box(height: LH, [#n.])) }
       stack(dir: ttb, ..lines.map(row))
@@ -298,6 +328,7 @@
     more: true,
     contd: true,
     pageNumbers: true,
+    highlights: true,
     paper: "us-letter",
     font: ("Courier Prime", "DejaVu Sans Mono"),
     lang: "en",

@@ -14,7 +14,7 @@ function spBuild() {
     <span class="spsep sp-w"></span>
     <button type="button" class="spelb" id="spel" data-sp="type" title="What the current paragraph is (Ctrl/Cmd+Shift+E)" aria-haspopup="menu"><span id="spelt">Action</span>${wsIc('sel', 14)}</button>
     <span class="spsep sp-w"></span>
-    <button class="spib" data-sp="b" title="Bold (Ctrl/Cmd+B)" aria-label="Bold">${wsIc('bold', 18)}</button><button class="spib" data-sp="i" title="Italic (Ctrl/Cmd+I)" aria-label="Italic">${wsIc('ital', 18)}</button><button class="spib" data-sp="u" title="Underline (Ctrl/Cmd+U)" aria-label="Underline">${wsIc('undl', 18)}</button>
+    <button class="spib" data-sp="b" title="Bold (Ctrl/Cmd+B)" aria-label="Bold">${wsIc('bold', 18)}</button><button class="spib" data-sp="i" title="Italic (Ctrl/Cmd+I)" aria-label="Italic">${wsIc('ital', 18)}</button><button class="spib" data-sp="u" title="Underline (Ctrl/Cmd+U)" aria-label="Underline">${wsIc('undl', 18)}</button><button class="spib" id="sphl" data-sp="hl" title="Highlight (Ctrl/Cmd+Shift+H)" aria-label="Highlight" aria-haspopup="menu">${wsIc('mark', 18)}</button>
     <span class="spsep sp-w"></span>
     <button class="spib txt" data-sp="scene" title="Start a new scene after this one">${wsIc('sceneadd', 18)}<span>Scene</span></button>
     <button class="spib txt" data-sp="dual" title="Dual dialogue: show this speech side by side with the one before it">${wsIc('dual', 18)}<span>Dual</span></button>
@@ -135,6 +135,7 @@ function spBarAct(a) {
     return;
   }
   if (spView !== 'write' || !spCan()) return;
+  if (a === 'hl') return spHighlightMenu(spEl('sphl'));
   if (a === 'b' || a === 'i' || a === 'u') {
     spDom.focus();
     document.execCommand({ b: 'bold', i: 'italic', u: 'underline' }[a]);

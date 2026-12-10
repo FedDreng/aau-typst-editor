@@ -40,7 +40,7 @@ Your home page and every team page have a workspace that the whole team edits li
 
 ### More
 
-- **Screenplays:** write a script in a proper screenplay view, with Typst doing the layout. [More](GUIDE.md#screenplays-final)
+- **Screenplays:** write a script in a proper screenplay view, with Typst doing the layout, and mark text with a highlighter. [More](GUIDE.md#screenplays-final)
 - **Download** as PDF (also PDF/A), PNG, SVG or a ZIP of the whole project; **import** a project from a zip, a `.typ` file or a folder. [More](GUIDE.md#downloading)
 - **Search** inside all your projects from the home page.
 - **Settings:** light or dark theme, editor font (including OpenDyslexic), Vim keys, preview that follows your cursor. [More](GUIDE.md#settings-editor-font-and-preview-following)
@@ -174,6 +174,7 @@ These work on the home page and team pages.
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>1</kbd> … <kbd>7</kbd> | Scene heading, action, character, parenthetical, dialogue, transition, centred |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> | List of paragraph types |
 | <kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd> | Bold / italic / underline |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> | Highlight the selected text in the last colour picked (the marker in the toolbar has the colours); press again to remove |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | Undo / redo (only your own writing) |
 | <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | Move a document in the Documents tree |
 | <kbd>Tab</kbd> or <kbd>Enter</kbd> / <kbd>Esc</kbd> | Take a suggestion / hide the suggestions |

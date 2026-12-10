@@ -207,6 +207,7 @@ When your project contains a `.final` file, an extra icon appears in the left ra
 - **Ctrl/Cmd+Shift+1 to 7** set the type directly, **Ctrl/Cmd+Shift+E** opens a list of the types. Typing `INT.` or `EXT.` at the start of an action makes it a scene heading; typing `(` in an empty dialogue makes a parenthetical.
 - Suggestions pop up for character names (and extensions such as (V.O.) and (O.S.)), for INT./EXT., places and times of day in scene headings, and for transitions. Press Tab or Enter to take one, Esc to hide the list.
 - Bold, italic and underline work with Ctrl/Cmd+B, I and U. Undo and redo are per person, so you never undo a colleague's writing.
+- **Highlighter:** select some text and click the marker in the toolbar to colour it yellow, green, pink or blue, or to take the colour away. **Ctrl/Cmd+Shift+H** uses the last colour you picked, and takes it away again when the text already has it. Highlights show in the preview and the PDF too; untick **Print highlights** under Export to leave them out, for example for a clean copy to hand in.
 - Copy, cut and paste work across paragraphs and keep their types. Pasting Fountain text from another program is understood.
 - **Co-writing:** everyone in the project can write at the same time; you see where others are (a coloured edge and their name on the paragraph). Two people typing in different paragraphs, or in the same one, merge without losing anything.
 - Dual dialogue: put the cursor in a speech and press **Dual**; it is shown next to the speech before it.
@@ -222,14 +223,14 @@ One `.final` can hold many **documents** and **folders**. Each document is its o
 - Fountain export writes the documents as `#` sections and Fountain import reads `#` sections as documents. Old `.final` files without documents work as before.
 
 ### Production formatting (Export)
-Scene numbers in both margins (or your own numbers per scene), bold scene headings, one or two blank lines before a scene heading, page numbers, **(MORE)** and **NAME (CONT'D)** when a speech continues on the next page, **(CONT'D)** when the same character speaks again, a title page (title, credit, author, based on, contact, draft, date, copyright) and US Letter or A4. Pages and breaks are decided by Typst, so the preview is exactly what you export.
+Scene numbers in both margins (or your own numbers per scene), bold scene headings, one or two blank lines before a scene heading, page numbers, **(MORE)** and **NAME (CONT'D)** when a speech continues on the next page, **(CONT'D)** when the same character speaks again, a title page (title, credit, author, based on, contact, draft, date, copyright), highlights printed or left out, and US Letter or A4. Pages and breaks are decided by Typst, so the preview is exactly what you export.
 
 ### Files and other programs
-- **Download .final** is the file itself: plain JSON that Typst reads directly (`#screenplay(json("script.final"))`). It is stored one paragraph per line, which is also why simultaneous writing merges cleanly.
-- **Download Fountain** gives a `.fountain` text file that Final Draft, Highland, Fade In, WriterDuet and others can open or import. `.fountain` files can be imported the other way.
+- **Download .final** is the file itself: plain JSON that Typst reads directly (`#screenplay(json("script.final"))`). It is stored one paragraph per line, which is also why simultaneous writing merges cleanly. Inside the text, formatting is written as in Fountain (`**bold**`, `*italic*`, `_underline_`) and a highlight as `{=y}text{=}` (`y`, `g`, `p` or `b` for the colour).
+- **Download Fountain** gives a `.fountain` text file that Final Draft, Highland, Fade In, WriterDuet and others can open or import. `.fountain` files can be imported the other way. Fountain has no highlights, so they are left out.
 - **Use it in a report:** two lines of Typst put the script (or a scene, with your own code around it) into any Typst document: the Export panel has a **Copy** button and an **Add to main.typ** button.
 - **Text** (toolbar) shows the raw `.final` file in the normal code editor. If someone breaks the file by hand, the editor explains what is wrong and offers to repair it instead of showing a blank page.
-- You may edit `screenplay.typ` to change the look; the editor never overwrites it. The Courier Prime font (SIL Open Font License) is included.
+- You may edit `screenplay.typ` to change the look. The editor only replaces it when the editor comes with a newer version of the layout (as it did for highlights); your copy is then kept as `screenplay-old.typ`. The Courier Prime font (SIL Open Font License) is included.
 
 ### Not built yet
 Corkboard view and snapshots of earlier drafts are not built yet (use the project's history for older versions).

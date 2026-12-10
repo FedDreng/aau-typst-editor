@@ -260,7 +260,7 @@ function spExportHtml() {
   return `<h2>Export</h2><div class="spcards">
     <article class="spcard"><header><b>PDF</b></header><p class="spdim">The pages come from Typst: Courier Prime 12 pt, ${s.paper === 'a4' ? 'A4' : 'US Letter'}, standard screenplay margins. The preview on the right is the real thing.</p><div class="sprow"><button class="primary" data-a="pdf">Download PDF</button></div></article>
     <article class="spcard"><header><b>Printing</b></header>
-      ${ck('sceneNumbers', 'Scene numbers in both margins')}${ck('boldScenes', 'Bold scene headings')}${ck('more', '(MORE) and (CONT’D) when dialogue continues on the next page')}${ck('contd', '(CONT’D) when the same character speaks again after an action')}${ck('pageNumbers', 'Page numbers')}
+      ${ck('sceneNumbers', 'Scene numbers in both margins')}${ck('boldScenes', 'Bold scene headings')}${ck('more', '(MORE) and (CONT’D) when dialogue continues on the next page')}${ck('contd', '(CONT’D) when the same character speaks again after an action')}${ck('pageNumbers', 'Page numbers')}${ck('highlights', 'Print highlights (they always show while you write)', s.highlights !== false)}
       <div class="sprow">${spField(
         'Space before a scene heading',
         spSelHtml(

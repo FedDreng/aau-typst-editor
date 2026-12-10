@@ -141,9 +141,9 @@ The ones you will meet most often:
 | File | Lines | What it does |
 | --- | ---: | --- |
 | [`screenplay/finallib.js`](js/screenplay/finallib.js) | 12 | Screenplays: a .final file opens in a writing view, and Typst makes the pages (screenplay.typ). FL reads and writes the .final format, converts to and from Fountain and counts things in a script. The code is in src/finallib.js; the include line puts it here. |
-| [`screenplay/setup.js`](js/screenplay/setup.js) | 76 | Screenplay starting points: SP_LIB is screenplay.typ (the same text as templates/screenplay/files/screenplay.typ, so change both together), SP_MAIN is the main.typ of a new screenplay, then the screenplay icons and the state of the writing view. |
-| [`screenplay/editor.js`](js/screenplay/editor.js) | 1074 | The screenplay editor: the file as lines (every edit touches only the lines it changes, so two people writing at once merge cleanly), blocks to the page and back, the caret, typing, the keyboard, changes from other people and undo, smart type (names, places, times and transitions while you write), and the status line. |
-| [`screenplay/writing-view.js`](js/screenplay/writing-view.js) | 498 | The writing view around the screenplay: the toolbar, the element menu, moving scenes, and the binder of documents. |
+| [`screenplay/setup.js`](js/screenplay/setup.js) | 78 | Screenplay starting points: SP_LIB is screenplay.typ (the same text as templates/screenplay/files/screenplay.typ, so change both together), SP_MAIN is the main.typ of a new screenplay, then the screenplay icons and the state of the writing view. |
+| [`screenplay/editor.js`](js/screenplay/editor.js) | 1157 | The screenplay editor: the file as lines (every edit touches only the lines it changes, so two people writing at once merge cleanly), blocks to the page and back, the caret, typing, the keyboard, the highlighter, changes from other people and undo, smart type (names, places, times and transitions while you write), and the status line. |
+| [`screenplay/writing-view.js`](js/screenplay/writing-view.js) | 499 | The writing view around the screenplay: the toolbar, the element menu, moving scenes, and the binder of documents. |
 | [`screenplay/panel.js`](js/screenplay/panel.js) | 602 | The screenplay panel in the side bar: the binder of documents, the scenes and the other views, and which of them you keep open. |
 | [`screenplay/views.js`](js/screenplay/views.js) | 565 | The panel's views: scenes, characters, places, notes, the outline, the title page and exporting, and the details of the scene you are in. |
 | [`screenplay/open-close.js`](js/screenplay/open-close.js) | 160 | Opening and closing the writing view when a .final file is chosen, and turning Fountain files into .final files. |
@@ -167,7 +167,7 @@ The ones you will meet most often:
 | [`timeline.css`](css/timeline.css) | 579 | The timeline: a Gantt chart of tasks and milestones. |
 | [`canvas.css`](css/canvas.css) | 1252 | The canvas: cards (notes, text, pictures, links, documents, tasks), groups, connections, selection handles, other people's pointers, the floating tools, boards and columns. |
 | [`surveys.css`](css/surveys.css) | 1394 | Surveys: the first-run screen and the list, the question builder, settings, the answers, and survey data inside a report. |
-| [`screenplay.css`](css/screenplay.css) | 1353 | The screenplay writing view for .final files: the sheets of paper, the toolbar, the other views, and the screenplay panel in the side bar (characters, locations, scenes). |
+| [`screenplay.css`](css/screenplay.css) | 1368 | The screenplay writing view for .final files: the sheets of paper, the highlighter's colours, the toolbar, the other views, and the screenplay panel in the side bar (characters, locations, scenes). |
 | [`finishing-touches.css`](css/finishing-touches.css) | 282 | Small fixes that come last so they win over the rules before them: icon buttons all the same size, menus that never squash their buttons, the profile button, an empty timeline, the preview bar, and the team-code pill. |
 
 The list of include lines in `index.html` gives the order the files run in, which is not the order of the tables above.

@@ -162,6 +162,21 @@
   z-index: 1;
   padding: 6em 6em 8em 9em;
 }
+/* the highlighter ({=y}text{=} in the file): the same colours as in the PDF (screenplay.typ) */
+#spdoc mark {
+  color: inherit;
+  background: #fff176;
+  border-radius: 2px;
+}
+#spdoc mark[data-h="g"] {
+  background: #b9f0b0;
+}
+#spdoc mark[data-h="p"] {
+  background: #ffc2df;
+}
+#spdoc mark[data-h="b"] {
+  background: #b5dcff;
+}
 #spdoc::selection,
 #spdoc *::selection {
   background: rgba(108, 99, 255, 0.28);

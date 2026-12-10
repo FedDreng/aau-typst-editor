@@ -52,6 +52,7 @@
     pageNumbers: true,
     paper: 'us-letter',
     titlePage: true,
+    highlights: true, // print the highlighter colours (they always show while writing)
   };
   const TIMES = [
     'DAY',
@@ -86,20 +87,28 @@
   ];
   const EXTENSIONS = ['(V.O.)', '(O.S.)', '(O.C.)', "(CONT'D)", '(FILTERED)', '(ON PHONE)'];
 
+  // the highlighter's colours: the letter is what the file stores ({=y}text{=})
+  const HIGHLIGHTS = { y: 'Yellow', g: 'Green', p: 'Pink', b: 'Blue' };
+
   const uid = () => Math.random().toString(36).slice(2, 8);
   const isType = (t) => TYPES.indexOf(t) >= 0;
 
-  // ---------- inline formatting: **bold** *italic* _underline_ with \ as the escape ----------
+  // ---------- inline formatting ----------
+  // **bold** *italic* _underline_, and {=y}highlighted{=} where the letter is the colour
+  // (see HIGHLIGHTS; {=} ends it). A backslash makes the next character plain text.
+  // A run is { t: text, b, i, u: true/false, h: colour letter or '' }.
+  const HL_RE = /^\{=([a-zA-Z]*)\}/; // upper case too: scene headings may be made capitals
   function parseRuns(s) {
     s = String(s == null ? '' : s);
     const runs = [];
     let buf = '',
       b = false,
       i = false,
-      u = false;
+      u = false,
+      h = '';
     const flush = () => {
       if (buf) {
-        runs.push({ t: buf, b, i, u });
+        runs.push({ t: buf, b, i, u, h });
         buf = '';
       }
     };
@@ -118,6 +127,13 @@
         } else i = !i;
         continue;
       }
+      const m = c === '{' ? HL_RE.exec(s.slice(k, k + 12)) : null;
+      if (m) {
+        flush();
+        h = m[1].toLowerCase();
+        k += m[0].length - 1;
+        continue;
+      }
       buf += c;
     }
     flush();
@@ -127,19 +143,25 @@
     const out = [];
     for (const r of runs) {
       if (!r.t) continue;
-      const l = out[out.length - 1];
-      if (l && l.b === !!r.b && l.i === !!r.i && l.u === !!r.u) l.t += r.t;
-      else out.push({ t: r.t, b: !!r.b, i: !!r.i, u: !!r.u });
+      const l = out[out.length - 1],
+        h = r.h || '';
+      if (l && l.b === !!r.b && l.i === !!r.i && l.u === !!r.u && l.h === h) l.t += r.t;
+      else out.push({ t: r.t, b: !!r.b, i: !!r.i, u: !!r.u, h });
     }
     return out;
   }
-  const escText = (t) => t.replace(/[\\*_]/g, (m) => '\\' + m);
+  const escText = (t) => t.replace(/[\\*_{]/g, (m) => '\\' + m);
   function stringifyRuns(runs) {
     let out = '',
       b = false,
       i = false,
-      u = false;
+      u = false,
+      h = '';
     for (const r of normRuns(runs)) {
+      if (r.h !== h) {
+        out += '{=' + r.h + '}';
+        h = r.h;
+      }
       if (r.b !== b) {
         out += '**';
         b = r.b;
@@ -157,6 +179,7 @@
     if (b) out += '**';
     if (i) out += '*';
     if (u) out += '_';
+    if (h) out += '{=}';
     return out;
   }
   const runsLen = (runs) => runs.reduce((n, r) => n + r.t.length, 0);
@@ -178,11 +201,17 @@
         b: r.b,
         i: r.i,
         u: r.u,
+        h: r.h,
       });
     }
     return normRuns(out);
   }
   const runsConcat = (a, b) => normRuns(a.concat(b));
+  /* the runs with `props` (like { h: 'y' }) set on the text from plain-text offset a to z */
+  function runsSet(runs, a, z, props) {
+    const mid = runsSlice(runs, a, z).map((r) => Object.assign({}, r, props));
+    return normRuns(runsSlice(runs, 0, a).concat(mid, runsSlice(runs, z)));
+  }
   /* split a marked-up string at a plain-text offset */
   function splitAt(marked, off) {
     const runs = parseRuns(marked);
@@ -795,6 +824,9 @@
     return doc;
   }
   const escapeFromFountain = (x) => x; // same emphasis syntax and the same backslash escapes
+  // Fountain has no highlighter: the colours are left out, and { needs no backslash there
+  const fountainText = (x) =>
+    stringifyRuns(parseRuns(x).map((r) => Object.assign({}, r, { h: '' }))).replace(/\\\{/g, '{');
   function toFountain(doc) {
     const o = [];
     const m = doc.meta || {};
@@ -822,7 +854,7 @@
     if (o.length) o.push('');
     const body = [];
     for (const b of doc.blocks) {
-      const x = String(b.x || '');
+      const x = fountainText(b.x);
       if (b.t === 'doc') {
         if (b.ti) body.push('#'.repeat(Math.min(6, (b.lv | 0) + 1)) + ' ' + b.ti);
         continue;
@@ -876,6 +908,7 @@
     EMPTY,
     CYCLE,
     DEFAULT_SETTINGS,
+    HIGHLIGHTS,
     TIMES,
     TRANSITIONS,
     EXTENSIONS,
@@ -888,6 +921,7 @@
     runsLen,
     runsSlice,
     runsConcat,
+    runsSet,
     splitAt,
     plain,
     escapePlain,
