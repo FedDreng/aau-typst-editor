@@ -294,7 +294,7 @@ When the editor runs as a service these live in `/etc/aau-typst/aau-typst.env` (
 | `HOST` | `0.0.0.0` (the service uses `127.0.0.1`) | Address to listen on. Use `127.0.0.1` when a web server on the same machine passes requests on. |
 | `DATA_DIR` | this folder (the service: `/var/lib/aau-typst`) | Where all data is stored. |
 | `NODE_ENV` | | `production` is stricter: admin tools stay off until email verification works. |
-| `PUBLIC_URL` | | The address people type, with `https://`. Used for the GitHub callback and to recognise a public site. |
+| `PUBLIC_URL` | | The address people type, with `https://`. Used for the GitHub callback, the picture in link previews, and to recognise a public site. |
 | `ALLOWED_DOMAIN` | `student.aau.dk` | Email domain allowed to sign up (subdomains included). Use `aau.dk` to let staff in; empty allows any address. |
 | `ADMIN_EMAILS` | | Comma-separated addresses that get Admin tools. |
 | `ALLOWED_EMAILS` | | Comma-separated addresses that may sign up and be invited even if they are not in `ALLOWED_DOMAIN` (for example a friend with a private address). Admins can also add and remove such addresses in **Admin tools, Allowed emails** without restarting. |
@@ -379,7 +379,7 @@ The workspace lives in the live document of its hidden project (`wsItems`, `wsCa
 - `collab.js`, `spell-worker.js`: the code editor with live editing, and the spell checker, built from `src/`
 - `typst-all-in-one.js` and `typst/`: the Typst compiler (typst.ts 0.8.0-rc4, Typst 0.14; WebAssembly in `typst/`)
 - `templates/`, `pkg/`, `fonts/`: AAU template, a Screenplay template, bundled Typst packages, and fonts (including Courier Prime for screenplays) (`fonts/typst/` holds the 17 default Typst fonts with their licences)
-- `icons/`: logo in several sizes (the favicon is embedded in the page)
+- `icons/`: logo in several sizes (the favicon is embedded in the page), and `link-preview.png`, the picture apps show when someone shares the address
 - `README.md`: the short introduction on GitHub; `FEATURES.md`: the feature overview and keyboard shortcuts; `GUIDE.md`: the user guide
 - `page/docs/`: the documentation pages at `/docs` (`FEATURES.md`), `/docs/guide` (`GUIDE.md`) and `/docs/hosting` (`DEPLOY.md`), rendered from those three files, so editing them updates the docs. Open them from the account menu (**Documentation**) or Ctrl+K in the workspace
 - `src/`: source of the browser bundles (`collab.js`, `spell-worker.js`), and the calendar, survey and screenplay code that the page and the server share; [src/README.md](src/README.md) says how to rebuild

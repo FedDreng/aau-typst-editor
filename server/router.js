@@ -56,8 +56,13 @@ function serveStatic(req, res, p, u) {
     return res.end(req.method === 'HEAD' ? undefined : '{"ok":true}');
   }
   if (p === '/robots.txt') {
+    // Bots may read only the front page and the icons, so apps like Slack and X can show a link
+    // preview (see page/index.html). Search engines still leave the site out of their results,
+    // because every page says noindex (the X-Robots-Tag header in static.js).
     res.writeHead(200, { 'Content-Type': MIME['.txt'], 'Cache-Control': 'public, max-age=86400' });
-    return res.end(req.method === 'HEAD' ? undefined : 'User-agent: *\nDisallow: /\n');
+    return res.end(
+      req.method === 'HEAD' ? undefined : 'User-agent: *\nAllow: /$\nAllow: /icons/\nDisallow: /\n',
+    );
   }
   if (p === '/' || p === '/index.html' || /^\/aau-typst-editor(-v\d+)?\.html$/.test(p))
     return serveHtml(req, res);
@@ -108,6 +113,8 @@ function serveStatic(req, res, p, u) {
   } else if ((m = /^\/icons\/([\w.-]+\.(?:png|ico|svg))$/.exec(p))) {
     file = path.join(APP_DIR, 'icons', m[1]);
     cc = 'public, max-age=604800';
+    // other sites may show the link-preview picture (some chat apps load it straight into their page)
+    if (m[1] === 'link-preview.png') res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   } else if (p === '/favicon.ico') {
     file = path.join(APP_DIR, 'icons', 'favicon.ico');
     cc = 'public, max-age=604800';

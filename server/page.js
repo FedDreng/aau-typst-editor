@@ -9,7 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 
-const { APP_DIR } = require('./config.js');
+const { APP_DIR, GITHUB } = require('./config.js');
 const { logErr } = require('./util.js');
 const { fileVer, isHttps, MIME, notModified } = require('./static.js');
 const { SV_CSP } = require('./surveys.js');
@@ -58,6 +58,13 @@ function loadHtml() {
   html = html.replace(
     /(["'])\.\/(collab\.js|typst-all-in-one\.js)\1/g,
     (m0, q, f) => q + './' + f + '?v=' + fileVer(path.join(APP_DIR, f)) + q,
+  );
+  // The link-preview picture needs a full address (https://...), and ?v= makes apps that keep
+  // previews fetch it again when the picture changes.
+  html = html.replace(
+    /(<meta property="og:image" content=")\.\/(icons\/link-preview\.png)"/,
+    (m0, start, f) =>
+      start + GITHUB.publicUrl + '/' + f + '?v=' + fileVer(path.join(APP_DIR, f)) + '"',
   );
   const hashes = [];
   html.replace(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi, (m0, body) => {

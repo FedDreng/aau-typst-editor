@@ -37,7 +37,7 @@ import {
 } from '@codemirror/autocomplete';
 import { tags as t } from '@lezer/highlight';
 import { diffLines } from 'diff';
-import { yCollab } from 'y-codemirror.next';
+import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import { typstSource } from './typst-complete.js';
 import { proseField, autocorrectExt } from './autocorrect.js';
 import { spellExt, refreshSpell, spellInfo } from './spellcheck.js';
@@ -510,6 +510,10 @@ function makeEditor(parent, ytext, awareness, readOnly, names, opts) {
         search({ top: true }),
         keymap.of([
           { key: 'Tab', run: acceptCompletion },
+          // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y use the Yjs undo (see yCollab below). Without these
+          // keys Ctrl+Z only worked while the browser's own undo had something, and the browser
+          // never sees a paste or a deleted selection (CodeMirror makes those changes itself).
+          ...yUndoManagerKeymap,
           ...editKeys,
           ...searchKeymap,
           ...closeBracketsKeymap,

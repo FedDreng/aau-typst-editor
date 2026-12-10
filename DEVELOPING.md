@@ -31,7 +31,7 @@ Every setting is in the table in [DEPLOY.md](DEPLOY.md#settings), and in [`serve
 | `*.br` | Pre-compressed copies of big files, sent to browsers that accept brotli. | Make them again when the file next to them changes (`npm run build` in `src/` does it for the two bundles) |
 | `templates/` | The templates offered for a new project. | Yes |
 | `pkg/` | Typst packages that come with the editor (`.tar.gz` as on packages.typst.org). | Add or remove packages |
-| `fonts/`, `dict/`, `icons/` | Fonts, spell-check dictionaries and the logo. | Add or replace |
+| `fonts/`, `dict/`, `icons/` | Fonts, spell-check dictionaries, the logo and the link-preview picture. | Add or replace |
 | [`deploy/`](DEPLOY.md) | The installer, service files, and the update, backup and status scripts for a server. | Yes |
 | `FEATURES.md`, `GUIDE.md`, `DEPLOY.md` | The documentation. The site shows them at `/docs`, so editing them updates the website. | Yes |
 
@@ -62,7 +62,7 @@ Every setting is in the table in [DEPLOY.md](DEPLOY.md#settings), and in [`serve
 Things that are specific to Aalborg University, in case you run it somewhere else:
 
 - **Who may sign up:** `ALLOWED_DOMAIN` (default `student.aau.dk`) and `ALLOWED_EMAILS`. The rule that student addresses look like `name26@student.aau.dk` is in `okFormat()` in [`server/accounts.js`](server/accounts.js), and only applies to that domain.
-- **The name:** "AAU Typst Editor" is in `page/index.html` (title and header), the email subject in [`server/email.js`](server/email.js), the documentation pages ([`page/docs/docs.js`](page/docs/docs.js)) and the start-up message in `server.js`.
+- **The name:** "AAU Typst Editor" is in `page/index.html` (title, header and the link-preview tags), the link-preview picture `icons/link-preview.png`, the email subject in [`server/email.js`](server/email.js), the documentation pages ([`page/docs/docs.js`](page/docs/docs.js)) and the start-up message in `server.js`.
 - **The unofficial-project notice** is in `page/index.html` (`#unaff`) and [`page/js/app/login-actions.js`](page/js/app/login-actions.js).
 - **Survey texts** that mention an AAU account: [`page/survey/survey.js`](page/survey/survey.js), [`page/js/surveys/surveys.js`](page/js/surveys/surveys.js) and [`server/surveys.js`](server/surveys.js).
 - **The AAU template** in `templates/aau-quick-report/` (remove the folder to drop it), the logo in `icons/`, and `STATS_TZ` (default `Europe/Copenhagen`).
