@@ -19,7 +19,9 @@ let MAILCFG = null,
     const from = process.env.MAIL_FROM || '';
     if (!/<?[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+>?$/.test(from)) {
       MAILNOTE =
-        'Email verification is OFF: RESEND_API_KEY is set, but MAIL_FROM is missing. Set MAIL_FROM to an address on a domain you verified in Resend, for example MAIL_FROM=AAU Typst Editor <noreply@typstaau.online>';
+        'Email verification is OFF: RESEND_API_KEY is set, but MAIL_FROM is missing. ' +
+        'Set MAIL_FROM to an address on a domain you verified in Resend, for example ' +
+        'MAIL_FROM=AAU Typst Editor <noreply@typstaau.online>';
       return;
     }
     MAILCFG = {
@@ -62,7 +64,8 @@ let MAILCFG = null,
     }
   if (!cfg) {
     MAILNOTE =
-      'Email verification is OFF (no SMTP settings found). New accounts are created without a confirmation code. See DEPLOY.md, "4. Email".';
+      'Email verification is OFF (no SMTP settings found). New accounts are created ' +
+      'without a confirmation code. See DEPLOY.md, "4. Email".';
     return;
   }
   if (process.env.REQUIRE_VERIFY === '0') {
@@ -95,7 +98,8 @@ let MAILCFG = null,
   }
 })();
 async function resendSend(to, subject, c, name) {
-  // same call as resend.emails.send() in the official Node SDK, made directly so no extra package is needed
+  // same call as resend.emails.send() in the official Node SDK, made directly so no extra package
+  // is needed
   const R = MAILCFG.resend;
   const r = await fetch(process.env.RESEND_API_URL || 'https://api.resend.com/emails', {
     method: 'POST',
@@ -112,8 +116,15 @@ async function resendSend(to, subject, c, name) {
             from: MAILCFG.from,
             to: [to],
             subject,
-            text: `Hi ${name},\n\nYour confirmation code is ${c}\n\nIt works for 10 minutes. If you did not try to create an account, you can ignore this email.\n`,
-            html: `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p><p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p><p>It works for 10 minutes. If you did not try to create an account, you can ignore this email.</p>`,
+            text:
+              `Hi ${name},\n\nYour confirmation code is ${c}\n\n` +
+              `It works for 10 minutes. If you did not try to create an account, you can ` +
+              `ignore this email.\n`,
+            html:
+              `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p>` +
+              `<p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p>` +
+              `<p>It works for 10 minutes. If you did not try to create an account, you ` +
+              `can ignore this email.</p>`,
           }
         : {
             from: MAILCFG.from,
@@ -136,8 +147,15 @@ const sendCode = async (email, name, c) => {
     from: MAILCFG.from,
     to: email,
     subject: 'Your AAU Typst Editor code: ' + c,
-    text: `Hi ${name},\n\nYour confirmation code is ${c}\n\nIt works for 10 minutes. If you did not try to create an account, you can ignore this email.\n`,
-    html: `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p><p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p><p>It works for 10 minutes. If you did not try to create an account, you can ignore this email.</p>`,
+    text:
+      `Hi ${name},\n\nYour confirmation code is ${c}\n\n` +
+      `It works for 10 minutes. If you did not try to create an account, you can ` +
+      `ignore this email.\n`,
+    html:
+      `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p>` +
+      `<p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p>` +
+      `<p>It works for 10 minutes. If you did not try to create an account, you ` +
+      `can ignore this email.</p>`,
   });
   if (MAILCFG.json) console.log('[mail json] to', email, 'code', c);
   return info;

@@ -3,7 +3,8 @@
  * picture and a team picture.
  */
 
-// Resolves to: a Blob/File with the cropped picture, the original file when nothing was cropped, or null when cancelled.
+// Resolves to: a Blob/File with the cropped picture, the original file when nothing was cropped, or
+// null when cancelled.
 async function cropImage(
   file,
   { aspect = 0, title = 'Crop picture', ok = 'Use picture', out = 0, tune = false } = {},
@@ -27,12 +28,37 @@ async function cropImage(
         FN = { png: 'PNG', jpg: 'JPG', webp: 'WebP' },
         fmts = [origF, ...['png', 'jpg'].filter((x) => x !== origF)];
       c.innerHTML =
-        `<b>${esc(title)}</b><div class="cstage"><img alt="Picture to crop" draggable="false"><div class="cbox" tabindex="0" role="group" aria-label="Crop area, move with the arrow keys">${hs.map((h) => `<i class="ch ${h}" data-h="${h}"></i>`).join('')}</div></div>` +
-        `<div class="cinfo"><span class="cdim"><label>Width <input type="number" id="cw" min="1" step="1" inputmode="numeric"></label><span>×</span><label>Height <input type="number" id="chh" min="1" step="1" inputmode="numeric"></label><span>px</span></span><button type="button" data-r="full">Reset</button></div>` +
+        `<b>${esc(title)}</b><div class="cstage">` +
+        `<img alt="Picture to crop" draggable="false">` +
+        `<div class="cbox" tabindex="0" role="group" aria-label="Crop area, move with the arrow keys">` +
+        hs.map((h) => `<i class="ch ${h}" data-h="${h}"></i>`).join('') +
+        `</div></div>` +
+        `<div class="cinfo"><span class="cdim">` +
+        `<label>Width <input type="number" id="cw" min="1" step="1" inputmode="numeric">` +
+        `</label><span>×</span>` +
+        `<label>Height <input type="number" id="chh" min="1" step="1" inputmode="numeric">` +
+        `</label><span>px</span></span>` +
+        `<button type="button" data-r="full">Reset</button></div>` +
         (tune
-          ? `<div class="ctune"><div class="crow2"><span class="clab">Format</span><div class="seg" id="cfmt" role="group" aria-label="File format">${fmts.map((f) => `<button type="button" data-f="${f}" class="${f === origF ? 'on' : ''}" title="${f === origF ? 'The format the picture already has' : 'Convert to ' + FN[f]}">${FN[f]}${f === origF ? '<em>original</em>' : ''}</button>`).join('')}</div></div><div class="crow2"><span class="clab">Compression</span><output id="cqv" class="cpill">None</output></div><input type="range" id="cq" min="0" max="100" value="0" aria-label="Compression"><div class="cscale"><span>Best quality</span><span>Smallest file</span></div><div class="cres"><div class="cbar"><i id="cbari"></i></div><span id="cest"></span></div></div>`
+          ? `<div class="ctune"><div class="crow2"><span class="clab">Format</span>` +
+            `<div class="seg" id="cfmt" role="group" aria-label="File format">` +
+            fmts
+              .map(
+                (f) =>
+                  `<button type="button" data-f="${f}" class="${f === origF ? 'on' : ''}" title="` +
+                  (f === origF ? 'The format the picture already has' : 'Convert to ' + FN[f]) +
+                  `">${FN[f]}${f === origF ? '<em>original</em>' : ''}</button>`,
+              )
+              .join('') +
+            `</div></div><div class="crow2"><span class="clab">Compression</span>` +
+            `<output id="cqv" class="cpill">None</output></div>` +
+            `<input type="range" id="cq" min="0" max="100" value="0" aria-label="Compression">` +
+            `<div class="cscale"><span>Best quality</span><span>Smallest file</span>` +
+            `</div><div class="cres"><div class="cbar"><i id="cbari"></i></div>` +
+            `<span id="cest"></span></div></div>`
           : '') +
-        `<div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok">${esc(ok)}</button></div>`;
+        `<div class="row"><button data-r="x">Cancel</button>` +
+        `<button class="primary" data-r="ok">${esc(ok)}</button></div>`;
       const img = c.querySelector('img'),
         box = c.querySelector('.cbox'),
         cw = c.querySelector('#cw'),
@@ -166,7 +192,8 @@ async function cropImage(
         }
       };
       c.querySelector('[data-r=x]').onclick = () => done(null);
-      // produce the picture: crop, then PNG (colours reduced as compression rises) or JPG/WebP (quality drops as compression rises)
+      // produce the picture: crop, then PNG (colours reduced as compression rises) or JPG/WebP
+      // (quality drops as compression rises)
       const outType = () => ({ png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' })[fmt];
       const untouched = () => {
         const k = K();
@@ -301,7 +328,8 @@ async function cropImage(
 }
 const cropAvatar = (file) =>
   cropImage(file, { aspect: 1, out: 256, title: 'Crop your picture', ok: 'Use picture' });
-// every ordinary picture going into a project can be trimmed first; leaving the box alone uploads the original
+// every ordinary picture going into a project can be trimmed first; leaving the box alone uploads
+// the original
 async function cropProjectImages(fl) {
   const keep = fl.filter((f) => f._dir !== undefined);
   fl = fl.filter((f) => f._dir === undefined); // pictures that came inside a folder are part of its structure: they go in as they are

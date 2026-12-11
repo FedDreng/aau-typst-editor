@@ -113,7 +113,8 @@ function serveStatic(req, res, p, u) {
   } else if ((m = /^\/icons\/([\w.-]+\.(?:png|ico|svg))$/.exec(p))) {
     file = path.join(APP_DIR, 'icons', m[1]);
     cc = 'public, max-age=604800';
-    // other sites may show the link-preview picture (some chat apps load it straight into their page)
+    // other sites may show the link-preview picture (some chat apps load it straight into their
+    // page)
     if (m[1] === 'link-preview.png') res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   } else if (p === '/favicon.ico') {
     file = path.join(APP_DIR, 'icons', 'favicon.ico');

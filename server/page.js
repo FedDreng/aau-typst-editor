@@ -15,8 +15,8 @@ const { fileVer, isHttps, MIME, notModified } = require('./static.js');
 const { SV_CSP } = require('./surveys.js');
 const { buildPage } = require('./page-build.js');
 
-// ---- the web page itself: put together from page/ (see page/README.md); scripts get a fingerprint,
-// and the Content-Security-Policy lists exactly the inline scripts it contains
+// ---- the web page itself: put together from page/ (see page/README.md); scripts get a
+// fingerprint, and the Content-Security-Policy lists exactly the inline scripts it contains
 const PAGE = path.join(APP_DIR, 'page', 'index.html');
 let htmlRec = null,
   htmlChecked = 0,
@@ -148,9 +148,17 @@ function serveHtml(req, res) {
   res.writeHead(200, hd);
   res.end(req.method === 'HEAD' ? undefined : buf);
 }
-// the documentation pages: page/docs/docs.js renders FEATURES.md, GUIDE.md and DEPLOY.md in the browser, so they always match the files here
+// the documentation pages: page/docs/docs.js renders FEATURES.md, GUIDE.md and DEPLOY.md in the
+// browser, so they always match the files here
 const HELP_PAGE = Buffer.from(
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>Docs · AAU Typst Editor</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/docs.css"></head><body><div id="app"></div><script src="/docs.js"></script></body></html>',
+  '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="robots" content="noindex,nofollow">' +
+    '<meta name="color-scheme" content="light dark">' +
+    '<title>Docs · AAU Typst Editor</title>' +
+    '<link rel="icon" href="/favicon.ico">' +
+    '<link rel="stylesheet" href="/docs.css"></head><body><div id="app">' +
+    '</div><script src="/docs.js"></script></body></html>',
 );
 function serveHelpPage(req, res) {
   res.writeHead(200, {

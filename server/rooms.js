@@ -17,11 +17,13 @@ const { logErr } = require('./util.js');
 const { bkDirs, docFile, rooms, save, schedule, writeQueue } = require('./store.js');
 const { record } = require('./activity.js');
 
-// derived data that is dropped whenever a project changes: the calendar feed and the survey definitions
+// derived data that is dropped whenever a project changes: the calendar feed and the survey
+// definitions
 const calCache = new Map(),
   svDefCache = new Map();
 
-// reads a project's saved state without changing anything on disk (falls back to the newest backup that has it)
+// reads a project's saved state without changing anything on disk (falls back to the newest backup
+// that has it)
 function readDocFile(id) {
   let buf = null,
     damaged = false;

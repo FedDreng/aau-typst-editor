@@ -43,7 +43,8 @@ const pvPageEl = (src, w, h) => {
   s.appendChild(p);
   return s;
 };
-/* glyph outlines already in the page stay where they are (replacing them makes the browser rebuild every page), only new ones are added */
+/* glyph outlines already in the page stay where they are (replacing them makes the browser rebuild
+   every page), only new ones are added */
 function pvMergeDefs(oldRoot, newRoot) {
   const have = new Set();
   oldRoot.querySelectorAll('[id]').forEach((e) => have.add(e.id));

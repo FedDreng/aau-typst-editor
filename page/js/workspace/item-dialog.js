@@ -53,7 +53,13 @@ function wsDraft(o) {
   return d;
 }
 const wsSwatches = (cur, attr) =>
-  `<div class="ws-sw">${WS_HUES.map((h) => `<button type="button" class="ws-swb ws-tone${cur === h ? ' on' : ''}" style="${wsTone(h)}" data-a="${attr}" data-h="${h}" aria-label="Colour ${h}"></button>`).join('')}</div>`;
+  `<div class="ws-sw">` +
+  WS_HUES.map(
+    (h) =>
+      `<button type="button" class="ws-swb ws-tone${cur === h ? ' on' : ''}" style="${wsTone(h)}" data-a="${attr}` +
+      `" data-h="${h}" aria-label="Colour ${h}"></button>`,
+  ).join('') +
+  `</div>`;
 
 function wsItemDialog(id, o) {
   o = o || {};
@@ -106,28 +112,60 @@ function wsItemDialog(id, o) {
           pri = it.pri | 0,
           tags = WSD.cfg().tags;
         return (
-          `<div class="ws-pr"><label>Status</label><button type="button" class="ws-pb ws-tone" style="${wsTone(col.h)}" data-a="col"><i class="ws-dot"></i>${esc(col.n)}${wsIc('chev', 14)}</button></div>` +
-          `<div class="ws-pr"><label>Priority</label><button type="button" class="ws-pb" data-a="pri">${wsIc('flag', 15)}${esc(WS_PRI[pri][1])}${wsIc('chev', 14)}</button></div>` +
-          `<div class="ws-pr"><label>Assignees</label><div class="ws-pv">${(it.who || []).length ? `<span class="ws-avs">${it.who.map((w) => wsAvatar(w, 22)).join('')}</span><span class="ws-pn">${it.who.map((w) => esc(wsPerson(w).name.split(' ')[0])).join(', ')}</span>` : ''}<button type="button" class="wsbtn gh sq" data-a="who" title="Assign people" aria-label="Assign people">${wsIc('plus', 15)}</button></div></div>` +
-          `<div class="ws-pr"><label>Tags</label><div class="ws-pv ws-wrap">${(it.tags || [])
+          `<div class="ws-pr"><label>Status</label>` +
+          `<button type="button" class="ws-pb ws-tone" style="${wsTone(col.h)}" data-a="col">` +
+          `<i class="ws-dot"></i>${esc(col.n)}${wsIc('chev', 14)}</button></div>` +
+          `<div class="ws-pr"><label>Priority</label>` +
+          `<button type="button" class="ws-pb" data-a="pri">${wsIc('flag', 15)}` +
+          `${esc(WS_PRI[pri][1])}${wsIc('chev', 14)}</button></div>` +
+          `<div class="ws-pr"><label>Assignees</label><div class="ws-pv">` +
+          ((it.who || []).length
+            ? `<span class="ws-avs">` +
+              it.who.map((w) => wsAvatar(w, 22)).join('') +
+              `</span><span class="ws-pn">` +
+              it.who.map((w) => esc(wsPerson(w).name.split(' ')[0])).join(', ') +
+              `</span>`
+            : '') +
+          `<button type="button" class="wsbtn gh sq" data-a="who" title="Assign people" aria-label="Assign people">` +
+          `${wsIc('plus', 15)}</button></div></div>` +
+          `<div class="ws-pr"><label>Tags</label><div class="ws-pv ws-wrap">` +
+          (it.tags || [])
             .map((t) => {
               const x = tags.find((y) => y.id === t);
               return x
                 ? `<span class="ws-chip ws-tone" style="${wsTone(x.h)}">${esc(x.n)}</span>`
                 : '';
             })
-            .join(
-              '',
-            )}<button type="button" class="wsbtn gh sq" data-a="tags" title="Add tags" aria-label="Add tags">${wsIc('plus', 15)}</button></div></div>` +
-          `<div class="ws-pr"><label>Start</label><div class="ws-pv"><input type="date" data-f="start" value="${esc(it.start || '')}">${it.start ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="start" aria-label="Clear start date">${wsIc('x', 14)}</button>` : ''}</div></div>` +
-          `<div class="ws-pr"><label>Due</label><div class="ws-pv"><input type="date" data-f="due" value="${esc(it.due || '')}">${it.due ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="due" aria-label="Clear due date">${wsIc('x', 14)}</button>` : ''}</div></div>` +
-          `<div class="ws-pr"><label>Progress</label><div class="ws-pv"><input type="range" min="0" max="100" step="5" data-f="prog" value="${it.prog | 0}"><span class="ws-pn">${it.prog | 0}%</span></div></div>`
+            .join('') +
+          `<button type="button" class="wsbtn gh sq" data-a="tags" title="Add tags" aria-label="Add tags">` +
+          `${wsIc('plus', 15)}</button></div></div>` +
+          `<div class="ws-pr"><label>Start</label><div class="ws-pv">` +
+          `<input type="date" data-f="start" value="${esc(it.start || '')}">` +
+          (it.start
+            ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="start" aria-label="Clear start date">` +
+              `${wsIc('x', 14)}</button>`
+            : '') +
+          `</div></div>` +
+          `<div class="ws-pr"><label>Due</label><div class="ws-pv">` +
+          `<input type="date" data-f="due" value="${esc(it.due || '')}">` +
+          (it.due
+            ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="due" aria-label="Clear due date">` +
+              `${wsIc('x', 14)}</button>`
+            : '') +
+          `</div></div>` +
+          `<div class="ws-pr"><label>Progress</label><div class="ws-pv">` +
+          `<input type="range" min="0" max="100" step="5" data-f="prog" value="${it.prog | 0}">` +
+          `<span class="ws-pn">${it.prog | 0}%</span></div></div>`
         );
       }
       if (k === 'ms') {
         return (
-          `<div class="ws-pr"><label>Date</label><div class="ws-pv"><input type="date" data-f="due" value="${esc(it.due || '')}"></div></div>` +
-          `<div class="ws-pr"><label>Status</label><div class="ws-pv"><label class="ws-ck2"><input type="checkbox" data-f="msdone" ${it.done ? 'checked' : ''}> Reached</label></div></div>` +
+          `<div class="ws-pr"><label>Date</label><div class="ws-pv">` +
+          `<input type="date" data-f="due" value="${esc(it.due || '')}"></div>` +
+          `</div>` +
+          `<div class="ws-pr"><label>Status</label><div class="ws-pv">` +
+          `<label class="ws-ck2"><input type="checkbox" data-f="msdone" ` +
+          `${it.done ? 'checked' : ''}> Reached</label></div></div>` +
           `<div class="ws-pr"><label>Colour</label>${wsSwatches(wsHue(it), 'hue')}</div>`
         );
       }
@@ -137,18 +175,51 @@ function wsItemDialog(id, o) {
         rr = it.rr || {},
         wd = rr.d && rr.d.length ? rr.d : [WD.dow(WD.day(st) || WD.today())];
       return (
-        `<div class="ws-pr"><label>Type</label><button type="button" class="ws-pb ws-tone" style="${wsTone(wsEvHue(it))}" data-a="ek"><i class="ws-dot"></i>${esc((WS_EVK.find((x) => x[0] === it.ek) || WS_EVK[3])[1])}${wsIc('chev', 14)}</button></div>` +
-        `<div class="ws-pr"><label>All day</label><div class="ws-pv"><label class="ws-ck2"><input type="checkbox" data-f="allday" ${ad ? 'checked' : ''}> All-day event</label></div></div>` +
-        `<div class="ws-pr"><label>Starts</label><div class="ws-pv"><input type="date" data-f="sd" value="${esc(WD.day(st))}">${ad ? '' : `<input type="time" step="900" data-f="st" value="${esc(WD.time(st) || '09:00')}">`}</div></div>` +
-        `<div class="ws-pr"><label>Ends</label><div class="ws-pv"><input type="date" data-f="ed" value="${esc(WD.day(en))}">${ad ? '' : `<input type="time" step="900" data-f="et" value="${esc(WD.time(en) || '10:00')}">`}</div></div>` +
-        `<div class="ws-pr"><label>Repeat</label><button type="button" class="ws-pb" data-a="rep">${wsIc('repeat', 15)}${esc((WS_REP.find((x) => x[0] === (rr.f || '')) || WS_REP[0])[1])}${wsIc('chev', 14)}</button></div>` +
+        `<div class="ws-pr"><label>Type</label>` +
+        `<button type="button" class="ws-pb ws-tone" style="${wsTone(wsEvHue(it))}" data-a="ek">` +
+        `<i class="ws-dot"></i>` +
+        esc((WS_EVK.find((x) => x[0] === it.ek) || WS_EVK[3])[1]) +
+        `${wsIc('chev', 14)}</button></div>` +
+        `<div class="ws-pr"><label>All day</label><div class="ws-pv">` +
+        `<label class="ws-ck2"><input type="checkbox" data-f="allday" ` +
+        `${ad ? 'checked' : ''}> All-day event</label></div></div>` +
+        `<div class="ws-pr"><label>Starts</label><div class="ws-pv">` +
+        `<input type="date" data-f="sd" value="${esc(WD.day(st))}">` +
+        (ad
+          ? ''
+          : `<input type="time" step="900" data-f="st" value="${esc(WD.time(st) || '09:00')}">`) +
+        `</div></div>` +
+        `<div class="ws-pr"><label>Ends</label><div class="ws-pv">` +
+        `<input type="date" data-f="ed" value="${esc(WD.day(en))}">` +
+        (ad
+          ? ''
+          : `<input type="time" step="900" data-f="et" value="${esc(WD.time(en) || '10:00')}">`) +
+        `</div></div>` +
+        `<div class="ws-pr"><label>Repeat</label>` +
+        `<button type="button" class="ws-pb" data-a="rep">${wsIc('repeat', 15)}` +
+        esc((WS_REP.find((x) => x[0] === (rr.f || '')) || WS_REP[0])[1]) +
+        `${wsIc('chev', 14)}</button></div>` +
         (rr.f === 'w' || rr.f === '2w'
-          ? `<div class="ws-pr"><label>On</label><div class="ws-wds">${WS_WD.map((l, i) => `<button type="button" class="ws-wd${wd.includes(i) ? ' on' : ''}" data-a="wd" data-i="${i}">${l}</button>`).join('')}</div></div>`
+          ? `<div class="ws-pr"><label>On</label><div class="ws-wds">` +
+            WS_WD.map(
+              (l, i) =>
+                `<button type="button" class="ws-wd${wd.includes(i) ? ' on' : ''}" data-a="wd" data-i="${i}">` +
+                `${l}</button>`,
+            ).join('') +
+            `</div></div>`
           : '') +
         (rr.f
-          ? `<div class="ws-pr"><label>Until</label><div class="ws-pv"><input type="date" data-f="until" value="${esc(rr.u || '')}">${rr.u ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="until" aria-label="Repeat forever">${wsIc('x', 14)}</button>` : ''}</div></div>`
+          ? `<div class="ws-pr"><label>Until</label><div class="ws-pv">` +
+            `<input type="date" data-f="until" value="${esc(rr.u || '')}">` +
+            (rr.u
+              ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="until" aria-label="Repeat forever">` +
+                `${wsIc('x', 14)}</button>`
+              : '') +
+            `</div></div>`
           : '') +
-        `<div class="ws-pr"><label>Where</label><div class="ws-pv"><input type="text" data-f="loc" value="${esc(it.loc || '')}" placeholder="Room or link"></div></div>` +
+        `<div class="ws-pr"><label>Where</label><div class="ws-pv">` +
+        `<input type="text" data-f="loc" value="${esc(it.loc || '')}" placeholder="Room or link">` +
+        `</div></div>` +
         `<div class="ws-pr"><label>Colour</label>${wsSwatches(wsEvHue(it), 'hue')}</div>`
       );
     };
@@ -156,18 +227,102 @@ function wsItemDialog(id, o) {
       const k = it.k,
         att = it.att || [];
       let h = '';
-      h += `<textarea class="ws-ttl" data-f="title" rows="1" placeholder="${k === 'task' ? 'What needs to be done?' : k === 'ms' ? 'Name of the milestone' : 'Name of the event'}" aria-label="Title" data-autofocus>${esc(it.title || '')}</textarea>`;
-      h += `<div class="ws-sec2"><label>Description</label><textarea class="ws-desc" data-f="desc" rows="3" placeholder="Add details. You can use **bold**, - lists and links." aria-label="Description">${esc(it.desc || '')}</textarea></div>`;
+      h +=
+        `<textarea class="ws-ttl" data-f="title" rows="1" placeholder="` +
+        (k === 'task'
+          ? 'What needs to be done?'
+          : k === 'ms'
+            ? 'Name of the milestone'
+            : 'Name of the event') +
+        `" aria-label="Title" data-autofocus>${esc(it.title || '')}</textarea>`;
+      h +=
+        `<div class="ws-sec2"><label>Description</label>` +
+        `<textarea class="ws-desc" data-f="desc" rows="3" placeholder="Add details. You can use **bold**, ` +
+        `- lists and links." aria-label="Description">${esc(it.desc || '')}` +
+        `</textarea></div>`;
       if (k === 'task') {
         const cl = it.cl || [],
           dn = cl.filter((x) => x.d).length;
-        h += `<div class="ws-sec2"><label>Checklist${cl.length ? ` <span class="ws-ct">${dn}/${cl.length}</span>` : ''}</label>${cl.length ? `<div class="ws-bar2"><span style="width:${Math.round((100 * dn) / cl.length)}%"></span></div>` : ''}<div class="ws-cl">${cl.map((x) => `<div class="ws-cli${x.d ? ' d' : ''}" data-cid="${esc(x.id)}"><input type="checkbox" data-a="cltoggle" ${x.d ? 'checked' : ''} aria-label="Done"><input type="text" class="ws-clt" data-a="cltext" value="${esc(x.t)}" aria-label="Item"><button type="button" class="wsbtn gh sq" data-a="cldel" aria-label="Remove item">${wsIc('x', 14)}</button></div>`).join('')}</div><input type="text" class="ws-cladd" data-a="cladd" placeholder="Add an item and press Enter" aria-label="Add a checklist item"></div>`;
+        h +=
+          `<div class="ws-sec2"><label>Checklist` +
+          (cl.length ? ` <span class="ws-ct">${dn}/${cl.length}</span>` : '') +
+          `</label>` +
+          (cl.length
+            ? `<div class="ws-bar2"><span style="width:${Math.round((100 * dn) / cl.length)}%">` +
+              `</span></div>`
+            : '') +
+          `<div class="ws-cl">` +
+          cl
+            .map(
+              (x) =>
+                `<div class="ws-cli${x.d ? ' d' : ''}" data-cid="${esc(x.id)}">` +
+                `<input type="checkbox" data-a="cltoggle" ${x.d ? 'checked' : ''}` +
+                ` aria-label="Done">` +
+                `<input type="text" class="ws-clt" data-a="cltext" value="${esc(x.t)}" aria-label="Item">` +
+                `<button type="button" class="wsbtn gh sq" data-a="cldel" aria-label="Remove item">` +
+                `${wsIc('x', 14)}</button></div>`,
+            )
+            .join('') +
+          `</div>` +
+          `<input type="text" class="ws-cladd" data-a="cladd" placeholder="Add an item and press Enter" ` +
+          `aria-label="Add a checklist item"></div>`;
       }
-      h += `<div class="ws-sec2"><label>Attachments</label><div class="ws-atts">${att.map((a, i) => `<span class="ws-att${missing(a) || projGone(a) ? ' miss' : ''}" title="${esc(a.t === 'proj' ? (projGone(a) ? 'This project no longer exists' : 'Open the project') : a.t === 'file' ? (missing(a) ? 'This file no longer exists' : 'Attached file') : a.u)}"><button type="button" class="ws-atb" data-a="openatt" data-i="${i}">${wsIc(a.t === 'file' || a.t === 'proj' ? 'docs' : 'link', 15)}<span>${esc(attName(a))}</span></button><button type="button" class="ws-atx" data-a="rmatt" data-i="${i}" aria-label="Remove">${wsIc('x', 12)}</button></span>`).join('')}<button type="button" class="wsbtn" data-a="att">${wsIc('clip', 15)}Attach</button></div></div>`;
+      h +=
+        `<div class="ws-sec2"><label>Attachments</label><div class="ws-atts">` +
+        att
+          .map(
+            (a, i) =>
+              `<span class="ws-att${missing(a) || projGone(a) ? ' miss' : ''}" title="` +
+              esc(
+                a.t === 'proj'
+                  ? projGone(a)
+                    ? 'This project no longer exists'
+                    : 'Open the project'
+                  : a.t === 'file'
+                    ? missing(a)
+                      ? 'This file no longer exists'
+                      : 'Attached file'
+                    : a.u,
+              ) +
+              `"><button type="button" class="ws-atb" data-a="openatt" data-i="${i}">` +
+              wsIc(a.t === 'file' || a.t === 'proj' ? 'docs' : 'link', 15) +
+              `<span>${esc(attName(a))}</span></button>` +
+              `<button type="button" class="ws-atx" data-a="rmatt" data-i="${i}" aria-label="Remove">` +
+              `${wsIc('x', 12)}</button></span>`,
+          )
+          .join('') +
+        `<button type="button" class="wsbtn" data-a="att">${wsIc('clip', 15)}` +
+        `Attach</button></div></div>`;
       if (k === 'task' || k === 'ms') {
         const deps = (it.deps || []).map((d) => WSD.item(d)).filter(Boolean),
           blocks = editing ? WSD.items().filter((x) => (x.deps || []).includes(id)) : [];
-        h += `<div class="ws-sec2"><label>Depends on</label><div class="ws-atts">${deps.map((d) => `<span class="ws-att"><button type="button" class="ws-atb" data-a="opendep" data-id="${esc(d.id)}">${wsIc(d.k === 'ms' ? 'ms' : 'task', 15)}<span>${esc(d.title || '(untitled)')}</span></button><button type="button" class="ws-atx" data-a="rmdep" data-id="${esc(d.id)}" aria-label="Remove">${wsIc('x', 12)}</button></span>`).join('')}<button type="button" class="wsbtn" data-a="dep">${wsIc('dep', 15)}Add dependency</button></div>${blocks.length ? `<p class="ws-hint">Blocks: ${blocks.map((b) => `<button type="button" class="ws-lnk" data-a="opendep" data-id="${esc(b.id)}">${esc(b.title || '(untitled)')}</button>`).join(', ')}</p>` : ''}</div>`;
+        h +=
+          `<div class="ws-sec2"><label>Depends on</label><div class="ws-atts">` +
+          deps
+            .map(
+              (d) =>
+                `<span class="ws-att">` +
+                `<button type="button" class="ws-atb" data-a="opendep" data-id="${esc(d.id)}">` +
+                `${wsIc(d.k === 'ms' ? 'ms' : 'task', 15)}<span>` +
+                `${esc(d.title || '(untitled)')}</span></button>` +
+                `<button type="button" class="ws-atx" data-a="rmdep" data-id="${esc(d.id)}" aria-label="Remove">` +
+                `${wsIc('x', 12)}</button></span>`,
+            )
+            .join('') +
+          `<button type="button" class="wsbtn" data-a="dep">${wsIc('dep', 15)}` +
+          `Add dependency</button></div>` +
+          (blocks.length
+            ? `<p class="ws-hint">Blocks: ` +
+              blocks
+                .map(
+                  (b) =>
+                    `<button type="button" class="ws-lnk" data-a="opendep" data-id="${esc(b.id)}">` +
+                    `${esc(b.title || '(untitled)')}</button>`,
+                )
+                .join(', ') +
+              `</p>`
+            : '') +
+          `</div>`;
       }
       return h;
     };
@@ -188,9 +343,49 @@ function wsItemDialog(id, o) {
       const sc = c.querySelector('.ws-dm') ? c.querySelector('.ws-dm').scrollTop : 0;
       const own = it.by && WSP.get(it.by) ? WSP.get(it.by).name : (it.by || '').split('@')[0];
       c.innerHTML =
-        `<div class="ws-dh"><span class="ws-kind">${wsIc(it.k === 'task' ? 'task' : it.k === 'ms' ? 'ms' : 'event', 16)}${wsKindName(it.k)}${editing ? '' : '<em>New</em>'}</span><span class="sp"></span>${editing && it.k === 'task' ? `<button type="button" class="wsbtn${it.done ? ' pri' : ''}" data-a="done">${wsIc('check', 15)}${it.done ? 'Completed' : 'Mark complete'}</button>` : ''}<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">${wsIc('x')}</button></div>` +
+        `<div class="ws-dh"><span class="ws-kind">` +
+        wsIc(it.k === 'task' ? 'task' : it.k === 'ms' ? 'ms' : 'event', 16) +
+        `${wsKindName(it.k)}${editing ? '' : '<em>New</em>'}</span>` +
+        `<span class="sp"></span>` +
+        (editing && it.k === 'task'
+          ? `<button type="button" class="wsbtn${it.done ? ' pri' : ''}" data-a="done">` +
+            `${wsIc('check', 15)}${it.done ? 'Completed' : 'Mark complete'}</button>`
+          : '') +
+        `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
+        `${wsIc('x')}</button></div>` +
         `<div class="ws-db"><div class="ws-dm">${mainOf(it)}</div><div class="ws-dp">${fieldsOf(it)}</div></div>` +
-        `<div class="ws-df">${editing && can ? `<button type="button" class="wsbtn dg" data-a="delete">${wsIc('trash', 15)}Delete</button><button type="button" class="wsbtn gh" data-a="dup">${wsIc('copy', 15)}Duplicate</button>` : ''}${editing && WS.visible().includes('canvas') && typeof WCV !== 'undefined' && (can || WCV.cardsOf('item', it.id).length) ? `<button type="button" class="wsbtn gh" data-a="oncanvas" title="${WCV.cardsOf('item', it.id).length ? 'Show where it is on the canvas' : 'Put it on the canvas'}">${wsIc('canvas', 15)}${WCV.cardsOf('item', it.id).length ? 'On canvas' : 'Add to canvas'}</button>` : ''}<span class="sp"></span>${editing ? `<small class="ws-by">${own ? 'Created by ' + esc(own) + ' · ' : ''}${it.at ? esc(new Date(it.at).toLocaleDateString()) : ''}</small>` : ''}${editing ? `<button type="button" class="wsbtn pri" data-a="close">Done</button>` : `<button type="button" class="wsbtn" data-a="close">Cancel</button><button type="button" class="wsbtn pri" data-a="create">Create ${esc(wsKindName(it.k).toLowerCase())}</button>`}</div>`;
+        `<div class="ws-df">` +
+        (editing && can
+          ? `<button type="button" class="wsbtn dg" data-a="delete">` +
+            `${wsIc('trash', 15)}Delete</button>` +
+            `<button type="button" class="wsbtn gh" data-a="dup">${wsIc('copy', 15)}` +
+            `Duplicate</button>`
+          : '') +
+        (editing &&
+        WS.visible().includes('canvas') &&
+        typeof WCV !== 'undefined' &&
+        (can || WCV.cardsOf('item', it.id).length)
+          ? `<button type="button" class="wsbtn gh" data-a="oncanvas" title="` +
+            (WCV.cardsOf('item', it.id).length
+              ? 'Show where it is on the canvas'
+              : 'Put it on the canvas') +
+            `">${wsIc('canvas', 15)}` +
+            (WCV.cardsOf('item', it.id).length ? 'On canvas' : 'Add to canvas') +
+            `</button>`
+          : '') +
+        `<span class="sp"></span>` +
+        (editing
+          ? `<small class="ws-by">` +
+            (own ? 'Created by ' + esc(own) + ' · ' : '') +
+            (it.at ? esc(new Date(it.at).toLocaleDateString()) : '') +
+            `</small>`
+          : '') +
+        (editing
+          ? `<button type="button" class="wsbtn pri" data-a="close">Done</button>`
+          : `<button type="button" class="wsbtn" data-a="close">Cancel</button>` +
+            `<button type="button" class="wsbtn pri" data-a="create">Create ` +
+            `${esc(wsKindName(it.k).toLowerCase())}</button>`) +
+        `</div>`;
       if (!can)
         c.querySelectorAll('input,textarea,button[data-a]').forEach((x) => {
           if (!/close/.test(x.dataset.a || '')) x.disabled = true;
@@ -715,7 +910,32 @@ function wsTagsDialog() {
   return wsDlg((c, done) => {
     const draw = () => {
       const tags = WSD.cfg().tags;
-      c.innerHTML = `<div class="ws-dh"><span class="ws-kind">${wsIc('tag', 16)}Tags</span><span class="sp"></span><button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">${wsIc('x')}</button></div><div class="ws-db" style="display:block;padding:16px 20px;overflow:auto">${tags.length ? tags.map((t) => `<div class="ws-tgr" data-id="${esc(t.id)}"><span class="ws-tone" style="${wsTone(t.h)}"><i class="ws-dot"></i></span><input type="text" value="${esc(t.n)}" data-a="rename" aria-label="Tag name"><div class="ws-sw">${WS_HUES.map((h) => `<button type="button" class="ws-swb ws-tone${t.h === h ? ' on' : ''}" style="${wsTone(h)}" data-a="hue" data-h="${h}" aria-label="Colour"></button>`).join('')}</div><button type="button" class="wsbtn gh sq dg" data-a="del" aria-label="Delete tag">${wsIc('trash', 15)}</button></div>`).join('') : '<p class="ws-none">No tags yet.</p>'}<button type="button" class="wsbtn" data-a="new" style="margin-top:10px">${wsIc('plus', 15)}New tag</button></div>`;
+      c.innerHTML =
+        `<div class="ws-dh"><span class="ws-kind">${wsIc('tag', 16)}Tags</span>` +
+        `<span class="sp"></span>` +
+        `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
+        `${wsIc('x')}</button></div>` +
+        `<div class="ws-db" style="display:block;padding:16px 20px;overflow:auto">` +
+        (tags.length
+          ? tags
+              .map(
+                (t) =>
+                  `<div class="ws-tgr" data-id="${esc(t.id)}"><span class="ws-tone" style="${wsTone(t.h)}">` +
+                  `<i class="ws-dot"></i></span><input type="text" value="${esc(t.n)}" data-a="rename" aria-label="Tag name">` +
+                  `<div class="ws-sw">` +
+                  WS_HUES.map(
+                    (h) =>
+                      `<button type="button" class="ws-swb ws-tone${t.h === h ? ' on' : ''}" style="${wsTone(h)}" data-a="hue" data-h="` +
+                      `${h}" aria-label="Colour"></button>`,
+                  ).join('') +
+                  `</div>` +
+                  `<button type="button" class="wsbtn gh sq dg" data-a="del" aria-label="Delete tag">` +
+                  `${wsIc('trash', 15)}</button></div>`,
+              )
+              .join('')
+          : '<p class="ws-none">No tags yet.</p>') +
+        `<button type="button" class="wsbtn" data-a="new" style="margin-top:10px">` +
+        `${wsIc('plus', 15)}New tag</button></div>`;
     };
     c.addEventListener('change', (e) => {
       const r = e.target.closest('[data-id]');

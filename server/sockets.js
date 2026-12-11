@@ -89,7 +89,8 @@ server.on('upgrade', (req, sock, head) => {
   if (!m) return bail(404, 'Not Found');
   if (!originOk(req)) return bail(403, 'Forbidden');
   if (limited('wsc:' + clientIp(req), 300, 60000)) return bail(429, 'Too Many Requests');
-  // the login token travels in the WebSocket "subprotocol" header (never in the address, so it does not end up in logs)
+  // the login token travels in the WebSocket "subprotocol" header (never in the address, so it does
+  // not end up in logs)
   const protos = String(req.headers['sec-websocket-protocol'] || '')
     .split(',')
     .map((x) => x.trim())

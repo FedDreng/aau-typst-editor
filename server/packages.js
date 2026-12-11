@@ -12,7 +12,8 @@ const { writeAtomic } = require('./store.js');
 const { sendStaticFile } = require('./static.js');
 const { bearer, userOf } = require('./accounts.js');
 
-// ---- Typst packages that are not bundled in pkg/: signed-in users trigger one download from the official registry, then everybody gets the kept copy
+// ---- Typst packages that are not bundled in pkg/: signed-in users trigger one download from the
+// official registry, then everybody gets the kept copy
 const PKG_REGISTRY = String(
   process.env.PACKAGE_REGISTRY_URL || 'https://packages.typst.org/preview',
 ).replace(/\/+$/, '');

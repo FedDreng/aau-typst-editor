@@ -35,10 +35,12 @@ const WTK = (function () {
         ? `<span class="kb-m kb-due ${due.cls}" title="Due ${esc(it.due)}">${wsIc('clock', 13)}${esc(due.label)}</span>`
         : '',
       pri
-        ? `<span class="kb-m kb-pri p${pri}" title="${esc(WS_PRI[pri][1])} priority">${wsIc('flag', 13)}${pri >= 3 ? esc(WS_PRI[pri][1]) : ''}</span>`
+        ? `<span class="kb-m kb-pri p${pri}" title="${esc(WS_PRI[pri][1])} priority">` +
+          `${wsIc('flag', 13)}${pri >= 3 ? esc(WS_PRI[pri][1]) : ''}</span>`
         : '',
       cl.length
-        ? `<span class="kb-m${dn === cl.length ? ' ok' : ''}" title="Checklist">${wsIc('check', 13)}${dn}/${cl.length}</span>`
+        ? `<span class="kb-m${dn === cl.length ? ' ok' : ''}" title="Checklist">` +
+          `${wsIc('check', 13)}${dn}/${cl.length}</span>`
         : '',
       natt ? `<span class="kb-m" title="Attachments">${wsIc('clip', 13)}${natt}</span>` : '',
       ndeps
@@ -48,9 +50,14 @@ const WTK = (function () {
       .filter(Boolean)
       .join('');
     return (
-      `<article class="kb-card${it.done ? ' done' : ''}" tabindex="0" data-id="${esc(it.id)}" role="button" aria-label="${esc(it.title || 'Untitled')}">` +
+      `<article class="kb-card${it.done ? ' done' : ''}" tabindex="0" data-id="${esc(it.id)}` +
+      `" role="button" aria-label="${esc(it.title || 'Untitled')}">` +
       (chips ? `<div class="kb-tags">${chips}</div>` : '') +
-      `<div class="kb-trow"><button type="button" class="kb-chk${it.done ? ' on' : ''}" data-a="check" aria-label="${it.done ? 'Mark as not done' : 'Mark as done'}" title="${it.done ? 'Completed' : 'Mark complete'}">${wsIc('check', 12)}</button><div class="kb-title">${esc(it.title || '(untitled)')}</div></div>` +
+      `<div class="kb-trow"><button type="button" class="kb-chk${it.done ? ' on' : ''}" data-a="check" aria-label="` +
+      (it.done ? 'Mark as not done' : 'Mark as done') +
+      `" title="${it.done ? 'Completed' : 'Mark complete'}">` +
+      `${wsIc('check', 12)}</button><div class="kb-title">` +
+      `${esc(it.title || '(untitled)')}</div></div>` +
       (meta || (it.who || []).length
         ? `<div class="kb-meta"><span class="kb-ml">${meta}</span>${people(it)}</div>`
         : '') +
@@ -71,12 +78,29 @@ const WTK = (function () {
           const ts = all.filter((t) => WSD.colOf(t).id === col.id),
             shown = ts.filter(WS.pass);
           return (
-            `<section class="kb-col ws-tone" style="${wsTone(col.h)}" data-col="${esc(col.id)}" aria-label="${esc(col.n)}"><div class="kb-ch"><i class="ws-dot"></i><span class="kb-cn" title="${esc(col.n)}">${esc(col.n)}${col.dn ? `<em title="Tasks here count as done">done</em>` : ''}</span><span class="kb-cc">${shown.length}${shown.length !== ts.length ? '/' + ts.length : ''}</span>${can ? `<button type="button" class="ws-ib" data-a="colmenu" aria-label="Column options">${wsIc('more', 16)}</button>` : ''}</div>` +
+            `<section class="kb-col ws-tone" style="${wsTone(col.h)}" data-col="${esc(col.id)}" aria-label="${esc(col.n)}">` +
+            `<div class="kb-ch"><i class="ws-dot"></i><span class="kb-cn" title="${esc(col.n)}">` +
+            `${esc(col.n)}` +
+            (col.dn ? `<em title="Tasks here count as done">done</em>` : '') +
+            `</span><span class="kb-cc">${shown.length}` +
+            (shown.length !== ts.length ? '/' + ts.length : '') +
+            `</span>` +
+            (can
+              ? `<button type="button" class="ws-ib" data-a="colmenu" aria-label="Column options">` +
+                `${wsIc('more', 16)}</button>`
+              : '') +
+            `</div>` +
             `<div class="kb-list" data-list="${esc(col.id)}">${shown.map(cardHtml).join('')}</div>` +
             (can
               ? adding === col.id
-                ? `<div class="kb-comp"><textarea rows="2" placeholder="What needs to be done?" aria-label="New task title" data-comp="${esc(col.id)}"></textarea><div class="row"><button type="button" class="wsbtn pri" data-a="compadd">Add task</button><button type="button" class="wsbtn gh" data-a="compx">Cancel</button></div></div>`
-                : `<button type="button" class="kb-add" data-a="add" data-col="${esc(col.id)}">${wsIc('plus', 15)}Add task</button>`
+                ? `<div class="kb-comp">` +
+                  `<textarea rows="2" placeholder="What needs to be done?" aria-label="New task title" data-comp="${esc(col.id)}">` +
+                  `</textarea><div class="row">` +
+                  `<button type="button" class="wsbtn pri" data-a="compadd">Add task</button>` +
+                  `<button type="button" class="wsbtn gh" data-a="compx">Cancel</button>` +
+                  `</div></div>`
+                : `<button type="button" class="kb-add" data-a="add" data-col="${esc(col.id)}">` +
+                  `${wsIc('plus', 15)}Add task</button>`
               : '') +
             `</section>`
           );
@@ -122,8 +146,24 @@ const WTK = (function () {
     host = h;
     const can = WS.canEdit();
     h.innerHTML =
-      `<div class="ws-bar"><button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">${wsIc('menu')}</button><h2>Tasks</h2><span class="ws-search">${wsIc('search', 15)}<input type="search" data-a="q" placeholder="Search tasks" value="${esc(WS.filter.q)}" aria-label="Search tasks"></span><button type="button" class="wsbtn" data-a="filter">${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button><span class="sp"></span>${can ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}New task</button>` : ''}</div>` +
-      `<div class="kb-hint" hidden><b>Plan the work</b><p>Add tasks, give them a due date and they appear in the Timeline and the Calendar. Drag cards between columns as you go. Press <kbd>N</kbd> to add one quickly.</p></div><div class="kb-board" tabindex="-1"></div>`;
+      `<div class="ws-bar">` +
+      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">` +
+      `${wsIc('menu')}</button><h2>Tasks</h2><span class="ws-search">` +
+      `${wsIc('search', 15)}` +
+      `<input type="search" data-a="q" placeholder="Search tasks" value="${esc(WS.filter.q)}` +
+      `" aria-label="Search tasks"></span>` +
+      `<button type="button" class="wsbtn" data-a="filter">` +
+      `${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button>` +
+      `<span class="sp"></span>` +
+      (can
+        ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}` +
+          `New task</button>`
+        : '') +
+      `</div>` +
+      `<div class="kb-hint" hidden><b>Plan the work</b>` +
+      `<p>Add tasks, give them a due date and they appear in the Timeline and the ` +
+      `Calendar. Drag cards between columns as you go. Press <kbd>N</kbd> to add ` +
+      `one quickly.</p></div><div class="kb-board" tabindex="-1"></div>`;
     drawBoard();
   }
   /* --- dragging cards between columns --- */
@@ -284,7 +324,8 @@ const WTK = (function () {
         .filter(WS.pass)
         .findIndex((t) => t.id === st.id);
       if (it && (WSD.colOf(it).id !== col || idx !== oldIdx)) {
-        /* a filtered board hides some cards: translate the visible position into a position in the full column */
+        /* a filtered board hides some cards: translate the visible position into a position in the
+           full column */
         const full = WSD.colTasks(col).filter((t) => t.id !== st.id),
           vis = full.filter(WS.pass),
           anchor = vis[idx];
@@ -480,10 +521,28 @@ const WTK = (function () {
         ppl = wsPeopleList();
       node.innerHTML =
         (tags.length
-          ? `<div><label>Tags</label><div class="row">${tags.map((t) => `<button type="button" class="ws-pill ws-tone${f.tags.includes(t.id) ? ' on' : ''}" style="${wsTone(t.h)}" data-t="${esc(t.id)}">${esc(t.n)}</button>`).join('')}</div></div>`
+          ? `<div><label>Tags</label><div class="row">` +
+            tags
+              .map(
+                (t) =>
+                  `<button type="button" class="ws-pill ws-tone${f.tags.includes(t.id) ? ' on' : ''}" style="${wsTone(t.h)}` +
+                  `" data-t="${esc(t.id)}">${esc(t.n)}</button>`,
+              )
+              .join('') +
+            `</div></div>`
           : '') +
         (ppl.length > 1
-          ? `<div><label>Assigned to</label><div class="row">${ppl.map((p) => `<button type="button" class="ws-pill${f.who.includes(p.email) ? ' on' : ''}" data-w="${esc(p.email)}">${esc(p.name.split(' ')[0])}${p.email === (me && me.email) ? ' (you)' : ''}</button>`).join('')}</div></div>`
+          ? `<div><label>Assigned to</label><div class="row">` +
+            ppl
+              .map(
+                (p) =>
+                  `<button type="button" class="ws-pill${f.who.includes(p.email) ? ' on' : ''}" data-w="${esc(p.email)}">` +
+                  `${esc(p.name.split(' ')[0])}` +
+                  (p.email === (me && me.email) ? ' (you)' : '') +
+                  `</button>`,
+              )
+              .join('') +
+            `</div></div>`
           : '') +
         `<div><label>Priority</label><div class="row">${WS_PRI.slice(1)
           .map(
@@ -491,8 +550,13 @@ const WTK = (function () {
               `<button type="button" class="ws-pill${f.pri.includes(+n) ? ' on' : ''}" data-p="${n}">${l}</button>`,
           )
           .join('')}</div></div>` +
-        `<label class="ws-ck2" style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px;font-weight:500"><input type="checkbox" data-h ${f.hideDone ? 'checked' : ''}> Hide completed</label>` +
-        `<div class="row" style="justify-content:space-between"><button type="button" class="wsbtn gh" data-clear ${WS.filterActive() ? '' : 'disabled'}>Clear filters</button><button type="button" class="wsbtn pri" data-ok>Done</button></div>`;
+        `<label class="ws-ck2" style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px;font-weight:500">` +
+        `<input type="checkbox" data-h ${f.hideDone ? 'checked' : ''}` +
+        `> Hide completed</label>` +
+        `<div class="row" style="justify-content:space-between">` +
+        `<button type="button" class="wsbtn gh" data-clear ` +
+        `${WS.filterActive() ? '' : 'disabled'}>Clear filters</button>` +
+        `<button type="button" class="wsbtn pri" data-ok>Done</button></div>`;
     };
     node.addEventListener('click', (e) => {
       const f = WS.filter,

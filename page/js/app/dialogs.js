@@ -69,7 +69,13 @@ const askText = (
   { value = '', placeholder = '', ok = 'OK', label = '', secret = false } = {},
 ) =>
   modal((c, done) => {
-    c.innerHTML = `<b>${esc(title)}</b>${label ? `<p class="mm">${esc(label)}</p>` : ''}<input type="${secret ? 'password' : 'text'}" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"><div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok">${esc(ok)}</button></div>`;
+    c.innerHTML =
+      `<b>${esc(title)}</b>` +
+      (label ? `<p class="mm">${esc(label)}</p>` : '') +
+      `<input type="${secret ? 'password' : 'text'}" value="${esc(value)}" placeholder="${esc(placeholder)}` +
+      `" autocomplete="off" spellcheck="false"><div class="row">` +
+      `<button data-r="x">Cancel</button><button class="primary" data-r="ok">` +
+      `${esc(ok)}</button></div>`;
     const i = c.querySelector('input');
     i.focus();
     i.select();
@@ -89,7 +95,10 @@ const askText = (
   });
 const askConfirm = async (title, message, { ok = 'OK', danger = false } = {}) =>
   (await modal((c, done) => {
-    c.innerHTML = `<b>${esc(title)}</b><p class="mm">${esc(message)}</p><div class="row"><button data-r="x">Cancel</button><button class="${danger ? 'danger' : 'primary'}" data-r="ok">${esc(ok)}</button></div>`;
+    c.innerHTML =
+      `<b>${esc(title)}</b><p class="mm">${esc(message)}</p><div class="row">` +
+      `<button data-r="x">Cancel</button><button class="${danger ? 'danger' : 'primary'}" data-r="ok">` +
+      `${esc(ok)}</button></div>`;
     const b = c.querySelector('[data-r=ok]');
     b.focus();
     b.onclick = () => done(true);
@@ -99,7 +108,13 @@ const askConfirm = async (title, message, { ok = 'OK', danger = false } = {}) =>
 // project to another team). The button only works once `word` is typed exactly.
 const askType = (title, message, word, { ok = 'Delete', danger = true } = {}) =>
   modal((c, done) => {
-    c.innerHTML = `<b>${esc(title)}</b><p class="mm">${esc(message)}</p><p class="mm">Type <b class="tword"></b> to confirm.</p><input type="text" id="tyc" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Confirm by typing the name"><div class="row"><button data-r="x">Cancel</button><button class="${danger ? 'danger' : 'primary'}" data-r="ok" disabled>${esc(ok)}</button></div>`;
+    c.innerHTML =
+      `<b>${esc(title)}</b><p class="mm">${esc(message)}</p>` +
+      `<p class="mm">Type <b class="tword"></b> to confirm.</p>` +
+      `<input type="text" id="tyc" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Confirm ` +
+      `by typing the name"><div class="row"><button data-r="x">Cancel</button>` +
+      `<button class="${danger ? 'danger' : 'primary'}" data-r="ok" disabled>` +
+      `${esc(ok)}</button></div>`;
     c.querySelector('.tword').textContent = word;
     const i = c.querySelector('#tyc'),
       b = c.querySelector('[data-r=ok]'),
@@ -126,7 +141,8 @@ const askChoice = (title, message, options) =>
       options
         .map(
           (o, i) =>
-            `<button class="${o.primary ? 'primary' : ''}" data-i="${i}">${esc(o.t)}${o.d ? `<small>${esc(o.d)}</small>` : ''}</button>`,
+            `<button class="${o.primary ? 'primary' : ''}" data-i="${i}">${esc(o.t)}` +
+            `${o.d ? `<small>${esc(o.d)}</small>` : ''}</button>`,
         )
         .join('') +
       '</div><div class="row"><button data-r="x">Cancel</button></div>';
@@ -156,14 +172,18 @@ async function askNewProject(pre) {
     let sel = opts.some((o) => o.id === pre) ? pre : '';
     c.classList.add('wide');
     c.innerHTML =
-      `<b>New project</b><input type="text" value="Untitled project" autocomplete="off" spellcheck="false"><div class="sec">Start from</div><div class="tpls">` +
+      `<b>New project</b>` +
+      `<input type="text" value="Untitled project" autocomplete="off" spellcheck="false">` +
+      `<div class="sec">Start from</div><div class="tpls">` +
       opts
         .map(
           (o) =>
-            `<button class="tpl ${o.id === sel ? 'on' : ''}" data-t="${esc(o.id)}"><b>${esc(o.name)}</b><small>${esc(o.description)}</small></button>`,
+            `<button class="tpl ${o.id === sel ? 'on' : ''}" data-t="${esc(o.id)}">` +
+            `<b>${esc(o.name)}</b><small>${esc(o.description)}</small></button>`,
         )
         .join('') +
-      `</div><div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok">Create</button></div>`;
+      `</div><div class="row"><button data-r="x">Cancel</button>` +
+      `<button class="primary" data-r="ok">Create</button></div>`;
     const i = c.querySelector('input');
     i.focus();
     i.select();
@@ -200,25 +220,42 @@ async function openTeamSettings(tc, focusInvite) {
       const own = t.owner;
       c.innerHTML =
         `<b>Team settings</b>` +
-        `<div class="sec">Picture and name</div><div class="tpic">${teamAvatarHtml(t, 72)}<div style="flex:1;min-width:0">` +
+        `<div class="sec">Picture and name</div><div class="tpic">` +
+        `${teamAvatarHtml(t, 72)}<div style="flex:1;min-width:0">` +
         (own
-          ? `<div class="invite"><input type="text" id="tnm" value="${esc(t.name)}" maxlength="60" autocomplete="off" spellcheck="false"><button class="primary" data-r="rn">Save name</button></div><div style="margin-top:8px"><button data-r="pic">Change picture</button>${t.av ? '<button data-r="rmpic">Remove picture</button>' : ''}</div>`
+          ? `<div class="invite"><input type="text" id="tnm" value="${esc(t.name)}` +
+            `" maxlength="60" autocomplete="off" spellcheck="false">` +
+            `<button class="primary" data-r="rn">Save name</button></div>` +
+            `<div style="margin-top:8px"><button data-r="pic">Change picture</button>` +
+            (t.av ? '<button data-r="rmpic">Remove picture</button>' : '') +
+            `</div>`
           : `<b>${esc(t.name)}</b><p class="mm">Only the team owner can change the name and picture.</p>`) +
         `</div></div>` +
-        `<div class="sec">Invite people</div><div class="invite"><input type="text" id="iem" placeholder="name@student.aau.dk" autocomplete="off" spellcheck="false"><button class="primary" data-r="inv">Invite</button></div>` +
-        `<p class="mm" id="imsg">${esc(note || 'They get the invitation in their Inbox and join when they accept it. No email is sent, so let them know.')}</p>` +
+        `<div class="sec">Invite people</div><div class="invite">` +
+        `<input type="text" id="iem" placeholder="name@student.aau.dk" autocomplete="off" spellcheck="false">` +
+        `<button class="primary" data-r="inv">Invite</button></div>` +
+        `<p class="mm" id="imsg">` +
+        esc(
+          note ||
+            'They get the invitation in their Inbox and join when they accept it. No ' +
+              'email is sent, so let them know.',
+        ) +
+        `</p>` +
         `<div class="sec">Members (${t.members.length})</div><div class="ppl">` +
         t.members
           .map(
             (m) =>
-              `<div class="prs">${avatarHtml(m, 32)}<div class="who"><span>${esc(m.name)}</span><small>${esc(m.email)}</small></div>` +
+              `<div class="prs">${avatarHtml(m, 32)}<div class="who"><span>` +
+              `${esc(m.name)}</span><small>${esc(m.email)}</small></div>` +
               (m.email !== (me && me.email)
                 ? `<button data-poke="${esc(m.email)}" data-name="${esc(m.name)}" title="Send a poke">Poke</button>`
                 : '') +
               (m.isOwner
                 ? '<span class="badge">Owner</span>'
                 : own
-                  ? `<button data-own="${esc(m.email)}" title="Make this person the owner">Make owner</button><button data-rm="${esc(m.email)}" title="Remove from team">${IC.x}</button>`
+                  ? `<button data-own="${esc(m.email)}" title="Make this person the owner">Make owner</button>` +
+                    `<button data-rm="${esc(m.email)}" title="Remove from team">${IC.x}` +
+                    `</button>`
                   : '') +
               `</div>`,
           )
@@ -229,12 +266,20 @@ async function openTeamSettings(tc, focusInvite) {
             t.pending
               .map(
                 (e) =>
-                  `<div class="prs"><div class="who"><span>${esc(e)}</span><small>Invitation sent</small></div><button data-cx="${esc(e)}" title="Cancel invitation">${IC.x}</button></div>`,
+                  `<div class="prs"><div class="who"><span>${esc(e)}</span>` +
+                  `<small>Invitation sent</small></div><button data-cx="${esc(e)}" title="Cancel invitation">` +
+                  `${IC.x}</button></div>`,
               )
               .join('') +
             `</div>`
           : '') +
-        `<p class="mm">Everyone in the team can open and edit all of the team's projects. Team code: ${tcReveal(t.code)}</p><div class="row">${own ? '<button class="danger" data-r="del">Delete team</button>' : '<button class="danger" data-r="leave">Leave team</button>'}<span style="flex:1"></span><button class="primary" data-r="x">Done</button></div>`;
+        `<p class="mm">Everyone in the team can open and edit all of the team's projects. ` +
+        `Team code: ${tcReveal(t.code)}</p><div class="row">` +
+        (own
+          ? '<button class="danger" data-r="del">Delete team</button>'
+          : '<button class="danger" data-r="leave">Leave team</button>') +
+        `<span style="flex:1"></span>` +
+        `<button class="primary" data-r="x">Done</button></div>`;
       c.querySelector('[data-r=x]').onclick = () => done(true);
       const msg = (x) => {
         const m = c.querySelector('#imsg');
@@ -293,7 +338,8 @@ async function openTeamSettings(tc, focusInvite) {
             if (
               await askConfirm(
                 'Make ' + b.dataset.own + ' the owner?',
-                'They get the right to rename the team, change its picture and remove members. You stay in the team as a member.',
+                'They get the right to rename the team, change its picture and remove members. ' +
+                  'You stay in the team as a member.',
                 { ok: 'Make owner' },
               )
             )
@@ -439,7 +485,9 @@ async function shareCurrent() {
   if (proj && proj.team) return openTeamShare(proj.team);
   const v = await askChoice(
     'Sharing works through teams',
-    'This project is personal. Invite people to a team on the project overview, and create projects inside that team to share them with its members. You can also share a view-only link.',
+    'This project is personal. Invite people to a team on the project overview, ' +
+      'and create projects inside that team to share them with its members. You ' +
+      'can also share a view-only link.',
     [{ v: 'link', t: 'Copy view-only link', primary: true }],
   );
   if (v === 'link') {

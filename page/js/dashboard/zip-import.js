@@ -79,7 +79,8 @@ function importReport(results) {
       '</span>';
     if (s.renamedCount)
       h +=
-        '<p class="mm">Renamed so the editor can use them (the references in your documents were updated):</p><ul class="implist">' +
+        '<p class="mm">Renamed so the editor can use them (the references in your ' +
+        'documents were updated):</p><ul class="implist">' +
         s.renamed.map(([a, b]) => '<li>' + esc(a) + ' → ' + esc(b) + '</li>').join('') +
         more(s.renamedCount, s.renamed.length) +
         '</ul>';
@@ -121,7 +122,9 @@ async function importZips(all, ctx) {
         esc(big.map((f) => f.name).join(', ')) +
         ' is over ' +
         ZIP_MAX / 1e6 +
-        ' MB. Remove big files (for example videos or fonts) from the zip and try again.</p><div class="row"><button class="primary" data-r="x">OK</button></div>';
+        ' MB. Remove big files (for example videos or fonts) from the zip and try ' +
+        'again.</p><div class="row">' +
+        '<button class="primary" data-r="x">OK</button></div>';
       c.querySelector('[data-r=x]').onclick = () => done(null);
     });
     return;
@@ -238,7 +241,9 @@ async function importFinish(results) {
 const zdz = document.createElement('div');
 zdz.id = 'dropzip';
 zdz.innerHTML =
-  '<span>Drop a .zip, .typ files, a screenplay (.final or .fountain) or a folder to start a new project<small>For example a project you exported from typst.app, or a folder with your main.typ</small></span>';
+  '<span>Drop a .zip, .typ files, a screenplay (.final or .fountain) or a folder ' +
+  'to start a new project<small>For example a project you exported from typst.app, ' +
+  'or a folder with your main.typ</small></span>';
 document.body.appendChild(zdz);
 let zipDrag = 0;
 const zipDrop = (e) =>
@@ -275,7 +280,8 @@ document.addEventListener(
   },
   true,
 );
-// a zip dropped onto an open project: offer to import it as a new project (in the same team) instead of adding it as a file
+// a zip dropped onto an open project: offer to import it as a new project (in the same team)
+// instead of adding it as a file
 document.addEventListener(
   'drop',
   (e) => {

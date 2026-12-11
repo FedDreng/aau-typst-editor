@@ -27,11 +27,28 @@ function presenceDots(name) {
     .join('');
 }
 const IC = {
-  fold: '<svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>',
-  open: '<svg viewBox="0 0 24 24"><path d="M3 17.5V6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7V10M3 17.5 5.2 11a1.5 1.5 0 0 1 1.4-1h14.2a1 1 0 0 1 1 1.3l-1.9 6.2a1.5 1.5 0 0 1-1.4 1H4.5A1.5 1.5 0 0 1 3 17.5z"/></svg>',
-  doc: '<svg viewBox="0 0 24 24"><path d="M7 3h6.5L19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM13.5 3v5.5H19"/></svg>',
-  img: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3L15 13l5 4.5"/></svg>',
-  eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+  fold:
+    '<svg viewBox="0 0 24 24">' +
+    '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 ' +
+    '1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>',
+  open:
+    '<svg viewBox="0 0 24 24">' +
+    '<path d="M3 17.5V6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7V10M3 17.5 5.2 11a1.5 ' +
+    '1.5 0 0 1 1.4-1h14.2a1 1 0 0 1 1 1.3l-1.9 6.2a1.5 1.5 0 0 1-1.4 1H4.5A1.5 1.5 0 0 1 3 17.5z"/>' +
+    '</svg>',
+  doc:
+    '<svg viewBox="0 0 24 24">' +
+    '<path d="M7 3h6.5L19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM13.5 3v5.5H19"/>' +
+    '</svg>',
+  img:
+    '<svg viewBox="0 0 24 24">' +
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>' +
+    '<circle cx="9" cy="10" r="1.6"/>' +
+    '<path d="m4 17 5-4.5 3.5 3L15 13l5 4.5"/></svg>',
+  eye:
+    '<svg viewBox="0 0 24 24">' +
+    '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>' +
+    '<circle cx="12" cy="12" r="2.8"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -39,16 +56,24 @@ const IC = {
 IC.pencil =
   '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4"/></svg>';
 IC.newfile =
-  '<svg viewBox="0 0 24 24"><path d="M7 3h6.5L19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM13.5 3v5.5H19M12 11.5v6M9 14.5h6"/></svg>';
+  '<svg viewBox="0 0 24 24">' +
+  '<path d="M7 3h6.5L19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM13.5 3v5.5H19M12 11.5v6M9 14.5h6"/>' +
+  '</svg>';
 IC.newdir =
-  '<svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM12 10.5v5M9.5 13h5"/></svg>';
+  '<svg viewBox="0 0 24 24">' +
+  '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 ' +
+  '1.5h-15A1.5 1.5 0 0 1 3 17.5zM12 10.5v5M9.5 13h5"/></svg>';
 IC.upload =
-  '<svg viewBox="0 0 24 24"><path d="M12 15V4.5M7.5 9 12 4.5 16.5 9M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>';
+  '<svg viewBox="0 0 24 24">' +
+  '<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/>' +
+  '</svg>';
 IC.check = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 IC.undo =
   '<svg viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2"/></svg>';
 IC.cmtplus =
-  '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5zM12 7.5v6M9 10.5h6"/></svg>';
+  '<svg viewBox="0 0 24 24">' +
+  '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 ' +
+  '4v-4h0A1.5 1.5 0 0 1 4 14.5zM12 7.5v6M9 10.5h6"/></svg>';
 const fileIcon = (n, t) =>
   /\.final$/i.test(n)
     ? '<span class="txi" title="Screenplay">&#127916;</span>'
@@ -92,9 +117,14 @@ function treeHtml(ed) {
           p = path ? path + '/' + d : d,
           closed = closedDirs.has(p);
         h +=
-          `<div class="tr dir" tabindex="0" role="button" data-act="toggledir" data-p="${esc(p)}" data-dir="${esc(p)}"${drag}><span class="ico">${closed ? IC.fold : IC.open}</span><span class="nm">${esc(d)}</span>` +
+          `<div class="tr dir" tabindex="0" role="button" data-act="toggledir" data-p="${esc(p)}" data-dir="${esc(p)}"` +
+          `${drag}><span class="ico">${closed ? IC.fold : IC.open}</span>` +
+          `<span class="nm">${esc(d)}</span>` +
           (ed
-            ? `<span class="ias">${act('dirnew', p, 'New file in this folder', IC.plus)}${act('dirup', p, 'Upload into this folder', IC.up)}${act('deldir', p, 'Delete folder', IC.x)}</span>`
+            ? `<span class="ias">` +
+              act('dirnew', p, 'New file in this folder', IC.plus) +
+              act('dirup', p, 'Upload into this folder', IC.up) +
+              `${act('deldir', p, 'Delete folder', IC.x)}</span>`
             : '') +
           `</div>`;
         if (!closed) h += `<div class="kids">${walk(node.dirs[d], p)}</div>`;
@@ -102,14 +132,22 @@ function treeHtml(ed) {
         const it = r.it;
         if (it.t === 'f')
           h +=
-            `<div class="tr ${it.n === active && !viewing ? 'on' : ''}" tabindex="0" role="button" data-act="file" data-n="${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">${fileIcon(it.n, 'f')}</span><span class="nm">${presenceDots(it.n)}${esc(it.b)}</span>` +
+            `<div class="tr ${it.n === active && !viewing ? 'on' : ''}" tabindex="0" role="button" data-act="file" data-n="` +
+            `${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">` +
+            `${fileIcon(it.n, 'f')}</span><span class="nm">${presenceDots(it.n)}` +
+            `${esc(it.b)}</span>` +
             rowActs(it, ed) +
             `</div>`;
         else
           h +=
-            `<div class="tr asset ${it.n === viewing ? 'on' : ''}" tabindex="0" role="button" data-act="viewasset" data-n="${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">${fileIcon(it.n, 'a')}</span><span class="nm">${esc(it.b)}</span>` +
+            `<div class="tr asset ${it.n === viewing ? 'on' : ''}" tabindex="0" role="button" data-act="viewasset" data-n="` +
+            `${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">` +
+            `${fileIcon(it.n, 'a')}</span><span class="nm">${esc(it.b)}</span>` +
             (ed
-              ? `<span class="ias"><button class="ia" data-act="renasset" data-n="${esc(it.n)}" title="Rename" aria-label="Rename">${IC.pencil}</button><button class="ia" data-act="delasset" data-n="${esc(it.n)}" title="Delete">${IC.x}</button></span>`
+              ? `<span class="ias"><button class="ia" data-act="renasset" data-n="${esc(it.n)}` +
+                `" title="Rename" aria-label="Rename">${IC.pencil}</button>` +
+                `<button class="ia" data-act="delasset" data-n="${esc(it.n)}" title="Delete">` +
+                `${IC.x}</button></span>`
               : '') +
             `</div>`;
       }
@@ -119,13 +157,27 @@ function treeHtml(ed) {
   return `<div class="tree">${walk(root, '')}</div>`;
 }
 const GHI =
-  '<svg class="gh" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>';
+  '<svg class="gh" viewBox="0 0 24 24" fill="currentColor">' +
+  '<path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1-.7.1-.7.1-.7 ' +
+  '1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 ' +
+  '1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 ' +
+  '2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/>' +
+  '</svg>';
 const GI = {
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
-  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
-  repo: '<svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/></svg>',
-  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  dots:
+    '<svg viewBox="0 0 24 24" fill="currentColor">' +
+    '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/>' +
+    '<circle cx="19" cy="12" r="1.8"/></svg>',
+  repo:
+    '<svg viewBox="0 0 24 24">' +
+    '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>' +
+    '</svg>',
+  lock:
+    '<svg viewBox="0 0 24 24">' +
+    '<rect x="5" y="11" width="14" height="9" rx="2"/>' +
+    '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   search:
     '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
   check: '<svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
@@ -152,7 +204,8 @@ function ghHtml(ed) {
       h +=
         '<div class="ghmenu">' +
         (r && ed && ri.canSync
-          ? '<button data-act="gitreplace">Replace with the repository version</button><button class="dg" data-act="gitforce">Force push to GitHub…</button>'
+          ? '<button data-act="gitreplace">Replace with the repository version</button>' +
+            '<button class="dg" data-act="gitforce">Force push to GitHub…</button>'
           : '') +
         (r && canManage ? '<button data-act="unlink">Unlink this repository</button>' : '') +
         '<button class="dg" data-act="ghdisc">Disconnect GitHub</button></div>';
@@ -160,7 +213,9 @@ function ghHtml(ed) {
   h += '</div>';
   if (!g || !g.configured)
     h +=
-      '<p class="warn" style="margin-top:10px">The GitHub App has not been set up on this server yet. Whoever runs the server needs to follow the "GitHub (optional)" steps in the hosting guide (/docs/hosting).</p>';
+      '<p class="warn" style="margin-top:10px">The GitHub App has not been set ' +
+      'up on this server yet. Whoever runs the server needs to follow the "GitHub ' +
+      '(optional)" steps in the hosting guide (/docs/hosting).</p>';
   else if (!r) {
     if (!ed)
       h += '<p class="hint" style="margin-top:8px">This project is not linked to a repository.</p>';
@@ -168,24 +223,44 @@ function ghHtml(ed) {
       h +=
         '<button class="primary big" data-act="ghconnect">' +
         GHI.replace('class="gh"', '') +
-        'Connect GitHub</button><p class="hint" style="margin-top:8px">You sign in on GitHub and allow the app, and pick which repositories it may use. Your password is never shared with this server. Once the project is linked, everyone who can edit it can push and pull without their own GitHub account.</p>';
+        'Connect GitHub</button>' +
+        '<p class="hint" style="margin-top:8px">You sign in on GitHub and allow the ' +
+        'app, and pick which repositories it may use. Your password is never shared ' +
+        'with this server. Once the project is linked, everyone who can edit it can ' +
+        'push and pull without their own GitHub account.</p>';
     else
       h +=
-        '<p class="hint" style="margin-top:10px">Pick the repository this project should back up to and sync with. Everyone who can edit the project will be able to push and pull through your connection.</p><button class="primary big" data-act="ghpick">Choose repository</button>';
+        '<p class="hint" style="margin-top:10px">Pick the repository this project ' +
+        'should back up to and sync with. Everyone who can edit the project will ' +
+        'be able to push and pull through your connection.</p>' +
+        '<button class="primary big" data-act="ghpick">Choose repository</button>';
   } else {
-    h += `<div class="rrepo">${GI.repo}<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(repoName(r.url))}</a></div><span class="pill">branch <b>${esc(r.branch)}</b></span>`;
+    h +=
+      `<div class="rrepo">${GI.repo}<a href="${esc(r.url)}" target="_blank" rel="noopener">` +
+      `${esc(repoName(r.url))}</a></div><span class="pill">branch <b>` +
+      `${esc(r.branch)}</b></span>`;
     if (vcBusy)
       h += `<p class="st" style="margin-top:12px"><span class="spin"></span>${esc(vcBusy)}</p>`;
     else if (ed && ri.canSync)
-      h += `<div class="gbtns"><button class="primary" data-act="gitpush">${GI.up}Push</button><button data-act="gitpull">${GI.down}Pull</button></div>`;
+      h +=
+        `<div class="gbtns"><button class="primary" data-act="gitpush">${GI.up}` +
+        `Push</button><button data-act="gitpull">${GI.down}Pull</button></div>`;
     else if (ed)
-      h += `<p class="warn" style="margin-top:12px">${esc(ri.linkedBy || 'Someone')} linked this repository and needs to connect GitHub again before anyone can push or pull.${con ? ' Or choose a repository yourself.' : ''}</p>`;
+      h +=
+        `<p class="warn" style="margin-top:12px">${esc(ri.linkedBy || 'Someone')}` +
+        ` linked this repository and needs to connect GitHub again before anyone ` +
+        `can push or pull.` +
+        (con ? ' Or choose a repository yourself.' : '') +
+        `</p>`;
     if (!vcBusy && ed && ri.canSync && !ri.linkedByMe && ri.linkedByConnected)
       h += `<p class="hint">Syncing through ${esc(ri.linkedBy)}'s GitHub connection. You do not need your own.</p>`;
     if (!vcBusy && canManage)
       h += '<button class="link" data-act="ghpick">Change repository or branch</button>';
     if (!vcBusy && ed && !con)
-      h += `<button class="link" data-act="ghconnect" style="display:block;margin-top:6px">${ri.linkedByMe ? 'Reconnect GitHub' : 'Connect your own GitHub'}</button>`;
+      h +=
+        `<button class="link" data-act="ghconnect" style="display:block;margin-top:6px">` +
+        (ri.linkedByMe ? 'Reconnect GitHub' : 'Connect your own GitHub') +
+        `</button>`;
   }
   return h + '</div>';
 }
@@ -209,7 +284,19 @@ function openRepoPicker() {
       q = '',
       polling = 0,
       gone = false;
-    c.innerHTML = `<b>Choose a repository</b><p class="mm">Only repositories the GitHub App can access are listed.</p><div class="rps">${GI.search}<input type="text" id="rq" placeholder="Search your repositories" autocomplete="off" spellcheck="false"></div><div class="rpl" id="rpl"></div><div class="rpf"><span id="rpmsg"></span><span><button class="link" id="rpadd">Add repositories on GitHub</button> · <button class="link" id="rpref">Refresh</button></span></div><div class="rpbr" id="rpbr" hidden><label for="rbr">Branch</label><input id="rbr" spellcheck="false"></div><div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok" disabled>Link repository</button></div>`;
+    c.innerHTML =
+      `<b>Choose a repository</b>` +
+      `<p class="mm">Only repositories the GitHub App can access are listed.</p>` +
+      `<div class="rps">${GI.search}` +
+      `<input type="text" id="rq" placeholder="Search your repositories" autocomplete="off" spellcheck="false">` +
+      `</div><div class="rpl" id="rpl"></div><div class="rpf"><span id="rpmsg">` +
+      `</span><span>` +
+      `<button class="link" id="rpadd">Add repositories on GitHub</button> · <button class="link" id="rpref">Refresh</button>` +
+      `</span></div><div class="rpbr" id="rpbr" hidden>` +
+      `<label for="rbr">Branch</label><input id="rbr" spellcheck="false"></div>` +
+      `<div class="row"><button data-r="x">Cancel</button>` +
+      `<button class="primary" data-r="ok" disabled>Link repository</button>` +
+      `</div>`;
     const list = c.querySelector('#rpl'),
       ok = c.querySelector('[data-r=ok]'),
       msg = c.querySelector('#rpmsg');
@@ -226,7 +313,10 @@ function openRepoPicker() {
       const f = repos.map((x, i) => ({ x, i })).filter((o) => o.x.full.toLowerCase().includes(q));
       if (!repos.length) {
         list.innerHTML =
-          '<div class="rpe">The app cannot see any repositories yet.<br>Add one on GitHub; this list updates by itself when you are done.<br><button class="primary" data-r="add">Add repositories on GitHub</button></div>';
+          '<div class="rpe">The app cannot see any repositories yet.<br>Add one on ' +
+          'GitHub; this list updates by itself when you are done.<br>' +
+          '<button class="primary" data-r="add">Add repositories on GitHub</button>' +
+          '</div>';
         list.querySelector('[data-r=add]').onclick = add;
         return;
       }
@@ -237,7 +327,12 @@ function openRepoPicker() {
       list.innerHTML = f
         .map(
           ({ x, i }) =>
-            `<button class="rpi${sel === i ? ' on' : ''}" data-i="${i}">${x.private ? GI.lock : GI.repo}<span class="nm">${esc(x.full)}${cur && cur.url === x.url ? ' <small>(linked now)</small>' : ''}</span>${x.private ? '<span class="pill">Private</span>' : ''}${sel === i ? GI.check : ''}</button>`,
+            `<button class="rpi${sel === i ? ' on' : ''}" data-i="${i}">` +
+            `${x.private ? GI.lock : GI.repo}<span class="nm">${esc(x.full)}` +
+            (cur && cur.url === x.url ? ' <small>(linked now)</small>' : '') +
+            `</span>` +
+            (x.private ? '<span class="pill">Private</span>' : '') +
+            `${sel === i ? GI.check : ''}</button>`,
         )
         .join('');
     };
@@ -436,7 +531,13 @@ function render(force) {
       h +=
         `<div class="fh"><h3>Files</h3>` +
         (ed
-          ? `<span class="fbtns"><button class="ib" data-act="newfile" title="New file" aria-label="New file">${IC.newfile}</button><button class="ib" data-act="newdir" title="New folder" aria-label="New folder">${IC.newdir}</button><button class="ib" data-act="upload" title="Upload files" aria-label="Upload files">${IC.upload}</button></span>`
+          ? `<span class="fbtns">` +
+            `<button class="ib" data-act="newfile" title="New file" aria-label="New file">` +
+            `${IC.newfile}</button>` +
+            `<button class="ib" data-act="newdir" title="New folder" aria-label="New folder">` +
+            `${IC.newdir}</button>` +
+            `<button class="ib" data-act="upload" title="Upload files" aria-label="Upload files">` +
+            `${IC.upload}</button></span>`
           : '') +
         `</div>` +
         treeHtml(ed);
@@ -473,14 +574,18 @@ function render(force) {
       h += '<h3>Version control</h3>';
       if (ed)
         h +=
-          '<div class="row"><input id="cmsg" placeholder="Commit message"><button data-act="commit">Commit</button></div>';
+          '<div class="row"><input id="cmsg" placeholder="Commit message">' +
+          '<button data-act="commit">Commit</button></div>';
       h += '<h3>GitHub</h3><div class="gh">' + ghHtml(ed) + '</div>';
       h +=
         '<h3>History</h3>' +
         (commits
           .map(
             (c) =>
-              `<button class="nm item" style="display:block;width:100%" data-act="showcommit" data-oid="${c.oid}" title="${c.oid.slice(0, 7)}">${esc(c.message.split('\n')[0])}<br><small style="color:var(--muted)">${esc(c.author)} · ${new Date(c.time * 1000).toLocaleString()}</small></button>`,
+              `<button class="nm item" style="display:block;width:100%" data-act="showcommit" data-oid="${c.oid}" title="` +
+              `${c.oid.slice(0, 7)}">${esc(c.message.split('\n')[0])}<br>` +
+              `<small style="color:var(--muted)">${esc(c.author)} · ` +
+              `${new Date(c.time * 1000).toLocaleString()}</small></button>`,
           )
           .join('') || '<p>No commits yet.</p>');
     }
@@ -587,7 +692,10 @@ const acts = {
       !(await askConfirm(
         'Delete folder ' + p + '?',
         fs_.length + as_.length
-          ? `It contains ${fs_.length + as_.length} file${fs_.length + as_.length === 1 ? '' : 's'}, which will be removed for everyone in this project. You can get them back from a git commit.`
+          ? `It contains ${fs_.length + as_.length} file` +
+              `${fs_.length + as_.length === 1 ? '' : 's'}` +
+              `, which will be removed for everyone in this project. You can get them back ` +
+              `from a git commit.`
           : 'The folder is empty.',
         { ok: 'Delete', danger: true },
       ))
@@ -817,7 +925,9 @@ const acts = {
           br +
           '” of ' +
           rn +
-          ' will be replaced with this project exactly as it is now. Commits that exist only on GitHub disappear from that branch (a teammate who has them locally can still push them again). This cannot be undone from here.',
+          ' will be replaced with this project exactly as it is now. Commits that exist ' +
+          'only on GitHub disappear from that branch (a teammate who has them locally ' +
+          'can still push them again). This cannot be undone from here.',
         { ok: 'Force push', danger: true },
       ))
     )
@@ -831,7 +941,9 @@ const acts = {
       value: 'Update',
       ok: 'Continue',
       label:
-        'Use this when GitHub and this project have drifted apart and this project should win. The project is committed with this message; the next step asks you to confirm.',
+        'Use this when GitHub and this project have drifted apart and this project ' +
+        'should win. The project is committed with this message; the next step asks ' +
+        'you to confirm.',
     });
     if (!m) return;
     return acts.gitforcego(m);
@@ -857,7 +969,8 @@ const acts = {
           await askConfirm(
             'Replace this project?',
             e.message +
-              ' Anything in this project that is not in the repository is lost (it stays in the history list until you pull again).',
+              ' Anything in this project that is not in the repository is lost (it stays ' +
+              'in the history list until you pull again).',
             { ok: 'Replace', danger: true },
           )
         )

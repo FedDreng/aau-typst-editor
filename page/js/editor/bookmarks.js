@@ -30,7 +30,8 @@ function saveBm() {
   }, 900);
 }
 function locateBm(b, txt) {
-  // the line number a bookmark points at now: stored line when it still matches, else the closest line with the same text
+  // the line number a bookmark points at now: stored line when it still matches, else the closest
+  // line with the same text
   const ls = txt.split('\n'),
     want = (b.text || '').trim(),
     at = Math.max(1, Math.min(ls.length, b.line));
@@ -50,7 +51,8 @@ function applyBm() {
   );
   bmBtn();
 }
-// the icon is filled only while the cursor is on a bookmarked line, so it shows what pressing it would do
+// the icon is filled only while the cursor is on a bookmarked line, so it shows what pressing it
+// would do
 function bmBtn() {
   const b = $('bmbtn');
   if (!b) return;
@@ -133,7 +135,9 @@ function bmHtml() {
   if (!bms.length)
     return (
       h +
-      '<p class="hint">Click the bookmark icon above the editor (or press Ctrl/Cmd+Alt+B) to mark the line you are on. Bookmarks are private to you and follow the line when the text moves.</p>'
+      '<p class="hint">Click the bookmark icon above the editor (or press Ctrl/Cmd+Alt+B) ' +
+      'to mark the line you are on. Bookmarks are private to you and follow the ' +
+      'line when the text moves.</p>'
     );
   const by = {};
   bms.forEach((b) => {
@@ -146,7 +150,15 @@ function bmHtml() {
       .map((b) => ({ b, l: txt ? locateBm(b, txt) : b.line }))
       .sort((x, y) => x.l - y.l)
       .forEach(({ b, l }) => {
-        h += `<div class="bmi" tabindex="0" role="button" data-bmgo="${b.id}" title="${esc(b.text || '')}"><span class="bml">${l}</span><span class="bmt">${esc(b.label || b.text || '(empty line)')}</span><button class="bmx" data-bmren="${b.id}" title="Rename" aria-label="Rename bookmark"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button><button class="bmx" data-bmdel="${b.id}" title="Remove" aria-label="Remove bookmark"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+        h +=
+          `<div class="bmi" tabindex="0" role="button" data-bmgo="${b.id}" title="${esc(b.text || '')}">` +
+          `<span class="bml">${l}</span><span class="bmt">` +
+          `${esc(b.label || b.text || '(empty line)')}</span>` +
+          `<button class="bmx" data-bmren="${b.id}" title="Rename" aria-label="Rename bookmark">` +
+          `<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>` +
+          `</button><button class="bmx" data-bmdel="${b.id}" title="Remove" aria-label="Remove bookmark">` +
+          `<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` +
+          `</div>`;
       });
   }
   return h;

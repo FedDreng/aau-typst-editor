@@ -47,7 +47,10 @@ function tcReveal(code) {
   return (
     '<span class="tcreveal" role="button" tabindex="0" data-code="' +
     esc(code) +
-    '" title="Show the team code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Show code</span>'
+    '" title="Show the team code">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>' +
+    '<circle cx="12" cy="12" r="3"/></svg>Show code</span>'
   );
 }
 function tcShow(el) {
@@ -82,13 +85,25 @@ function vimOn() {
 $('aprivacy').onclick = () =>
   modal((c, done) => {
     c.innerHTML = `<b>What we store about you</b>
-  <p class="mm"><strong>Your account:</strong> your student email address, the name you choose (shown to the people you work with), and your password in scrambled form (a salted hash, so nobody can read it).</p>
-  <p class="mm"><strong>Your work:</strong> your projects, files, comments and chat messages, so you and the people you share them with can use them.</p>
-  <p class="mm"><strong>If you connect GitHub:</strong> the access that GitHub gives this site, so it can push and pull for you. You can disconnect at any time.</p>
-  <p class="mm"><strong>Your activity:</strong> how many characters you type and for how many minutes, per project and per day, plus the language and packages of those projects. It is used for your own Wrapped and for the contribution chart your teammates can see (characters and minutes per day, only in your shared team projects). Pokes show your name to a teammate, and you can turn them off in Settings.</p>
-  <p class="mm"><strong>Emails:</strong> the 6-digit codes are sent by an email service, so your address is passed to it for that purpose only.</p>
-  <p class="mm"><strong>What we do not do:</strong> no advertising, no tracking tools, nothing is loaded from other websites, and nothing is sold or shared.</p>
-  <p class="mm">This is an unofficial student project run by a student, not by Aalborg University. The person who runs this site can see the list of accounts and can make backups of all data. To have your account and data deleted, ask the person who runs the site.</p>
+  <p class="mm"><strong>Your account:</strong> your student email address, the name you choose
+    (shown to the people you work with), and your password in scrambled form (a salted hash, so
+    nobody can read it).</p>
+  <p class="mm"><strong>Your work:</strong> your projects, files, comments and chat messages, so you
+    and the people you share them with can use them.</p>
+  <p class="mm"><strong>If you connect GitHub:</strong> the access that GitHub gives this site, so
+    it can push and pull for you. You can disconnect at any time.</p>
+  <p class="mm"><strong>Your activity:</strong> how many characters you type and for how many
+    minutes, per project and per day, plus the language and packages of those projects. It is used
+    for your own Wrapped and for the contribution chart your teammates can see (characters and
+    minutes per day, only in your shared team projects). Pokes show your name to a teammate, and you
+    can turn them off in Settings.</p>
+  <p class="mm"><strong>Emails:</strong> the 6-digit codes are sent by an email service, so your
+    address is passed to it for that purpose only.</p>
+  <p class="mm"><strong>What we do not do:</strong> no advertising, no tracking tools, nothing is
+    loaded from other websites, and nothing is sold or shared.</p>
+  <p class="mm">This is an unofficial student project run by a student, not by Aalborg University.
+    The person who runs this site can see the list of accounts and can make backups of all data. To
+    have your account and data deleted, ask the person who runs the site.</p>
   <div class="row"><button class="primary" data-r="x">Close</button></div>`;
     c.querySelector('[data-r=x]').onclick = () => done(null);
   });

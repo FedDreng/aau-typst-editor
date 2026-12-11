@@ -78,7 +78,8 @@ function wsFloat(anchor, node, o = {}) {
   wsFloatCur = api2;
   return api2;
 }
-/* a list of choices; items: [{v,t,sub,dot(hue),ic,on,danger,sep,hdr,k}] or a function returning them */
+/* a list of choices; items: [{v,t,sub,dot(hue),ic,on,danger,sep,hdr,k}] or a function returning
+   them */
 function wsMenu(anchor, items, o = {}) {
   return new Promise((res) => {
     let q = '',
@@ -131,7 +132,17 @@ function wsMenu(anchor, items, o = {}) {
               ? '<hr>'
               : it.hdr
                 ? `<div class="ws-mh">${esc(it.t)}</div>`
-                : `<button type="button" role="menuitem" class="ws-mi${it.on ? ' on' : ''}${it.danger ? ' dg' : ''}${i === idx ? ' hl' : ''}" data-i="${i}"${it.disabled ? ' disabled' : ''}>${it.dot != null ? `<i class="ws-dot ws-tone" style="${wsTone(it.dot)}"></i>` : ''}${it.ic ? wsIc(it.ic) : ''}<span class="ws-mt">${esc(it.t)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span>${(o.multi || it.on) && it.on ? wsIc('check', 15, 'ws-ck') : ''}${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}</button>`,
+                : `<button type="button" role="menuitem" class="ws-mi${it.on ? ' on' : ''}${it.danger ? ' dg' : ''}` +
+                  `${i === idx ? ' hl' : ''}" data-i="${i}"` +
+                  `${it.disabled ? ' disabled' : ''}>` +
+                  (it.dot != null
+                    ? `<i class="ws-dot ws-tone" style="${wsTone(it.dot)}"></i>`
+                    : '') +
+                  `${it.ic ? wsIc(it.ic) : ''}<span class="ws-mt">${esc(it.t)}` +
+                  (it.sub ? `<small>${esc(it.sub)}</small>` : '') +
+                  `</span>` +
+                  ((o.multi || it.on) && it.on ? wsIc('check', 15, 'ws-ck') : '') +
+                  `${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}</button>`,
           ).join('')
         : '<div class="ws-mh">Nothing found</div>';
       const h = ul.querySelector('.hl');
@@ -223,7 +234,8 @@ function wsRel(s) {
     ...(WD.day(s).slice(0, 4) !== t.slice(0, 4) ? { year: 'numeric' } : {}),
   });
 }
-/* a little Markdown for notes and descriptions: **bold**, *italic*, `code`, - lists, # headings, links */
+/* a little Markdown for notes and descriptions: **bold**, *italic*, `code`, - lists, # headings,
+   links */
 function wsMd(src) {
   const inl = (s) =>
     esc(s)

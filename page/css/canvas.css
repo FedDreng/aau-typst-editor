@@ -78,6 +78,19 @@
   width: 0;
   height: 0;
 }
+/* The layers always stack in this order, from the back: groups and columns, the lines between
+   cards, their labels, the cards. A card's own z-index (Bring to front, Send to back) only orders it
+   among the cards, and a group's among the groups, so a group or column never covers the cards in
+   it. */
+.cv-gl-layer {
+  z-index: 0;
+}
+.cv-labels {
+  z-index: 1;
+}
+.cv-cards {
+  z-index: 2;
+}
 .cv-edges {
   position: absolute;
   left: 0;

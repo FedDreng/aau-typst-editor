@@ -47,7 +47,8 @@ function pvFollow() {
     pos = view.state.selection.main.head,
     line = doc.lineAt(pos);
   const off = pos - line.from;
-  /* the words of this line, without the markup around them, and the ones next to the cursor first */
+  /* the words of this line, without the markup around them, and the ones next to the cursor
+     first */
   let raw = line.text;
   const words = [];
   raw.replace(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’-]*/g, (w, i) => {

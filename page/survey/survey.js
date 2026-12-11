@@ -1,4 +1,5 @@
-/* The public page of a survey: loads the questions, shows the form, checks it, sends the answers. Plain script, no libraries, no inline code. */
+/* The public page of a survey: loads the questions, shows the form, checks it, sends the answers.
+   Plain script, no libraries, no inline code. */
 (function () {
   'use strict';
   const app = document.getElementById('app');
@@ -109,7 +110,9 @@
       const p = el(
         'p',
         'desc',
-        'This survey is only for people with an account on this site (an AAU student account). Your answer is stored without your name or e-mail address; the account is only used so that everyone answers once.',
+        'This survey is only for people with an account on this site (an AAU student ' +
+          'account). Your answer is stored without your name or e-mail address; the ' +
+          'account is only used so that everyone answers once.',
       );
       const a = el('a', null, 'Open the sign-in page');
       a.href = '/';

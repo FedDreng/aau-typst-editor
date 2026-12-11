@@ -1,6 +1,8 @@
-/* The documentation pages (/docs and /docs/hosting). They render FEATURES.md, GUIDE.md and DEPLOY.md
+/* The documentation pages (/docs and /docs/hosting). They render FEATURES.md, GUIDE.md and
+   DEPLOY.md
    in the browser, so the docs are always the same as the files in the folder.
-   Each "## heading" becomes one page in the sidebar; "### headings" are listed under "On this page". */
+   Each "## heading" becomes one page in the sidebar; "### headings" are listed under "On this
+   page". */
 (() => {
   'use strict';
   const PAGES = [
@@ -236,23 +238,55 @@
       .map((b) => {
         switch (b.t) {
           case 'h':
-            return `<h${b.lv} id="${esc(b.id)}">${inline(b.raw)}<a class="hash" href="#${esc(b.id)}" aria-label="Link to this section">#</a></h${b.lv}>`;
+            return (
+              `<h${b.lv} id="${esc(b.id)}">${inline(b.raw)}<a class="hash" href="#${esc(b.id)}` +
+              `" aria-label="Link to this section">#</a></h${b.lv}>`
+            );
           case 'p':
             return `<p>${inline(b.text)}</p>`;
           case 'hr':
             return '<hr>';
           case 'code':
-            return `<div class="code"><pre><code>${esc(b.text)}</code></pre><button type="button" class="copy" aria-label="Copy">Copy</button></div>`;
+            return (
+              `<div class="code"><pre><code>${esc(b.text)}</code></pre>` +
+              `<button type="button" class="copy" aria-label="Copy">Copy</button></div>`
+            );
           case 'quote':
             return `<blockquote>${render(b.kids)}</blockquote>`;
           case 'table': {
             const al = (k) => (b.al[k] ? ` style="text-align:${b.al[k]}"` : '');
-            return `<div class="tbl"><table><thead><tr>${b.head.map((c, k) => `<th${al(k)}>${inline(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${b.head.map((_, k) => `<td${al(k)}>${inline(r[k] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+            return (
+              `<div class="tbl"><table><thead><tr>` +
+              b.head.map((c, k) => `<th${al(k)}>${inline(c)}</th>`).join('') +
+              `</tr></thead><tbody>` +
+              b.rows
+                .map(
+                  (r) =>
+                    `<tr>` +
+                    b.head.map((_, k) => `<td${al(k)}>${inline(r[k] || '')}</td>`).join('') +
+                    `</tr>`,
+                )
+                .join('') +
+              `</tbody></table></div>`
+            );
           }
           case 'list': {
             const tag = b.ordered ? 'ol' : 'ul',
               st = b.ordered && b.start !== 1 ? ` start="${b.start}"` : '';
-            return `<${tag}${st}>${b.items.map((it) => `<li>${!b.loose && it.length && it[0].t === 'p' ? inline(it[0].text) + render(it.slice(1)) : render(it)}</li>`).join('')}</${tag}>`;
+            return (
+              `<${tag}${st}>` +
+              b.items
+                .map(
+                  (it) =>
+                    `<li>` +
+                    (!b.loose && it.length && it[0].t === 'p'
+                      ? inline(it[0].text) + render(it.slice(1))
+                      : render(it)) +
+                    `</li>`,
+                )
+                .join('') +
+              `</${tag}>`
+            );
           }
         }
         return '';
@@ -336,11 +370,25 @@
     curSec = null;
   const app = $('#app');
   app.innerHTML =
-    `<header class="top"><button type="button" class="menu" aria-label="Sections" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` +
-    `<a class="brand" href="/docs"><img src="/icons/icon-32.png" alt="" width="22" height="22"><span>AAU Typst Editor</span><span class="tag">Docs</span></a>` +
-    `<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>` +
+    `<header class="top">` +
+    `<button type="button" class="menu" aria-label="Sections" aria-expanded="false">` +
+    `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ` +
+    `stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>` +
+    `</button>` +
+    `<a class="brand" href="/docs">` +
+    `<img src="/icons/icon-32.png" alt="" width="22" height="22">` +
+    `<span>AAU Typst Editor</span><span class="tag">Docs</span></a>` +
+    `<label class="search">` +
+    `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ` +
+    `stroke-linecap="round"><circle cx="11" cy="11" r="7"/>` +
+    `<path d="m20 20-3.5-3.5"/></svg>` +
+    `<input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" ` +
+    `spellcheck="false"><kbd>/</kbd></label>` +
     `<a class="back" href="/">Open the editor</a></header>` +
-    `<div class="wrap"><nav class="side" aria-label="Documentation"></nav><main class="main" tabindex="-1"><p class="load">Loading…</p></main><aside class="toc" aria-label="On this page"></aside></div><div class="scrim" hidden></div>`;
+    `<div class="wrap"><nav class="side" aria-label="Documentation"></nav>` +
+    `<main class="main" tabindex="-1"><p class="load">Loading…</p></main>` +
+    `<aside class="toc" aria-label="On this page"></aside></div>` +
+    `<div class="scrim" hidden></div>`;
   const side = $('.side'),
     main = $('.main'),
     toc = $('.toc'),
@@ -354,7 +402,16 @@
       return (
         `<div class="grp${on ? ' on' : ''}"><a class="gt" href="${p.path}">${esc(p.title)}</a>` +
         (on && doc
-          ? `<ul>${doc.secs.map((s) => `<li><a href="#${esc(s.id)}" data-s="${esc(s.id)}"${s === curSec ? ' aria-current="page"' : ''}>${esc(s.title)}</a></li>`).join('')}</ul>`
+          ? `<ul>` +
+            doc.secs
+              .map(
+                (s) =>
+                  `<li><a href="#${esc(s.id)}" data-s="${esc(s.id)}"` +
+                  (s === curSec ? ' aria-current="page"' : '') +
+                  `>${esc(s.title)}</a></li>`,
+              )
+              .join('') +
+            `</ul>`
           : '') +
         `</div>`
       );
@@ -363,7 +420,13 @@
   function drawToc() {
     toc.innerHTML =
       curSec && curSec.subs.length > 1
-        ? `<p>On this page</p><ul>${curSec.subs.map((s) => `<li><a href="#${esc(s.id)}" data-h="${esc(s.id)}">${esc(s.title)}</a></li>`).join('')}</ul>`
+        ? `<p>On this page</p><ul>` +
+          curSec.subs
+            .map(
+              (s) => `<li><a href="#${esc(s.id)}" data-h="${esc(s.id)}">${esc(s.title)}</a></li>`,
+            )
+            .join('') +
+          `</ul>`
         : '';
     spy();
   }
@@ -384,7 +447,14 @@
         : `<h1 id="overview">${esc(doc.title)}</h1>`) +
       render(sec.body) +
       `</article>` +
-      `<nav class="pn">${prev ? nav('prev', 'Previous', '#' + prev.id, prev.title) : '<span></span>'}${next ? nav('next', 'Next', '#' + next.id, next.title) : other ? nav('next', 'Next', other.path, other.title) : ''}</nav>`;
+      `<nav class="pn">` +
+      (prev ? nav('prev', 'Previous', '#' + prev.id, prev.title) : '<span></span>') +
+      (next
+        ? nav('next', 'Next', '#' + next.id, next.title)
+        : other
+          ? nav('next', 'Next', other.path, other.title)
+          : '') +
+      `</nav>`;
     document.title = sec.title + ' · ' + page.title + ' · AAU Typst Editor';
     drawSide();
     drawToc();
@@ -501,12 +571,16 @@
     toc.innerHTML = '';
     drawSide();
     main.innerHTML =
-      `<div class="results"><h1>Search</h1><p class="count">${hits.length ? hits.length + ' result' + (hits.length === 1 ? '' : 's') : 'Nothing found'} for “${esc(q.value.trim())}”</p>` +
+      `<div class="results"><h1>Search</h1><p class="count">` +
+      (hits.length ? hits.length + ' result' + (hits.length === 1 ? '' : 's') : 'Nothing found') +
+      ` for “${esc(q.value.trim())}”</p>` +
       hits
         .slice(0, 40)
         .map(
           (h) =>
-            `<a class="hit" href="${h.d.page === page ? '' : h.d.page.path}#${esc(h.e.id)}"><small>${esc(h.d.page.title)}</small><b>${hl(h.e.title, terms)}</b><span>${hl(h.snip, terms)}</span></a>`,
+            `<a class="hit" href="${h.d.page === page ? '' : h.d.page.path}#${esc(h.e.id)}">` +
+            `<small>${esc(h.d.page.title)}</small><b>${hl(h.e.title, terms)}</b>` +
+            `<span>${hl(h.snip, terms)}</span></a>`,
         )
         .join('') +
       `</div>`;

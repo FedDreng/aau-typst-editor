@@ -10,9 +10,12 @@ const { db } = require('./store.js');
 const { calCache, withDoc } = require('./rooms.js');
 const { probeBlocked, probeMiss } = require('./projects.js');
 
-// only these places are ever served; nothing else in the server folder (data, settings, source) can be requested
-// ---- calendar feed: every project can have one secret, read-only .ics address that Google Calendar, Apple Calendar or Outlook can subscribe to.
-// The address contains a random token (192 bits); whoever has it can read titles and dates of the planned items, nothing else. It can be changed or switched off at any time.
+// only these places are ever served; nothing else in the server folder (data, settings, source) can
+// be requested
+// ---- calendar feed: every project can have one secret, read-only .ics address that Google
+// Calendar, Apple Calendar or Outlook can subscribe to.
+// The address contains a random token (192 bits); whoever has it can read titles and dates of the
+// planned items, nothing else. It can be changed or switched off at any time.
 const calIdx = new Map();
 let calIdxAt = 0;
 const calReindex = () => {

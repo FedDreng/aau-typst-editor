@@ -13,7 +13,8 @@ const { DATA_DIR, GITHUB, TRUST_PROXY } = require('./config.js');
 const { isLoopback, logErr, send } = require('./util.js');
 const { writeAtomic } = require('./store.js');
 
-// ---- pictures (avatars, team pictures, thumbnails): only real PNG or JPEG files are accepted and served
+// ---- pictures (avatars, team pictures, thumbnails): only real PNG or JPEG files are accepted and
+// served
 const imgKind = (b) =>
   b &&
   b.length > 8 &&
@@ -52,7 +53,8 @@ const SEC = {
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   'Cross-Origin-Resource-Policy': 'same-origin',
   'Permissions-Policy':
-    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), interest-cohort=()',
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), ' +
+    'bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), interest-cohort=()',
   'X-Robots-Tag': 'noindex, nofollow',
 };
 const proxyTrusted = (req) =>
@@ -131,7 +133,8 @@ const notModified = (req, etag) => {
   const strip = (t) => t.trim().replace(/^W\//, '');
   return inm.split(',').some((t) => t.trim() === '*' || strip(t) === strip(etag));
 };
-// ---- compressed copies of big files: shipped as file.br next to the original, or made once on first use and kept in DATA_DIR/cache
+// ---- compressed copies of big files: shipped as file.br next to the original, or made once on
+// first use and kept in DATA_DIR/cache
 const inflight = new Set();
 function pickVariant(file, st, kind) {
   const sib = file + '.' + kind;

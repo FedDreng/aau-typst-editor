@@ -70,12 +70,17 @@ function commentsHtml() {
       .slice()
       .sort((a, b) => a.file.localeCompare(b.file) || a.time - b.time);
   let h =
-    `<div class="fh"><h3>Comments</h3><span class="fbtns"><button class="ib" data-act="addcomment" title="Comment on the selected text (Ctrl/Cmd+Shift+L)" aria-label="Add comment">${IC.cmtplus}</button></span></div>` +
-    `<div class="seg sm"><button data-cf="open" class="${cfilter === 'open' ? 'on' : ''}">Open ${open.length}</button><button data-cf="done" class="${cfilter === 'done' ? 'on' : ''}">Resolved ${done.length}</button></div>`;
+    `<div class="fh"><h3>Comments</h3><span class="fbtns">` +
+    `<button class="ib" data-act="addcomment" title="Comment on the selected text (Ctrl/Cmd+Shift+L)" ` +
+    `aria-label="Add comment">${IC.cmtplus}</button></span></div>` +
+    `<div class="seg sm"><button data-cf="open" class="${cfilter === 'open' ? 'on' : ''}">Open ` +
+    `${open.length}</button><button data-cf="done" class="${cfilter === 'done' ? 'on' : ''}">Resolved ` +
+    `${done.length}</button></div>`;
   if (!list.length)
     h +=
       cfilter === 'open'
-        ? '<p class="hint">No open comments. Select some text in the editor and press the comment icon (or Ctrl/Cmd+Shift+L) to leave one.</p>'
+        ? '<p class="hint">No open comments. Select some text in the editor and press ' +
+          'the comment icon (or Ctrl/Cmd+Shift+L) to leave one.</p>'
         : '<p class="hint">Nothing resolved yet.</p>';
   h += list
     .map(
@@ -83,7 +88,9 @@ function commentsHtml() {
         `<div class="cm${c.id === activeCid ? ' on' : ''}" data-cid="${c.id}">
     <div class="cmh" data-act="cgo" data-id="${c.id}">${avatarHtml(c, 26)}<div class="cmw"><b>${esc(c.name)}</b><small>${fmtT(c.time)} · ${esc(c.file)}</small></div><span class="cmx">` +
         (c.canResolve
-          ? `<button class="ib" data-act="cresolve" data-id="${c.id}" title="${c.resolved ? 'Reopen' : 'Mark as resolved'}">${c.resolved ? IC.undo : IC.check}</button>`
+          ? `<button class="ib" data-act="cresolve" data-id="${c.id}" title="` +
+            (c.resolved ? 'Reopen' : 'Mark as resolved') +
+            `">${c.resolved ? IC.undo : IC.check}</button>`
           : '') +
         (c.canDelete
           ? `<button class="ib" data-act="cdel" data-id="${c.id}" title="Delete comment">${IC.x}</button>`
@@ -93,14 +100,19 @@ function commentsHtml() {
         c.replies
           .map(
             (r) =>
-              `<div class="cmr">${avatarHtml(r, 22)}<div class="cmw"><b>${esc(r.name)}</b> <small>${fmtT(r.time)}</small><div class="cmt">${esc(r.text)}</div></div>` +
+              `<div class="cmr">${avatarHtml(r, 22)}<div class="cmw"><b>${esc(r.name)}` +
+              `</b> <small>${fmtT(r.time)}</small><div class="cmt">${esc(r.text)}</div>` +
+              `</div>` +
               (r.canDelete
-                ? `<button class="ib" data-act="crdel" data-id="${c.id}" data-rid="${r.id}" title="Delete reply">${IC.x}</button>`
+                ? `<button class="ib" data-act="crdel" data-id="${c.id}" data-rid="${r.id}" title="Delete reply">` +
+                  `${IC.x}</button>`
                 : '') +
               '</div>',
           )
           .join('') +
-        `<div class="cmrep"><textarea rows="1" data-draft="${c.id}" placeholder="Reply…">${esc(drafts[c.id] || '')}</textarea><button data-act="creply" data-id="${c.id}">Reply</button></div></div>`,
+        `<div class="cmrep"><textarea rows="1" data-draft="${c.id}" placeholder="Reply…">` +
+        `${esc(drafts[c.id] || '')}</textarea><button data-act="creply" data-id="${c.id}">Reply</button>` +
+        `</div></div>`,
     )
     .join('');
   return h;
@@ -150,7 +162,12 @@ $('side-body').addEventListener('click', (e) => {
 $('cbtn').onclick = () => addComment();
 const askComment = (quote) =>
   modal((c, done) => {
-    c.innerHTML = `<b>Add comment</b><blockquote class="cmq">${esc(quote.slice(0, 240))}</blockquote><textarea rows="4" placeholder="Write your comment…"></textarea><p class="mm">Press Ctrl+Enter to post.</p><div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok">Comment</button></div>`;
+    c.innerHTML =
+      `<b>Add comment</b><blockquote class="cmq">${esc(quote.slice(0, 240))}` +
+      `</blockquote><textarea rows="4" placeholder="Write your comment…">` +
+      `</textarea><p class="mm">Press Ctrl+Enter to post.</p><div class="row">` +
+      `<button data-r="x">Cancel</button>` +
+      `<button class="primary" data-r="ok">Comment</button></div>`;
     const t = c.querySelector('textarea');
     t.focus();
     const go = () => {

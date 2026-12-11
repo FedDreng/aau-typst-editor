@@ -120,7 +120,14 @@ const WCAL = (function () {
     const rs =
       k !== 'ms' && sg.bar && !sg.cr && WS.canEdit() ? '<i class="cm-rs" data-a="rs"></i>' : '';
     const lbl = (e.title || '(untitled)') + (t ? ' · ' + t : '');
-    return `<div class="cm-ev ${sg.bar ? 'cmb' : 'cml'}${sg.cl ? ' cmL' : ''}${sg.cr ? ' cmR' : ''} k-${k}${done ? ' done' : ''} ws-tone" style="${wsTone(wsHue(it))};grid-column:${sg.c0 + 1}/${sg.c1 + 2};grid-row:${sg.l + 2}" data-id="${esc(e.id)}"${e.rid ? ` data-rid="${esc(e.rid)}"` : ''} data-s="${esc(e.s)}" data-e="${esc(e.e)}" tabindex="0" title="${esc(lbl)}">${ico}${t ? `<time>${t}</time>` : ''}<span class="cm-t">${esc(e.title || '(untitled)')}</span>${rs}</div>`;
+    return (
+      `<div class="cm-ev ${sg.bar ? 'cmb' : 'cml'}${sg.cl ? ' cmL' : ''}${sg.cr ? ' cmR' : ''} k-${k}` +
+      `${done ? ' done' : ''} ws-tone" style="${wsTone(wsHue(it))};grid-column:${sg.c0 + 1}/${sg.c1 + 2};grid-row:` +
+      `${sg.l + 2}" data-id="${esc(e.id)}"` +
+      `${e.rid ? ` data-rid="${esc(e.rid)}"` : ''} data-s="${esc(e.s)}" data-e="${esc(e.e)}" tabindex="0" title="` +
+      `${esc(lbl)}">${ico}${t ? `<time>${t}</time>` : ''}<span class="cm-t">` +
+      `${esc(e.title || '(untitled)')}</span>${rs}</div>`
+    );
   }
   function rowItems(pk, maxL, ws) {
     const over = pk.lanes > maxL,
@@ -136,7 +143,9 @@ const WCAL = (function () {
     }
     hid.forEach((k, c) => {
       if (k)
-        h += `<button type="button" class="cm-more" style="grid-column:${c + 1};grid-row:${vis + 2}" data-a="more" data-d="${WD.add(ws, c)}">+${k} more</button>`;
+        h +=
+          `<button type="button" class="cm-more" style="grid-column:${c + 1};grid-row:${vis + 2}" data-a="more" data-d="` +
+          `${WD.add(ws, c)}">+${k} more</button>`;
     });
     return { html: h, vis: over ? maxL : pk.lanes };
   }
@@ -148,7 +157,17 @@ const WCAL = (function () {
       rh = rowH || Math.max(96, Math.floor((innerHeight - 190) / weeks));
     const maxL = Math.max(1, Math.floor((rh - 26) / LANE));
     const dots = small();
-    let h = `<div class="cm${dots ? ' dots' : ''}"><div class="cm-head"><span></span>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<span class="${i > 4 ? 'we' : ''}">${esc(wsFmtD(WD.add('2024-01-01', i), { weekday: 'short' }))}</span>`).join('')}</div><div class="cm-body">`;
+    let h =
+      `<div class="cm${dots ? ' dots' : ''}"><div class="cm-head"><span></span>` +
+      [0, 1, 2, 3, 4, 5, 6]
+        .map(
+          (i) =>
+            `<span class="${i > 4 ? 'we' : ''}">` +
+            esc(wsFmtD(WD.add('2024-01-01', i), { weekday: 'short' })) +
+            `</span>`,
+        )
+        .join('') +
+      `</div><div class="cm-body">`;
     for (let w = 0; w < weeks; w++) {
       const ws = WD.add(sp.from, w * 7),
         pk = dots ? { segs: [], lanes: 0 } : packRow(list, ws, 7, false),
@@ -158,8 +177,16 @@ const WCAL = (function () {
       for (let c = 0; c < 7; c++) {
         const d = WD.add(ws, c),
           isT2 = d === t;
-        cells += `<div class="cm-cell${isT2 ? ' today' : ''}${c > 4 ? ' we' : ''}${d.slice(0, 7) !== cur ? ' out' : ''}" data-d="${d}"></div>`;
-        nums += `<button type="button" class="cm-dn${isT2 ? ' today' : ''}${d.slice(0, 7) !== cur ? ' out' : ''}" style="grid-column:${c + 1};grid-row:1" data-a="godate" data-d="${d}" aria-label="${esc(wsFmtD(d, { weekday: 'long', day: 'numeric', month: 'long' }))}">${+d.slice(8) === 1 ? esc(wsFmtD(d, { day: 'numeric', month: 'short' })) : +d.slice(8)}</button>`;
+        cells +=
+          `<div class="cm-cell${isT2 ? ' today' : ''}${c > 4 ? ' we' : ''}${d.slice(0, 7) !== cur ? ' out' : ''}" data-d="` +
+          `${d}"></div>`;
+        nums +=
+          `<button type="button" class="cm-dn${isT2 ? ' today' : ''}${d.slice(0, 7) !== cur ? ' out' : ''}` +
+          `" style="grid-column:${c + 1};grid-row:1" data-a="godate" data-d="${d}" aria-label="` +
+          esc(wsFmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })) +
+          `">` +
+          (+d.slice(8) === 1 ? esc(wsFmtD(d, { day: 'numeric', month: 'short' })) : +d.slice(8)) +
+          `</button>`;
       }
       let dd = '';
       if (dots)
@@ -172,7 +199,11 @@ const WCAL = (function () {
               .map((e) => `<i class="ws-tone" style="${wsTone(wsHue(e.item))}"></i>`)
               .join('')}</span>`;
         }
-      h += `<div class="cm-wk" data-ws="${ws}"><span class="cm-wn" title="Week ${WD.isoWeek(ws)}">${WD.isoWeek(ws)}</span><div class="cm-bg">${cells}</div><div class="cm-gr" style="grid-template-rows:26px repeat(${Math.max(r.vis, 1)},${LANE}px)">${nums}${dots ? dd : r.html}</div></div>`;
+      h +=
+        `<div class="cm-wk" data-ws="${ws}"><span class="cm-wn" title="Week ${WD.isoWeek(ws)}">` +
+        `${WD.isoWeek(ws)}</span><div class="cm-bg">${cells}</div>` +
+        `<div class="cm-gr" style="grid-template-rows:26px repeat(${Math.max(r.vis, 1)},${LANE}px)">` +
+        `${nums}${dots ? dd : r.html}</div></div>`;
     }
     return h + '</div></div>';
   }
@@ -222,7 +253,17 @@ const WCAL = (function () {
       sameEnd = D(e.e) === x.d,
       lb = sameEnd ? WD.mins(e.e) : 1440;
     const rs = WS.canEdit() ? '<i class="cw-rs" data-a="rs"></i>' : '';
-    return `<div class="cw-ev ws-tone${x.b - x.a <= 45 ? ' sm' : ''}" style="${wsTone(wsHue(it))};top:${(x.a / 60) * HOUR}px;height:${((x.b - x.a) / 60) * HOUR - 1}px;left:calc(${x.c * w}% + 1px);width:calc(${w}% - 3px)" data-id="${esc(e.id)}"${e.rid ? ` data-rid="${esc(e.rid)}"` : ''} data-s="${esc(e.s)}" data-e="${esc(e.e)}" tabindex="0" title="${esc((e.title || '(untitled)') + ' · ' + wsFmtT(x.a) + '–' + wsFmtT(lb))}"><div class="cw-et">${esc(e.title || '(untitled)')}</div><div class="cw-etm">${wsFmtT(x.a)}–${wsFmtT(lb)}</div>${it.loc ? `<div class="cw-el">${esc(it.loc)}</div>` : ''}${rs}</div>`;
+    return (
+      `<div class="cw-ev ws-tone${x.b - x.a <= 45 ? ' sm' : ''}" style="${wsTone(wsHue(it))};top:${(x.a / 60) * HOUR}` +
+      `px;height:${((x.b - x.a) / 60) * HOUR - 1}px;left:calc(${x.c * w}% + 1px);width:calc(${w}% - 3px)" data-id="` +
+      `${esc(e.id)}"${e.rid ? ` data-rid="${esc(e.rid)}"` : ''} data-s="${esc(e.s)}" data-e="${esc(e.e)}` +
+      `" tabindex="0" title="` +
+      esc((e.title || '(untitled)') + ' · ' + wsFmtT(x.a) + '–' + wsFmtT(lb)) +
+      `"><div class="cw-et">${esc(e.title || '(untitled)')}</div>` +
+      `<div class="cw-etm">${wsFmtT(x.a)}–${wsFmtT(lb)}</div>` +
+      (it.loc ? `<div class="cw-el">${esc(it.loc)}</div>` : '') +
+      `${rs}</div>`
+    );
   }
   function gridHtml(sp, list) {
     const ds = daysOf(sp),
@@ -235,7 +276,10 @@ const WCAL = (function () {
     const head = ds
       .map(
         (d) =>
-          `<button type="button" class="cw-dh${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}" data-a="godate" data-d="${d}"><span>${esc(wsFmtD(d, { weekday: 'short' }))}</span><b>${+d.slice(8)}</b></button>`,
+          `<button type="button" class="cw-dh${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}` +
+          `" data-a="godate" data-d="${d}"><span>` +
+          `${esc(wsFmtD(d, { weekday: 'short' }))}</span><b>${+d.slice(8)}</b>` +
+          `</button>`,
       )
       .join('');
     const bg = ds
@@ -251,12 +295,24 @@ const WCAL = (function () {
     const cols = ds
       .map(
         (d, i) =>
-          `<div class="cw-col${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}" data-d="${d}" data-i="${i}">${timedFor(list, d).map(evHtml).join('')}${d === t ? `<i class="cw-now" style="top:${(nowMin() / 60) * HOUR}px"></i>` : ''}</div>`,
+          `<div class="cw-col${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}" data-d="${d}" data-i="${i}">` +
+          `${timedFor(list, d).map(evHtml).join('')}` +
+          (d === t ? `<i class="cw-now" style="top:${(nowMin() / 60) * HOUR}px"></i>` : '') +
+          `</div>`,
       )
       .join('');
     return (
-      `<div class="cw" style="--n:${n};--hour:${HOUR}px"><div class="cw-scroll"><div class="cw-top"><div class="cw-head"><span class="cw-g">${mode === 'week' ? 'W' + WD.isoWeek(sp.from) : ''}</span><div class="cw-hd">${head}</div></div>` +
-      `<div class="cw-ad"><span class="cw-g">all-day</span><div class="cw-adw"><div class="cw-adbg">${bg}</div><div class="cw-adg" style="grid-template-rows:repeat(${rows},${LANE}px);grid-template-columns:repeat(${n},minmax(0,1fr))">${r.html.replace(/grid-row:(\d+)/g, (m, a) => 'grid-row:' + (+a - 1))}</div></div></div></div>` +
+      `<div class="cw" style="--n:${n};--hour:${HOUR}px">` +
+      `<div class="cw-scroll"><div class="cw-top"><div class="cw-head">` +
+      `<span class="cw-g">` +
+      (mode === 'week' ? 'W' + WD.isoWeek(sp.from) : '') +
+      `</span><div class="cw-hd">${head}</div></div>` +
+      `<div class="cw-ad"><span class="cw-g">all-day</span><div class="cw-adw">` +
+      `<div class="cw-adbg">${bg}</div>` +
+      `<div class="cw-adg" style="grid-template-rows:repeat(${rows},${LANE}px);grid-template-columns:repeat(${n}` +
+      `,minmax(0,1fr))">` +
+      r.html.replace(/grid-row:(\d+)/g, (m, a) => 'grid-row:' + (+a - 1)) +
+      `</div></div></div></div>` +
       `<div class="cw-body"><div class="cw-hours">${hours}</div><div class="cw-cols">${cols}</div></div></div></div>`
     );
   }
@@ -816,14 +872,31 @@ const WCAL = (function () {
   function render(h) {
     host = h;
     h.innerHTML =
-      `<div class="ws-bar"><button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">${wsIc('menu')}</button><h2 class="cal-title"></h2>` +
-      `<span class="cal-nav"><button type="button" class="wsbtn sq" data-a="prev" aria-label="Previous">${wsIc('left', 16)}</button><button type="button" class="wsbtn" data-a="today">Today</button><button type="button" class="wsbtn sq" data-a="next" aria-label="Next">${wsIc('right', 16)}</button></span>` +
-      `<span class="ws-seg" role="group" aria-label="View"><button type="button" data-mode="month">Month</button><button type="button" data-mode="week">Week</button><button type="button" data-mode="day">Day</button></span><span class="sp"></span>` +
-      `<span class="ws-search">${wsIc('search', 15)}<input type="search" data-a="q" placeholder="Search" value="${esc(WS.filter.q)}" aria-label="Search the calendar"></span>` +
-      `<button type="button" class="wsbtn" data-a="filter">${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button>` +
-      `<button type="button" class="wsbtn" data-a="feed" title="Subscribe to this calendar in Google Calendar, Apple Calendar or Outlook">${wsIc('rss', 15)}<span class="lbl">Feed</span></button>` +
+      `<div class="ws-bar">` +
+      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">` +
+      `${wsIc('menu')}</button><h2 class="cal-title"></h2>` +
+      `<span class="cal-nav">` +
+      `<button type="button" class="wsbtn sq" data-a="prev" aria-label="Previous">` +
+      `${wsIc('left', 16)}</button>` +
+      `<button type="button" class="wsbtn" data-a="today">Today</button>` +
+      `<button type="button" class="wsbtn sq" data-a="next" aria-label="Next">` +
+      `${wsIc('right', 16)}</button></span>` +
+      `<span class="ws-seg" role="group" aria-label="View">` +
+      `<button type="button" data-mode="month">Month</button>` +
+      `<button type="button" data-mode="week">Week</button>` +
+      `<button type="button" data-mode="day">Day</button></span>` +
+      `<span class="sp"></span>` +
+      `<span class="ws-search">${wsIc('search', 15)}` +
+      `<input type="search" data-a="q" placeholder="Search" value="${esc(WS.filter.q)}` +
+      `" aria-label="Search the calendar"></span>` +
+      `<button type="button" class="wsbtn" data-a="filter">` +
+      `${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button>` +
+      `<button type="button" class="wsbtn" data-a="feed" title="Subscribe to this calendar in Google ` +
+      `Calendar, Apple Calendar or Outlook">${wsIc('rss', 15)}` +
+      `<span class="lbl">Feed</span></button>` +
       (WS.canEdit()
-        ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}<span class="lbl">New event</span></button>`
+        ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}` +
+          `<span class="lbl">New event</span></button>`
         : '') +
       `</div><div class="cal-main"></div>`;
     keep = null;
@@ -935,18 +1008,60 @@ async function wsFeedDialog() {
         on = !!st.on,
         u = url();
       c.innerHTML =
-        `<div class="ws-dh"><span class="ws-kind">${wsIc('rss', 16)}Calendar feed</span><span class="sp"></span><button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">${wsIc('x')}</button></div>` +
+        `<div class="ws-dh"><span class="ws-kind">${wsIc('rss', 16)}` +
+        `Calendar feed</span><span class="sp"></span>` +
+        `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
+        `${wsIc('x')}</button></div>` +
         `<div class="ws-db" style="display:block;overflow:auto;padding:18px 22px 22px">` +
-        `<p class="ws-lead">Show this project's deadlines, milestones and events in your own calendar app. It is a one-way feed: changes you make here appear in your calendar, nothing flows back.</p>` +
+        `<p class="ws-lead">Show this project's deadlines, milestones and events ` +
+        `in your own calendar app. It is a one-way feed: changes you make here appear ` +
+        `in your calendar, nothing flows back.</p>` +
         (on
-          ? `<div class="ws-sec2"><label>Your private link</label><div class="ws-urlrow"><input type="text" readonly value="${esc(u)}" data-a="url" aria-label="Calendar feed link"><button type="button" class="wsbtn pri" data-a="copy">${wsIc('copy', 15)}Copy</button></div><p class="ws-hint">Anyone with this link can see the titles and dates of what is planned here, so treat it like a password. You can replace it at any time.</p></div>` +
-            `<div class="ws-sec2"><label>Time zone of your plans</label><div class="ws-pv"><select data-a="tz" aria-label="Time zone">${(zones.includes(tz) ? zones : [tz, ...zones]).map((z) => `<option value="${esc(z)}"${z === tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select></div><p class="ws-hint">Times in the workspace are wall-clock times. This tells your calendar which time zone they belong to.</p></div>` +
+          ? `<div class="ws-sec2"><label>Your private link</label>` +
+            `<div class="ws-urlrow"><input type="text" readonly value="${esc(u)}` +
+            `" data-a="url" aria-label="Calendar feed link">` +
+            `<button type="button" class="wsbtn pri" data-a="copy">` +
+            `${wsIc('copy', 15)}Copy</button></div>` +
+            `<p class="ws-hint">Anyone with this link can see the titles and dates of ` +
+            `what is planned here, so treat it like a password. You can replace it at ` +
+            `any time.</p></div>` +
+            `<div class="ws-sec2"><label>Time zone of your plans</label>` +
+            `<div class="ws-pv"><select data-a="tz" aria-label="Time zone">` +
+            (zones.includes(tz) ? zones : [tz, ...zones])
+              .map(
+                (z) =>
+                  `<option value="${esc(z)}"${z === tz ? ' selected' : ''}>` +
+                  `${esc(z.replace(/_/g, ' '))}</option>`,
+              )
+              .join('') +
+            `</select></div>` +
+            `<p class="ws-hint">Times in the workspace are wall-clock times. This tells ` +
+            `your calendar which time zone they belong to.</p></div>` +
             `<div class="ws-sec2"><label>Add it to your calendar</label><div class="ws-how">` +
-            `<details open><summary>Google Calendar</summary><ol><li>Open Google Calendar on a computer.</li><li>Next to <b>Other calendars</b> choose <b>+</b>, then <b>From URL</b>.</li><li>Paste the link and choose <b>Add calendar</b>.</li></ol><p class="ws-hint">Google refreshes subscribed calendars by itself, usually within a few hours and sometimes up to a day. It cannot be forced.</p></details>` +
-            `<details><summary>Apple Calendar</summary><ol><li>Choose <b>File</b>, then <b>New Calendar Subscription</b>.</li><li>Paste the link and choose <b>Subscribe</b>.</li></ol></details>` +
-            `<details><summary>Outlook</summary><ol><li>Choose <b>Add calendar</b>, then <b>Subscribe from web</b>.</li><li>Paste the link and choose <b>Import</b>.</li></ol></details></div></div>` +
-            `<div class="ws-foot2"><a class="wsbtn" href="${esc(st.path)}" download="workspace.ics">${wsIc('download', 15)}Download .ics file</a><span class="sp"></span><button type="button" class="wsbtn" data-a="regen">${wsIc('repeat', 15)}New link</button><button type="button" class="wsbtn dg" data-a="off">${wsIc('off', 15)}Turn off</button></div>`
-          : `<div class="ws-empty2">${wsIc('rss', 28)}<b>The feed is off</b><p>Turn it on to get a private link that Google Calendar, Apple Calendar and Outlook can subscribe to.</p><button type="button" class="wsbtn pri" data-a="on">Turn on the calendar feed</button></div>`) +
+            `<details open><summary>Google Calendar</summary><ol>` +
+            `<li>Open Google Calendar on a computer.</li>` +
+            `<li>Next to <b>Other calendars</b> choose <b>+</b>, then <b>From URL</b>.</li>` +
+            `<li>Paste the link and choose <b>Add calendar</b>.</li></ol>` +
+            `<p class="ws-hint">Google refreshes subscribed calendars by itself, usually ` +
+            `within a few hours and sometimes up to a day. It cannot be forced.</p>` +
+            `</details>` +
+            `<details><summary>Apple Calendar</summary><ol>` +
+            `<li>Choose <b>File</b>, then <b>New Calendar Subscription</b>.</li>` +
+            `<li>Paste the link and choose <b>Subscribe</b>.</li></ol></details>` +
+            `<details><summary>Outlook</summary><ol>` +
+            `<li>Choose <b>Add calendar</b>, then <b>Subscribe from web</b>.</li>` +
+            `<li>Paste the link and choose <b>Import</b>.</li></ol></details></div>` +
+            `</div>` +
+            `<div class="ws-foot2"><a class="wsbtn" href="${esc(st.path)}" download="workspace.ics">` +
+            `${wsIc('download', 15)}Download .ics file</a><span class="sp"></span>` +
+            `<button type="button" class="wsbtn" data-a="regen">${wsIc('repeat', 15)}` +
+            `New link</button><button type="button" class="wsbtn dg" data-a="off">` +
+            `${wsIc('off', 15)}Turn off</button></div>`
+          : `<div class="ws-empty2">${wsIc('rss', 28)}<b>The feed is off</b>` +
+            `<p>Turn it on to get a private link that Google Calendar, Apple Calendar ` +
+            `and Outlook can subscribe to.</p>` +
+            `<button type="button" class="wsbtn pri" data-a="on">Turn on the calendar ` +
+            `feed</button></div>`) +
         `</div>`;
     };
     const call = async (a) => {

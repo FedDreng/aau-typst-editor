@@ -139,28 +139,44 @@ async function openBibHelper() {
       const tv = bibTarget || bibs[0] || 'refs.bib';
       bibTarget = tv;
       c.innerHTML =
-        `<b>Add a reference</b><p class="mm">Pick the kind of source, fill in what you know and it is added to your .bib file. Or paste a DOI to fill it in for you.</p>` +
+        `<b>Add a reference</b>` +
+        `<p class="mm">Pick the kind of source, fill in what you know and it is added ` +
+        `to your .bib file. Or paste a DOI to fill it in for you.</p>` +
         `<div class="bibk">${Object.entries(BIBT)
           .map(
             ([k, t]) =>
               `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${t.label}</button>`,
           )
           .join('')}</div>` +
-        `<div class="bibdoi"><input type="text" id="bibdoi" placeholder="Have a DOI? e.g. 10.1000/xyz123" autocomplete="off" spellcheck="false"><button id="bibgo">Fill in</button></div>` +
-        `<div class="bibf">${fieldsOf()
+        `<div class="bibdoi">` +
+        `<input type="text" id="bibdoi" placeholder="Have a DOI? e.g. 10.1000/xyz123" autocomplete="off" ` +
+        `spellcheck="false"><button id="bibgo">Fill in</button></div>` +
+        `<div class="bibf">` +
+        fieldsOf()
           .map(
             ([k, l, p]) =>
-              `<label>${l}<input type="text" data-f="${k}" value="${esc(vals[k] || '')}" placeholder="${esc(p || '')}" autocomplete="off" spellcheck="false"></label>`,
+              `<label>${l}<input type="text" data-f="${k}" value="${esc(vals[k] || '')}" placeholder="${esc(p || '')}` +
+              `" autocomplete="off" spellcheck="false"></label>`,
           )
-          .join(
-            '',
-          )}<label>Citation key<input type="text" id="bibkey" value="${esc(entryKey())}" autocomplete="off" spellcheck="false"></label></div>` +
-        `<div class="bibt"><div class="bibtd"><span>Add to</span>${ddHtml(
+          .join('') +
+        `<label>Citation key<input type="text" id="bibkey" value="${esc(entryKey())}` +
+        `" autocomplete="off" spellcheck="false"></label></div>` +
+        `<div class="bibt"><div class="bibtd"><span>Add to</span>` +
+        ddHtml(
           'bibtgt',
           (bibs.length ? bibs : ['refs.bib']).map((n) => [n, n]),
           tv,
-        )}</div>${hasBibLine ? '' : '<label class="te-chk"><input type="checkbox" id="bibline" checked> Also add <code>#bibliography</code> to the main document</label>'}</div>` +
-        `<pre class="bibpre" id="bibpre"></pre><div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok">Add reference</button></div>`;
+        ) +
+        `</div>` +
+        (hasBibLine
+          ? ''
+          : '<label class="te-chk">' +
+            '<input type="checkbox" id="bibline" checked> Also add <code>#bibliography</code> ' +
+            'to the main document</label>') +
+        `</div>` +
+        `<pre class="bibpre" id="bibpre"></pre><div class="row">` +
+        `<button data-r="x">Cancel</button>` +
+        `<button class="primary" data-r="ok">Add reference</button></div>`;
       bind();
       pre();
     };

@@ -82,7 +82,8 @@ async function registerRoute({ res, j }) {
     return send(res, 429, {
       error: 'A code was just sent. Wait a minute before asking for a new one.',
     });
-  // one ceiling for all codes the server sends: protects the email account's daily quota (and its reputation) from being used up
+  // one ceiling for all codes the server sends: protects the email account's daily quota (and its
+  // reputation) from being used up
   if (limited('mail:all', MAIL_CAP, 36e5))
     return send(res, 429, {
       error: 'A lot of codes were sent in the last hour. Please try again a little later.',

@@ -11,14 +11,17 @@ const { MAILCFG } = require('../email.js');
 const { ADMIN_BLOCKED, isAdmin, killSessions, setPw, usersChanged } = require('../accounts.js');
 const { streamBackup } = require('../backup.js');
 
-// ---- full backup as one .tar.gz (data, every project, uploads, pictures, version history). Secrets such as smtp.json are never included.
+// ---- full backup as one .tar.gz (data, every project, uploads, pictures, version history).
+// Secrets such as smtp.json are never included.
 let backupBusy = false;
 async function adminRoute({ res, parts, key, m, j, me }) {
   if (!isAdmin(me))
     return send(res, 403, {
       error:
         ADMINS.includes(me.email) && ADMIN_BLOCKED()
-          ? 'The admin tools are switched off while email verification is not set up (anyone could have registered your address first). Set up SMTP, see the README.'
+          ? 'The admin tools are switched off while email verification is not set up ' +
+            '(anyone could have registered your address first). Set up SMTP, see the ' +
+            'README.'
           : 'Admin only. Set ADMIN_EMAILS on the server to enable this.',
     });
   if (m === 'GET' && key === 'users')

@@ -13,7 +13,8 @@ function spOnFile(name) {
   }
   spOpen(name);
 }
-/* a script wants a wide page: give the editor most of the room unless the person has chosen their own split */
+/* a script wants a wide page: give the editor most of the room unless the person has chosen their
+   own split */
 function spPanes(on) {
   try {
     if (innerWidth < 900 || store.get('aau:editw')) return;
@@ -119,7 +120,8 @@ const SP = {
     return spOn;
   },
 };
-/* the dashboard and the upload button turn .fountain files into .final files, and .final files into projects */
+/* the dashboard and the upload button turn .fountain files into .final files, and .final files into
+   projects */
 const spFinalName = (n) => String(n).replace(/\.(fountain|spmd)$/i, '') + '.final';
 async function spConvertFiles(fl) {
   const out = [];
@@ -136,7 +138,8 @@ async function spConvertFiles(fl) {
   }
   return out;
 }
-/* a dropped .final or .fountain becomes a ready-to-write screenplay project (a main.typ, the layout and the script) */
+/* a dropped .final or .fountain becomes a ready-to-write screenplay project (a main.typ, the layout
+   and the script) */
 async function spProjectFiles(f) {
   const txt = await f.text();
   let doc;

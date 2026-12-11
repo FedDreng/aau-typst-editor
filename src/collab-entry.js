@@ -510,9 +510,10 @@ function makeEditor(parent, ytext, awareness, readOnly, names, opts) {
         search({ top: true }),
         keymap.of([
           { key: 'Tab', run: acceptCompletion },
-          // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y use the Yjs undo (see yCollab below). Without these
-          // keys Ctrl+Z only worked while the browser's own undo had something, and the browser
-          // never sees a paste or a deleted selection (CodeMirror makes those changes itself).
+          // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y use the Yjs undo (see yCollab below). Without
+          // these keys Ctrl+Z only worked while the browser's own undo had something, and the
+          // browser never sees a paste or a deleted selection (CodeMirror makes those changes
+          // itself).
           ...yUndoManagerKeymap,
           ...editKeys,
           ...searchKeymap,

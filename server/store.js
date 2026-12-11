@@ -97,7 +97,9 @@ function readDb() {
       console.error(
         'data.json could not be read (' +
           e.message +
-          ') and there is no backup to restore from. The file was left exactly as it is. Stopping so nothing gets overwritten. Fix or restore data.json, then start again.',
+          ') and there is no backup to restore from. The file was left exactly as it ' +
+          'is. Stopping so nothing gets overwritten. Fix or restore data.json, then ' +
+          'start again.',
       );
       process.exit(1);
     }
@@ -151,16 +153,19 @@ readDb();
   }
   if (ses) console.log('Upgraded ' + ses + ' login session(s) to hashed tokens.');
 }
-// plain dictionaries without a prototype: a key such as "__proto__" or "constructor" can never reach anything built in
+// plain dictionaries without a prototype: a key such as "__proto__" or "constructor" can never
+// reach anything built in
 for (const k of ['users', 'sessions', 'teams', 'docs', 'folders'])
   db[k] = Object.assign(Object.create(null), db[k]);
 if (!Array.isArray(db.invites)) db.invites = [];
 if (!db.act || typeof db.act !== 'object' || Array.isArray(db.act)) db.act = {};
-// the language of a project and the packages it uses, found by reading its files (done when the project is saved)
+// the language of a project and the packages it uses, found by reading its files (done when the
+// project is saved)
 const DA_WORDS = new Set(
-    'og det at en til af for på med som er der ikke har den de jeg vi om fra et var kan til denne også eller været skal blev'.split(
-      ' ',
-    ),
+    (
+      'og det at en til af for på med som er der ikke har den de jeg vi om fra ' +
+      'et var kan til denne også eller været skal blev'
+    ).split(' '),
   ),
   EN_WORDS = new Set(
     'the and of to is in that it for with as are this be on was by from or an which have has not can will were'.split(

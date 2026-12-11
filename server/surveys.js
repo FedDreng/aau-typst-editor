@@ -16,8 +16,10 @@ const { svDefCache, withDoc } = require('./rooms.js');
 const { probeBlocked, probeMiss } = require('./projects.js');
 const { bearer, userOf } = require('./accounts.js');
 
-// ---- surveys: the questions live inside the project (so the team edits them together); the answers of respondents are kept here, one file per survey.
-// A survey has a secret public address (/s/<token>) that anybody can open without an account. The token only allows answering; reading the answers needs the project's edit code.
+// ---- surveys: the questions live inside the project (so the team edits them together); the
+// answers of respondents are kept here, one file per survey.
+// A survey has a secret public address (/s/<token>) that anybody can open without an account. The
+// token only allows answering; reading the answers needs the project's edit code.
 let SVKEY = null;
 try {
   const kf = path.join(SURVEYS_DIR, '.key');
@@ -115,7 +117,8 @@ const svExists = (d, sid) =>
     return !!(m && typeof m.toJSON === 'function');
   });
 const svIds = (d) => withDoc(d, (doc) => [...doc.getMap('wsSv').keys()].filter(SVLIB.isId));
-/* the survey as it is in the project right now: settings and clean questions (kept for a few seconds so a busy survey does not read the project file for every visitor) */
+/* the survey as it is in the project right now: settings and clean questions (kept for a few
+   seconds so a busy survey does not read the project file for every visitor) */
 function svDefinition(d, sid) {
   const key = d.id + '/' + sid,
     hit = svDefCache.get(key);
@@ -250,10 +253,18 @@ function svPublic(req, res, token, j) {
   }
 }
 const SV_PAGE = Buffer.from(
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>Survey</title><link rel="stylesheet" href="/survey.css"></head><body><main id="app" aria-live="polite"><p class="load">Loading…</p></main><script src="/survey.js"></script></body></html>',
+  '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="robots" content="noindex,nofollow">' +
+    '<meta name="color-scheme" content="light dark"><title>Survey</title>' +
+    '<link rel="stylesheet" href="/survey.css"></head><body>' +
+    '<main id="app" aria-live="polite"><p class="load">Loading…</p></main>' +
+    '<script src="/survey.js"></script></body></html>',
 );
 const SV_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' " +
+  "data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors " +
+  "'none'";
 function serveSurveyPage(req, res) {
   res.writeHead(200, {
     'Content-Type': 'text/html; charset=utf-8',

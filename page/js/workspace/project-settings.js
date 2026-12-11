@@ -6,7 +6,20 @@
 function wsSettingsHtml() {
   if (!WS.canEdit()) return '';
   const g = WSD.cfg().guests;
-  return `<h3>Workspace</h3><label class="te-chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="wsguests" ${g ? 'checked' : ''} style="width:auto;margin-top:3px"><span>Show Canvas, Tasks, Timeline and Calendar to supervisors and view-only links (they can look, not change)</span></label><p class="hint">Off by default, so supervisors only see the document. The workspace is hidden from them, not locked away: anyone with a link can in principle read the data.</p><div class="row" style="flex-wrap:wrap;gap:0 6px"><button data-wsa="feed">Calendar feed…</button><button data-wsa="export">Export workspace (JSON)</button></div>`;
+  return (
+    `<h3>Workspace</h3>` +
+    `<label class="te-chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0">` +
+    `<input type="checkbox" id="wsguests" ${g ? 'checked' : ''}` +
+    ` style="width:auto;margin-top:3px">` +
+    `<span>Show Canvas, Tasks, Timeline and Calendar to supervisors and view-only ` +
+    `links (they can look, not change)</span></label>` +
+    `<p class="hint">Off by default, so supervisors only see the document. The ` +
+    `workspace is hidden from them, not locked away: anyone with a link can in ` +
+    `principle read the data.</p>` +
+    `<div class="row" style="flex-wrap:wrap;gap:0 6px">` +
+    `<button data-wsa="feed">Calendar feed…</button>` +
+    `<button data-wsa="export">Export workspace (JSON)</button></div>`
+  );
 }
 document.addEventListener('change', (e) => {
   if (e.target.id === 'wsguests' && WS.canEdit()) {

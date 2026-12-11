@@ -239,7 +239,8 @@ async function wrappedRoute({ res, p, key, m, me }) {
       .filter((e) => db.users[e])
       .map((e) => [e, per(e)])
       .filter(([, p]) => p.chars > 0);
-  // packages: how many of the projects you worked on use it; the ranking is among everybody who used it
+  // packages: how many of the projects you worked on use it; the ranking is among everybody who
+  // used it
   const pkScore = (p) => {
     const o = {};
     for (const [id, v] of Object.entries(p.docs)) {

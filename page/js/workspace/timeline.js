@@ -177,10 +177,33 @@ const WTL = (function () {
       );
     const can = WS.canEdit();
     if (it.k === 'ms') {
-      return `<div class="tl-bar tl-ms${it.done ? ' done' : ''} ws-tone" style="${wsTone(wsHue(it))};left:${x + p / 2 - 10}px;top:${y - 1}px" data-id="${esc(it.id)}" tabindex="0" title="${tip}"><i class="tl-dia"></i><span class="tl-lbl">${lbl}</span>${can ? '<i class="tl-dh" data-a="dh" title="Drag to another item: it will wait for this milestone"></i>' : ''}</div>`;
+      return (
+        `<div class="tl-bar tl-ms${it.done ? ' done' : ''} ws-tone" style="${wsTone(wsHue(it))};left:${x + p / 2 - 10}` +
+        `px;top:${y - 1}px" data-id="${esc(it.id)}" tabindex="0" title="${tip}">` +
+        `<i class="tl-dia"></i><span class="tl-lbl">${lbl}</span>` +
+        (can
+          ? '<i class="tl-dh" data-a="dh" title="Drag to another item: it will wait for this milestone">' +
+            '</i>'
+          : '') +
+        `</div>`
+      );
     }
     const pr = Math.max(0, Math.min(100, it.prog | 0));
-    return `<div class="tl-bar tl-tk${it.done ? ' done' : ''}${late ? ' late' : ''} ws-tone${w < 70 ? ' narrow' : ''}" style="${wsTone(wsHue(it))};left:${x}px;width:${w}px;top:${y}px" data-id="${esc(it.id)}" tabindex="0" title="${tip}"><i class="tl-pf" style="width:${it.done ? 100 : pr}%"></i><span class="tl-bt">${lbl}</span>${can ? `<i class="tl-rl" data-a="rl"></i><i class="tl-rr" data-a="rr"></i><i class="tl-pk" data-a="pk" style="left:${it.done ? 100 : pr}%" title="Drag to set progress"></i><i class="tl-dh" data-a="dh" title="Drag to another task: it will wait for this one"></i>` : ''}${w < 70 ? `<span class="tl-lbl">${lbl}</span>` : ''}</div>`;
+    return (
+      `<div class="tl-bar tl-tk${it.done ? ' done' : ''}${late ? ' late' : ''} ws-tone${w < 70 ? ' narrow' : ''}` +
+      `" style="${wsTone(wsHue(it))};left:${x}px;width:${w}px;top:${y}px" data-id="${esc(it.id)}" tabindex="0" title="` +
+      `${tip}"><i class="tl-pf" style="width:${it.done ? 100 : pr}%"></i>` +
+      `<span class="tl-bt">${lbl}</span>` +
+      (can
+        ? `<i class="tl-rl" data-a="rl"></i><i class="tl-rr" data-a="rr"></i>` +
+          `<i class="tl-pk" data-a="pk" style="left:${it.done ? 100 : pr}%" title="Drag to set progress">` +
+          `</i>` +
+          `<i class="tl-dh" data-a="dh" title="Drag to another task: it will wait for this one">` +
+          `</i>`
+        : '') +
+      (w < 70 ? `<span class="tl-lbl">${lbl}</span>` : '') +
+      `</div>`
+    );
   }
   function depPath(a, b, ia, ib, p, m, ov) {
     const sa = (ov && ov.get(a.id)) || m.spans.get(a.id),
@@ -198,7 +221,11 @@ const WTL = (function () {
       const ym = y2 > y1 ? y1 + RH / 2 : y1 - RH / 2;
       d = `M${x1} ${y1}H${x1 + g}V${ym}H${x2 - g}V${y2}H${x2}`;
     }
-    return `<g class="tl-dp${bad ? ' bad' : ''}" data-from="${esc(a.id)}" data-to="${esc(b.id)}"><path class="tl-hit" d="${d}" data-a="dep"/><path class="tl-ln" d="${d}"/><path class="tl-ar" d="M${x2} ${y2}l-6-3.5v7z"/></g>`;
+    return (
+      `<g class="tl-dp${bad ? ' bad' : ''}" data-from="${esc(a.id)}" data-to="${esc(b.id)}">` +
+      `<path class="tl-hit" d="${d}" data-a="dep"/><path class="tl-ln" d="${d}"/>` +
+      `<path class="tl-ar" d="M${x2} ${y2}l-6-3.5v7z"/></g>`
+    );
   }
   function depsHtml(ov) {
     const { m, rows, idx } = cur,
@@ -246,7 +273,10 @@ const WTL = (function () {
       bands = '';
     rows.forEach((r, i) => {
       if (r.g) {
-        list += `<div class="tl-lr tl-gh${r.g.hint ? ' un' : ''}" style="height:${RH}px">${r.g.h >= 0 && r.g.id ? `<i class="ws-dot ws-tone" style="${wsTone(r.g.h)}"></i>` : ''}<b>${esc(r.g.n)}</b><em>${r.n}</em></div>`;
+        list +=
+          `<div class="tl-lr tl-gh${r.g.hint ? ' un' : ''}" style="height:${RH}px">` +
+          (r.g.h >= 0 && r.g.id ? `<i class="ws-dot ws-tone" style="${wsTone(r.g.h)}"></i>` : '') +
+          `<b>${esc(r.g.n)}</b><em>${r.n}</em></div>`;
         bands += `<div class="tl-gb" style="top:${i * RH}px;height:${RH}px"></div>`;
         return;
       }
@@ -254,26 +284,75 @@ const WTL = (function () {
         sp = m.spans.get(it.id),
         col = it.k === 'task' ? WSD.colOf(it) : null,
         pr = it.pri | 0;
-      list += `<div class="tl-lr" style="height:${RH}px" data-id="${esc(it.id)}">${it.k === 'ms' ? '<i class="tl-ldia"></i>' : `<button type="button" class="tl-ck${it.done ? ' on' : ''}" data-a="ck" aria-label="${it.done ? 'Mark as not done' : 'Mark as done'}">${wsIc('check', 11)}</button>`}<span class="tl-ti${it.done ? ' done' : ''}">${esc(it.title || '(untitled)')}</span>${pr >= 3 ? `<i class="tl-pri p${pr}" title="${esc(WS_PRI[pr][1])} priority">${wsIc('flag', 12)}</i>` : ''}<span class="tl-ppl">${(
-        it.who || []
-      )
-        .slice(0, 2)
-        .map((w) => wsAvatar(w, 18))
-        .join('')}</span></div>`;
+      list +=
+        `<div class="tl-lr" style="height:${RH}px" data-id="${esc(it.id)}">` +
+        (it.k === 'ms'
+          ? '<i class="tl-ldia"></i>'
+          : `<button type="button" class="tl-ck${it.done ? ' on' : ''}" data-a="ck" aria-label="` +
+            (it.done ? 'Mark as not done' : 'Mark as done') +
+            `">${wsIc('check', 11)}</button>`) +
+        `<span class="tl-ti${it.done ? ' done' : ''}">` +
+        `${esc(it.title || '(untitled)')}</span>` +
+        (pr >= 3
+          ? `<i class="tl-pri p${pr}" title="${esc(WS_PRI[pr][1])} priority">` +
+            `${wsIc('flag', 12)}</i>`
+          : '') +
+        `<span class="tl-ppl">` +
+        (it.who || [])
+          .slice(0, 2)
+          .map((w) => wsAvatar(w, 18))
+          .join('') +
+        `</span></div>`;
       if (sp) bars += barHtml(it, sp, i, m, p);
       else if (can)
-        bars += `<div class="tl-uns" style="top:${i * RH}px;height:${RH}px" data-id="${esc(it.id)}" data-a="new"><span>Drag to schedule</span></div>`;
+        bars +=
+          `<div class="tl-uns" style="top:${i * RH}px;height:${RH}px" data-id="${esc(it.id)}" data-a="new">` +
+          `<span>Drag to schedule</span></div>`;
     });
-    const hd = `<div class="tl-tier">${tk.top.map((c) => `<div class="tl-c" style="left:${c.x}px;width:${c.w}px"><span>${esc(c.w < 90 && c.ls ? c.ls : c.l)}</span></div>`).join('')}</div><div class="tl-tier b${zoom === 'day' ? ' d' : ''}">${tk.bot.map((c) => `<div class="tl-c${c.we ? ' we' : ''}${c.today ? ' today' : ''}${c.cur ? ' cur' : ''}" style="left:${c.x}px;width:${c.w}px">${zoom === 'day' ? `<small>${esc(c.s)}</small><b>${esc(c.l)}</b>` : zoom === 'week' ? `<b>${esc(c.l)}</b><small>${esc(c.s)}</small>` : `<b>${esc(c.l)}</b>`}</div>`).join('')}</div>`;
+    const hd =
+      `<div class="tl-tier">` +
+      tk.top
+        .map(
+          (c) =>
+            `<div class="tl-c" style="left:${c.x}px;width:${c.w}px"><span>` +
+            `${esc(c.w < 90 && c.ls ? c.ls : c.l)}</span></div>`,
+        )
+        .join('') +
+      `</div><div class="tl-tier b${zoom === 'day' ? ' d' : ''}">` +
+      tk.bot
+        .map(
+          (c) =>
+            `<div class="tl-c${c.we ? ' we' : ''}${c.today ? ' today' : ''}${c.cur ? ' cur' : ''}" style="left:${c.x}` +
+            `px;width:${c.w}px">` +
+            (zoom === 'day'
+              ? `<small>${esc(c.s)}</small><b>${esc(c.l)}</b>`
+              : zoom === 'week'
+                ? `<b>${esc(c.l)}</b><small>${esc(c.s)}</small>`
+                : `<b>${esc(c.l)}</b>`) +
+            `</div>`,
+        )
+        .join('') +
+      `</div>`;
     const vl = tk.lines.map((x) => `<i class="tl-vl" style="left:${x}px"></i>`).join('');
     const tx = WD.diff(m.a, t) >= 0 && WD.diff(t, m.b) >= 0 ? xOf(t, m.a, p) + p / 2 : null;
     body.innerHTML =
-      `<div class="tl-scroll" style="--rh:${RH}px;--ppd:${p}px;--lw:var(--tlw,280px)"><div class="tl-grid" style="width:calc(var(--lw) + ${W}px)">` +
-      `<div class="tl-corner"><span>${rows.filter((r) => r.it).length} item${rows.filter((r) => r.it).length === 1 ? '' : 's'}</span></div><div class="tl-head" style="width:${W}px">${hd}${tx != null ? `<i class="tl-tpill" style="left:${tx}px">Today</i>` : ''}</div>` +
-      `<div class="tl-list">${list || ''}</div><div class="tl-chart${zoom === 'month' ? ' mo' : ''}" style="width:${W}px;height:${Math.max(H, 60)}px">${bands}${vl}${tx != null ? `<i class="tl-today" style="left:${tx - 1}px"></i>` : ''}${bars}<svg class="tl-deps" width="${W}" height="${Math.max(H, 60)}">${depsHtml()}</svg></div>` +
+      `<div class="tl-scroll" style="--rh:${RH}px;--ppd:${p}px;--lw:var(--tlw,280px)">` +
+      `<div class="tl-grid" style="width:calc(var(--lw) + ${W}px)">` +
+      `<div class="tl-corner"><span>${rows.filter((r) => r.it).length} item` +
+      (rows.filter((r) => r.it).length === 1 ? '' : 's') +
+      `</span></div><div class="tl-head" style="width:${W}px">${hd}` +
+      (tx != null ? `<i class="tl-tpill" style="left:${tx}px">Today</i>` : '') +
+      `</div>` +
+      `<div class="tl-list">${list || ''}</div><div class="tl-chart${zoom === 'month' ? ' mo' : ''}" style="width:${W}` +
+      `px;height:${Math.max(H, 60)}px">${bands}${vl}` +
+      (tx != null ? `<i class="tl-today" style="left:${tx - 1}px"></i>` : '') +
+      `${bars}<svg class="tl-deps" width="${W}" height="${Math.max(H, 60)}">` +
+      `${depsHtml()}</svg></div>` +
       (rows.length
         ? ''
-        : `<div class="tl-none"><b>Nothing to plan yet</b><p>Tasks with a start date and a due date, and milestones, appear here as bars.</p></div>`) +
+        : `<div class="tl-none"><b>Nothing to plan yet</b>` +
+          `<p>Tasks with a start date and a due date, and milestones, appear here as ` +
+          `bars.</p></div>`) +
       `</div></div>`;
     const s2 = body.querySelector('.tl-scroll');
     if (s2) {
@@ -823,14 +902,28 @@ const WTL = (function () {
   function render(h) {
     host = h;
     h.innerHTML =
-      `<div class="ws-bar"><button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">${wsIc('menu')}</button><h2>Timeline</h2>` +
-      `<span class="ws-seg" role="group" aria-label="Zoom"><button type="button" data-zoom="day">Days</button><button type="button" data-zoom="week">Weeks</button><button type="button" data-zoom="month">Months</button></span><button type="button" class="wsbtn" data-a="today">Today</button><span class="sp"></span>` +
-      `<span class="ws-search">${wsIc('search', 15)}<input type="search" data-a="q" placeholder="Search" value="${esc(WS.filter.q)}" aria-label="Search the timeline"></span>` +
-      `<button type="button" class="wsbtn" data-a="filter">${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button>` +
-      `<button type="button" class="wsbtn" data-a="grp" title="Group the rows by status">${wsIc('tasks', 15)}<span class="lbl">Group</span></button>` +
-      `<button type="button" class="wsbtn" data-a="auto" title="When a task moves, the tasks that wait for it move too">${wsIc('dep', 15)}<span class="lbl">Auto-shift</span></button>` +
+      `<div class="ws-bar">` +
+      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">` +
+      `${wsIc('menu')}</button><h2>Timeline</h2>` +
+      `<span class="ws-seg" role="group" aria-label="Zoom">` +
+      `<button type="button" data-zoom="day">Days</button>` +
+      `<button type="button" data-zoom="week">Weeks</button>` +
+      `<button type="button" data-zoom="month">Months</button></span>` +
+      `<button type="button" class="wsbtn" data-a="today">Today</button>` +
+      `<span class="sp"></span>` +
+      `<span class="ws-search">${wsIc('search', 15)}` +
+      `<input type="search" data-a="q" placeholder="Search" value="${esc(WS.filter.q)}` +
+      `" aria-label="Search the timeline"></span>` +
+      `<button type="button" class="wsbtn" data-a="filter">` +
+      `${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button>` +
+      `<button type="button" class="wsbtn" data-a="grp" title="Group the rows by status">` +
+      `${wsIc('tasks', 15)}<span class="lbl">Group</span></button>` +
+      `<button type="button" class="wsbtn" data-a="auto" title="When a task moves, the tasks that wait ` +
+      `for it move too">${wsIc('dep', 15)}<span class="lbl">Auto-shift</span>` +
+      `</button>` +
       (WS.canEdit()
-        ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}<span class="lbl">New task</span></button>`
+        ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}` +
+          `<span class="lbl">New task</span></button>`
         : '') +
       `</div><div class="tl-body"></div>`;
     keepL = null;

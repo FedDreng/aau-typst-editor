@@ -51,7 +51,8 @@ function recompileNow() {
   refreshOutline();
   compile();
 }
-/* the preview never shows one document while another is compiling: pvShown is the project/file it currently shows */
+/* the preview never shows one document while another is compiling: pvShown is the project/file it
+   currently shows */
 let pvShown = '';
 function pvBlank(t, k) {
   const h = $('view');
@@ -96,10 +97,16 @@ function rowActs(it, ed) {
       h +=
         '<span class="mainb" title="Main document: this is what the preview and outline follow">main</span>';
     const on = it.n === pv;
-    h += `<button class="ia eyeb${on ? ' on' : ''}" data-act="prevfile" data-n="${esc(it.n)}" title="${on ? 'Showing this file in the preview' : 'Show this file in the preview (only for you)'}" aria-label="Preview ${esc(it.n)}" aria-pressed="${on}">${IC.eye}</button>`;
+    h +=
+      `<button class="ia eyeb${on ? ' on' : ''}" data-act="prevfile" data-n="${esc(it.n)}" title="` +
+      (on ? 'Showing this file in the preview' : 'Show this file in the preview (only for you)') +
+      `" aria-label="Preview ${esc(it.n)}" aria-pressed="${on}">${IC.eye}` +
+      `</button>`;
   }
   if (ed)
-    a += `<button class="ia" data-act="renfile" data-n="${esc(it.n)}" title="Rename" aria-label="Rename ${esc(it.n)}">${IC.pencil}</button>`;
+    a +=
+      `<button class="ia" data-act="renfile" data-n="${esc(it.n)}" title="Rename" aria-label="Rename ${esc(it.n)}">` +
+      `${IC.pencil}</button>`;
   if (ed && it.n !== 'main.typ')
     a += `<button class="ia" data-act="delfile" data-n="${esc(it.n)}" title="Delete">${IC.x}</button>`;
   return h + (a ? `<span class="ias">${a}</span>` : '');
@@ -109,11 +116,15 @@ function mainSettingHtml(ed) {
   if (!ts.length) return '';
   const mn = mainName();
   return ed
-    ? `<label>Main document</label>${ddHtml(
-        'pmain',
-        ts.map((n) => [n, n]),
-        mn,
-      )}<p class="hint" style="margin:6px 0 10px">The preview, PDF export and outline follow this file. Use the eye icon next to a file to look at it just for yourself.</p>`
+    ? `<label>Main document</label>` +
+        ddHtml(
+          'pmain',
+          ts.map((n) => [n, n]),
+          mn,
+        ) +
+        `<p class="hint" style="margin:6px 0 10px">The preview, PDF export and outline ` +
+        `follow this file. Use the eye icon next to a file to look at it just for ` +
+        `yourself.</p>`
     : `<p class="hint">Main document: <b>${esc(mn)}</b></p>`;
 }
 /* outline follows the main document and the files it includes */
@@ -200,7 +211,16 @@ function showPokePop(n) {
   const who = String(n.title || 'Someone poked you').replace(/\s+poked you.*$/, '') || 'Someone',
     card = document.createElement('div');
   card.className = 'pokepop';
-  card.innerHTML = `<span class="pkem">${wsIc('hand', 22)}</span><div class="pkt"><b>${esc(who)} poked you</b><small>${esc(n.title && /times\)/.test(n.title) ? n.title.replace(/^.*poked you/, 'Poked you') : 'Say hi back?')}</small></div><button class="pkb" data-r="back">Poke back</button><button class="pkx" data-r="x" aria-label="Dismiss">${IC.x}</button>`;
+  card.innerHTML =
+    `<span class="pkem">${wsIc('hand', 22)}</span><div class="pkt"><b>` +
+    `${esc(who)} poked you</b><small>` +
+    esc(
+      n.title && /times\)/.test(n.title)
+        ? n.title.replace(/^.*poked you/, 'Poked you')
+        : 'Say hi back?',
+    ) +
+    `</small></div><button class="pkb" data-r="back">Poke back</button>` +
+    `<button class="pkx" data-r="x" aria-label="Dismiss">${IC.x}</button>`;
   const close = () => {
     card.classList.add('out');
     setTimeout(() => card.remove(), 250);
@@ -239,7 +259,8 @@ document.addEventListener('visibilitychange', () => {
 });
 setTimeout(pollPokes, 2500);
 
-/* ===== home logo, main-document button in the editor bar, collaborator menu with poke, spelling language, auto-correct ===== */
+/* ===== home logo, main-document button in the editor bar, collaborator menu with poke, spelling
+   language, auto-correct ===== */
 const acOn = () => store.get('aau:autocorrect') !== 'off';
 let plT = 0,
   plV = '';
@@ -307,7 +328,12 @@ function chipMenu(id) {
     here = s.file && files && files.has(s.file);
   modal((c, done) => {
     c.style.width = 'min(340px,92vw)';
-    c.innerHTML = `<b>${esc(nm)}</b><p class="mm">${here ? 'Working in <b>' + esc(s.file) + '</b>' : 'Not in a file right now'}</p><div class="cmenu"><button data-r="go"${here ? '' : ' disabled'}>Go to their cursor</button><button data-r="poke">Poke ${esc(nm)}</button></div><div class="row"><button data-r="x">Close</button></div>`;
+    c.innerHTML =
+      `<b>${esc(nm)}</b><p class="mm">` +
+      (here ? 'Working in <b>' + esc(s.file) + '</b>' : 'Not in a file right now') +
+      `</p><div class="cmenu"><button data-r="go"${here ? '' : ' disabled'}` +
+      `>Go to their cursor</button><button data-r="poke">Poke ${esc(nm)}` +
+      `</button></div><div class="row"><button data-r="x">Close</button></div>`;
     c.querySelector('[data-r=x]').onclick = () => done(null);
     c.querySelector('[data-r=go]').onclick = () => {
       done(null);

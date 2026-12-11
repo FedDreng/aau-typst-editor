@@ -72,6 +72,15 @@
   font-size: 12px;
   margin-right: 6px;
 }
+/* the box for adding several tasks at once on the Canvas (one per line) */
+.modal textarea.cv-many {
+  font:
+    14px/1.5 system-ui,
+    -apple-system,
+    Segoe UI,
+    sans-serif;
+  margin: 2px 0 4px;
+}
 .modal textarea.ws-ttl {
   width: 100%;
   border: 0;

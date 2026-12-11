@@ -109,7 +109,16 @@ async function ghCallback(req, res) {
       'Content-Security-Policy': GH_CSP,
     });
     res.end(
-      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitHub</title><body style="font:16px system-ui,sans-serif;max-width:460px;margin:12vh auto;padding:0 20px;text-align:center"><h2>${ok ? 'GitHub connected' : 'Could not connect GitHub'}</h2><p>${escHtml(String(msg).slice(0, 300))}</p><p><a href="${escHtml(GITHUB.publicUrl)}/">Back to the editor</a></p>${ok ? '<script>' + GH_CLOSE + '</script>' : ''}</body></html>`,
+      `<!doctype html><html lang="en"><meta charset="utf-8">` +
+        `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+        `<title>GitHub</title>` +
+        `<body style="font:16px system-ui,sans-serif;max-width:460px;margin:12vh auto;padding:0 20px;text-align:center">` +
+        `<h2>` +
+        (ok ? 'GitHub connected' : 'Could not connect GitHub') +
+        `</h2><p>${escHtml(String(msg).slice(0, 300))}</p><p><a href="${escHtml(GITHUB.publicUrl)}` +
+        `/">Back to the editor</a></p>` +
+        (ok ? '<script>' + GH_CLOSE + '</script>' : '') +
+        `</body></html>`,
     );
   };
   try {
@@ -265,19 +274,32 @@ const gitErr = (e) => {
   const m = String((e && e.message) || e),
     code = e && e.code;
   if (code === 'PushRejectedError' || /not a simple fast-forward/i.test(m))
-    return 'The repository has changes this project does not have yet. Pull first, then push again (or force push to overwrite them).';
+    return (
+      'The repository has changes this project does not have yet. Pull first, then ' +
+      'push again (or force push to overwrite them).'
+    );
   if (code === 'HttpError' || /HTTP Error: (401|403|404)/i.test(m)) {
     if (/401|403/.test(m))
-      return 'GitHub refused access. Make sure the GitHub App is installed on this repository with Contents read and write, and that your GitHub account can write to it. You can also disconnect and connect GitHub again.';
+      return (
+        'GitHub refused access. Make sure the GitHub App is installed on this repository ' +
+        'with Contents read and write, and that your GitHub account can write to ' +
+        'it. You can also disconnect and connect GitHub again.'
+      );
     if (/404/.test(m))
-      return 'Repository not found, or the GitHub App is not installed on it. Install the app on the repository (Version control, "Install on more repositories"), then try again.';
+      return (
+        'Repository not found, or the GitHub App is not installed on it. Install ' +
+        'the app on the repository (Version control, "Install on more repositories"), ' +
+        'then try again.'
+      );
   }
   if (code === 'MergeConflictError' || /conflict/i.test(m)) {
     const f = e && e.data && e.data.filepaths;
     return (
       'Both sides changed the same lines' +
       (f ? ' in ' + f.join(', ') : '') +
-      ', so they cannot be merged automatically. Nothing was changed. Copy the parts you want to keep, then use "Replace with the repository version" and paste them back in.'
+      ', so they cannot be merged automatically. Nothing was changed. Copy the ' +
+      'parts you want to keep, then use "Replace with the repository version" and ' +
+      'paste them back in.'
     );
   }
   if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|fetch failed/i.test(m))
@@ -386,7 +408,8 @@ async function gitSync(d, me, act, j) {
   if (!base.length) {
     if (!j.force) {
       const e = new Error(
-        "This project and the repository do not share any history. Pulling replaces this project's files with the repository version.",
+        'This project and the repository do not share any history. Pulling replaces ' +
+          "this project's files with the repository version.",
       );
       e.need = 'replace';
       throw e;

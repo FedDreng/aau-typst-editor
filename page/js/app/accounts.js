@@ -17,7 +17,11 @@ function avatarHtml(u, size) {
     typeof u.color === 'string' && /^(#[0-9a-f]{3,8}|hsla?\([\d.\s%,\/]+\))$/i.test(u.color)
       ? u.color
       : colorOf(u.email || u.name || 'x').color;
-  return `<span class="av" style="--s:${size}px;background:${col}" ${u.av ? `data-ah="${esc(u.ah)}" data-av="${esc(u.av)}"` : ''}>${esc(ini)}</span>`;
+  return (
+    `<span class="av" style="--s:${size}px;background:${col}" ` +
+    (u.av ? `data-ah="${esc(u.ah)}" data-av="${esc(u.av)}"` : '') +
+    `>${esc(ini)}</span>`
+  );
 }
 function teamAvatarHtml(t, size) {
   const ini =
@@ -25,7 +29,11 @@ function teamAvatarHtml(t, size) {
       .replace(/[^\p{L}\p{N}]/gu, '')
       .slice(0, 2)
       .toUpperCase() || '#';
-  return `<span class="av sq" style="--s:${size}px;background:${colorOf(t.code || t.name).color}" ${t.av ? `data-tc="${esc(t.code)}" data-av="${esc(t.av)}"` : ''}>${esc(ini)}</span>`;
+  return (
+    `<span class="av sq" style="--s:${size}px;background:${colorOf(t.code || t.name).color}" ` +
+    (t.av ? `data-tc="${esc(t.code)}" data-av="${esc(t.av)}"` : '') +
+    `>${esc(ini)}</span>`
+  );
 }
 function fillAvatars(root) {
   (root || document).querySelectorAll('.av[data-ah],.av[data-tc]').forEach(async (el) => {
@@ -73,7 +81,10 @@ function openAcctMenu() {
     `<div class="amh">${avatarHtml(me, 46)}<div><b>${esc(me.name)}</b><small>${esc(me.email)}</small></div></div>` +
     `<button data-ac="pic">${me.av ? 'Change picture' : 'Upload a picture'}</button>` +
     (me.av ? '<button data-ac="rmpic">Remove picture</button>' : '') +
-    `<button data-ac="name">Edit name</button><button data-ac="pw">Change password</button><button data-ac="docs">Documentation</button><hr><button data-ac="out" class="so">Sign out</button>`;
+    `<button data-ac="name">Edit name</button>` +
+    `<button data-ac="pw">Change password</button>` +
+    `<button data-ac="docs">Documentation</button><hr>` +
+    `<button data-ac="out" class="so">Sign out</button>`;
   m.hidden = false;
   $('acctbtn').setAttribute('aria-expanded', 'true');
   fillAvatars(m);
@@ -186,7 +197,8 @@ const changePassword = () =>
       '<input type="password" data-f="rep" placeholder="New password again" autocomplete="new-password">' +
       '<p class="mm">You stay signed in here and are signed out on your other devices.</p>' +
       '<p class="mm merr" role="alert" hidden></p>' +
-      '<div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok">Change password</button></div>';
+      '<div class="row"><button data-r="x">Cancel</button>' +
+      '<button class="primary" data-r="ok">Change password</button></div>';
     const f = (n) => c.querySelector(`[data-f=${n}]`),
       err = c.querySelector('.merr'),
       ok = c.querySelector('[data-r=ok]');

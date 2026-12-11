@@ -1,4 +1,5 @@
-/* The public page of a survey (opened from /s/<link>). No sign-in needed; the look follows the editor. */
+/* The public page of a survey (opened from /s/<link>). No sign-in needed; the look follows the
+   editor. */
 :root {
   --h: 245;
   --bg: #f6f7f9;

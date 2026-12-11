@@ -59,7 +59,18 @@ function showCounts() {
   if (!c) return;
   modal((m, done) => {
     const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
-    m.innerHTML = `<b>Document statistics</b><table class="wct">${row('Words', fmtI(c.words)) + row('Characters (with spaces)', fmtI(c.chars)) + row('Characters (no spaces)', fmtI(c.nospace)) + row('Pages', c.pg ? fmtI(c.pg) : 'Not compiled yet') + row('Reading time', 'about ' + Math.max(1, Math.round(c.words / 200)) + ' min') + (c.sel && c.sel.words ? row('Selected words', fmtI(c.sel.words)) : '')}</table><p class="mm">Counted from the text in your .typ files. Code and comments are skipped, so Word may count slightly differently.</p><div class="row"><button class="primary" data-r="x">Close</button></div>`;
+    m.innerHTML =
+      `<b>Document statistics</b><table class="wct">` +
+      (row('Words', fmtI(c.words)) +
+        row('Characters (with spaces)', fmtI(c.chars)) +
+        row('Characters (no spaces)', fmtI(c.nospace)) +
+        row('Pages', c.pg ? fmtI(c.pg) : 'Not compiled yet') +
+        row('Reading time', 'about ' + Math.max(1, Math.round(c.words / 200)) + ' min') +
+        (c.sel && c.sel.words ? row('Selected words', fmtI(c.sel.words)) : '')) +
+      `</table>` +
+      `<p class="mm">Counted from the text in your .typ files. Code and comments ` +
+      `are skipped, so Word may count slightly differently.</p>` +
+      `<div class="row"><button class="primary" data-r="x">Close</button></div>`;
     m.querySelector('[data-r=x]').onclick = () => done(null);
     m.querySelector('[data-r=x]').focus();
   });
@@ -307,19 +318,61 @@ async function openTableEditor() {
     c.classList.add('wide', 'te-card');
     const draw = () => {
       c.innerHTML =
-        `<b>${editing ? 'Edit table' : 'Insert a table'}</b>${note ? `<p class="mm">${esc(note)}</p>` : ''}<div class="te-tools"><button data-t="ar">+ Row</button><button data-t="dr"${st.rows.length < 2 ? ' disabled' : ''}>&minus; Row</button><button data-t="ac"${st.cols >= 12 ? ' disabled' : ''}>+ Column</button><button data-t="dc"${st.cols < 2 ? ' disabled' : ''}>&minus; Column</button><label class="te-chk"><input type="checkbox" data-t="hd"${st.header ? ' checked' : ''}> Header row</label></div>` +
-        `<div class="te-wrap"><table class="te"><thead><tr>${st.aligns.map((a, i) => `<th><button data-al="${i}" title="Column alignment: click to change">${a === 'left' ? '&#8676; Left' : a === 'center' ? '&#8596; Center' : 'Right &#8677;'}</button></th>`).join('')}</tr></thead><tbody>` +
+        `<b>` +
+        (editing ? 'Edit table' : 'Insert a table') +
+        `</b>` +
+        (note ? `<p class="mm">${esc(note)}</p>` : '') +
+        `<div class="te-tools"><button data-t="ar">+ Row</button>` +
+        `<button data-t="dr"${st.rows.length < 2 ? ' disabled' : ''}` +
+        `>&minus; Row</button><button data-t="ac"` +
+        `${st.cols >= 12 ? ' disabled' : ''}>+ Column</button><button data-t="dc"` +
+        `${st.cols < 2 ? ' disabled' : ''}>&minus; Column</button>` +
+        `<label class="te-chk"><input type="checkbox" data-t="hd"` +
+        `${st.header ? ' checked' : ''}> Header row</label></div>` +
+        `<div class="te-wrap"><table class="te"><thead><tr>` +
+        st.aligns
+          .map(
+            (a, i) =>
+              `<th><button data-al="${i}" title="Column alignment: click to change">` +
+              (a === 'left'
+                ? '&#8676; Left'
+                : a === 'center'
+                  ? '&#8596; Center'
+                  : 'Right &#8677;') +
+              `</button></th>`,
+          )
+          .join('') +
+        `</tr></thead><tbody>` +
         st.rows
           .map(
             (r, y) =>
-              `<tr${y === 0 && st.header ? ' class="hr"' : ''}>${r.map((v, x) => `<td><input type="text" data-y="${y}" data-x="${x}" value="${esc(v)}" autocomplete="off" spellcheck="false" style="text-align:${st.aligns[x]}"></td>`).join('')}</tr>`,
+              `<tr` +
+              (y === 0 && st.header ? ' class="hr"' : '') +
+              `>` +
+              r
+                .map(
+                  (v, x) =>
+                    `<td><input type="text" data-y="${y}" data-x="${x}" value="${esc(v)}` +
+                    `" autocomplete="off" spellcheck="false" style="text-align:${st.aligns[x]}">` +
+                    `</td>`,
+                )
+                .join('') +
+              `</tr>`,
           )
           .join('') +
         '</tbody></table></div>' +
         (editing
           ? ''
-          : `<label class="te-chk"><input type="checkbox" data-t="fg"${fig ? ' checked' : ''}> Wrap in a figure with a caption</label>${fig ? `<input type="text" data-t="cap" value="${esc(caption)}" placeholder="Caption" autocomplete="off">` : ''}`) +
-        `<p class="mm">Tab moves between cells (and adds a row at the end). You can paste cells straight from Excel or Google Sheets.</p><div class="row"><button data-r="x">Cancel</button><button class="primary" data-r="ok">${editing ? 'Update table' : 'Insert table'}</button></div>`;
+          : `<label class="te-chk"><input type="checkbox" data-t="fg"` +
+            `${fig ? ' checked' : ''}> Wrap in a figure with a caption</label>` +
+            (fig
+              ? `<input type="text" data-t="cap" value="${esc(caption)}" placeholder="Caption" autocomplete="off">`
+              : '')) +
+        `<p class="mm">Tab moves between cells (and adds a row at the end). You can ` +
+        `paste cells straight from Excel or Google Sheets.</p><div class="row">` +
+        `<button data-r="x">Cancel</button><button class="primary" data-r="ok">` +
+        (editing ? 'Update table' : 'Insert table') +
+        `</button></div>`;
       bind();
     };
     const grid = () => {

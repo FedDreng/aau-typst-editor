@@ -30,12 +30,14 @@ async function snapshot(d, me, message) {
   const dir = repoDir(d.id);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   await git.init({ fs, dir, defaultBranch: 'main' });
-  // clear the project's own files, but leave anything else in the repository alone (README, LICENSE, .gitignore, ...)
+  // clear the project's own files, but leave anything else in the repository alone (README,
+  // LICENSE, .gitignore, ...)
   for (const f of walk(dir))
     if (TEXT_RE.test(f) || ASSET_RE.test(f) || f === MANIFEST)
       fs.rmSync(path.join(dir, f), { force: true });
   const r = room(d);
-  // file names come from the shared document, so every one is checked before it is allowed to touch the disk
+  // file names come from the shared document, so every one is checked before it is allowed to touch
+  // the disk
   r.doc.getMap('files').forEach((t, n) => {
     const f = safeJoin(dir, n);
     if (!f) return;

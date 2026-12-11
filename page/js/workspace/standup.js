@@ -65,7 +65,8 @@ const WSU = (function () {
     d.waits = (it) =>
       (it.deps || []).map((id) => byId.get(id)).filter((x) => x && x.k === 'task' && !x.done);
     d.late = (it) => !it.done && !!it.due && it.due < t;
-    /* "working on": started (moved past the first column, some progress, or its dates have begun) or already late */
+    /* "working on": started (moved past the first column, some progress, or its dates have begun)
+       or already late */
     d.doing = (it) =>
       !it.done &&
       (d.late(it) ||
@@ -115,13 +116,19 @@ const WSU = (function () {
       } else if (it.due) {
         const r = wsRel(it.due);
         ch.push(
-          `<span class="su-c${it.due === d.t ? ' now' : ''}">Due ${esc(r === 'Today' || r === 'Tomorrow' ? r.toLowerCase() : r)}</span>`,
+          `<span class="su-c${it.due === d.t ? ' now' : ''}">Due ` +
+            esc(r === 'Today' || r === 'Tomorrow' ? r.toLowerCase() : r) +
+            `</span>`,
         );
       }
       const w = d.waits(it);
       if (w.length)
         ch.push(
-          `<span class="su-c warn" title="${esc('Waiting on ' + w.map((x) => x.title || '(untitled)').join(', '))}">Waiting on ${esc(cut(w[0].title, 28))}${w.length > 1 ? ' +' + (w.length - 1) : ''}</span>`,
+          `<span class="su-c warn" title="` +
+            esc('Waiting on ' + w.map((x) => x.title || '(untitled)').join(', ')) +
+            `">Waiting on ${esc(cut(w[0].title, 28))}` +
+            (w.length > 1 ? ' +' + (w.length - 1) : '') +
+            `</span>`,
         );
       if ((it.prog | 0) > 0 && (it.prog | 0) < 100)
         ch.push(`<span class="su-c">${it.prog | 0}%</span>`);
@@ -138,7 +145,11 @@ const WSU = (function () {
     const mark = it.done
       ? `<span class="su-ck">${wsIc('check', 13)}</span>`
       : `<i class="ws-dot ws-tone" style="${wsTone(h == null ? -1 : h)}"></i>`;
-    return `<button type="button" class="su-t${it.done ? ' dn' : ''}" data-id="${esc(it.id)}" title="Open">${mark}<span class="su-tt">${esc(it.title || '(untitled)')}</span>${ch.join('')}${av}</button>`;
+    return (
+      `<button type="button" class="su-t${it.done ? ' dn' : ''}" data-id="${esc(it.id)}" title="Open">` +
+      `${mark}<span class="su-tt">${esc(it.title || '(untitled)')}</span>` +
+      `${ch.join('')}${av}</button>`
+    );
   }
   /* an event, milestone or deadline from the calendar */
   function occ(e, withDay) {
@@ -157,13 +168,22 @@ const WSU = (function () {
       e.k === 'ms'
         ? `<span class="su-ms ws-tone" style="${wsTone(h)}">${wsIc('ms', 13)}</span>`
         : `<i class="ws-dot ws-tone" style="${wsTone(h == null ? -1 : h)}"></i>`;
-    return `<button type="button" class="su-t" data-id="${esc(e.id)}" title="Open">${mark}${when ? `<span class="su-when">${esc(when)}</span>` : ''}<span class="su-tt">${esc(e.title || '(untitled)')}${it.loc ? ` <small>${esc(it.loc)}</small>` : ''}</span><span class="su-c">${esc(kind)}</span></button>`;
+    return (
+      `<button type="button" class="su-t" data-id="${esc(e.id)}" title="Open">` +
+      `${mark}` +
+      (when ? `<span class="su-when">${esc(when)}</span>` : '') +
+      `<span class="su-tt">${esc(e.title || '(untitled)')}` +
+      (it.loc ? ` <small>${esc(it.loc)}</small>` : '') +
+      `</span><span class="su-c">${esc(kind)}</span></button>`
+    );
   }
   function box(title, ic, rows, none, max) {
     max = max || 7;
     const more = rows.length - max;
     return (
-      `<section class="su-col"><h3>${wsIc(ic, 15)}<span>${esc(title)}</span>${rows.length ? `<span class="su-n">${rows.length}</span>` : ''}</h3>` +
+      `<section class="su-col"><h3>${wsIc(ic, 15)}<span>${esc(title)}</span>` +
+      (rows.length ? `<span class="su-n">${rows.length}</span>` : '') +
+      `</h3>` +
       (rows.length
         ? rows.slice(0, max).join('') + (more > 0 ? `<p class="su-more">and ${more} more</p>` : '')
         : `<p class="su-none">${esc(none)}</p>`) +
@@ -171,7 +191,9 @@ const WSU = (function () {
     );
   }
   const head = (k, h, sub, extra) =>
-    `<div class="su-k">${k}</div><div class="su-hrow"><h1 class="su-h">${h}</h1>${extra || ''}</div>${sub ? `<p class="su-sub">${sub}</p>` : ''}`;
+    `<div class="su-k">${k}</div><div class="su-hrow"><h1 class="su-h">${h}` +
+    `</h1>${extra || ''}</div>` +
+    (sub ? `<p class="su-sub">${sub}</p>` : '');
   const stat = (n, l, cls) =>
     `<div class="su-stat${cls ? ' ' + cls : ''}"><b>${n}</b><span>${esc(l)}</span></div>`;
 
@@ -188,7 +210,9 @@ const WSU = (function () {
     const ms = d.nextMs,
       msD = ms ? WD.diff(d.t, WD.day(ms.due || ms.start)) : 0;
     const msTxt = ms
-      ? `<span class="su-ms ws-tone" style="${wsTone(275)}">${wsIc('ms', 13)}</span> ${esc(ms.title || 'Milestone')} ${msD === 0 ? 'is today' : msD === 1 ? 'is tomorrow' : 'in ' + msD + ' days'}`
+      ? `<span class="su-ms ws-tone" style="${wsTone(275)}">${wsIc('ms', 13)}` +
+        `</span> ${esc(ms.title || 'Milestone')} ` +
+        (msD === 0 ? 'is today' : msD === 1 ? 'is tomorrow' : 'in ' + msD + ' days')
       : 'A quick round: what got done, what is next, and what is in the way.';
     const nEv = d.today.filter((e) => e.k === 'ev').length;
     S.push({
@@ -233,7 +257,9 @@ const WSU = (function () {
         key: 'stuck',
         label: 'Needs attention',
         html:
-          `<div class="su-s">${head(kick(day), 'Needs attention', 'Late tasks, and tasks that wait on another task.')}<div class="su-cols">` +
+          `<div class="su-s">` +
+          head(kick(day), 'Needs attention', 'Late tasks, and tasks that wait on another task.') +
+          `<div class="su-cols">` +
           box(
             'Overdue',
             'flag',
@@ -280,12 +306,23 @@ const WSU = (function () {
               'No deadlines this week.',
             ) +
             `</div>`
-          : `<div class="su-empty"><b>Nothing on the board for ${isMe ? 'you' : nm} this week.</b><p>Add what ${isMe ? 'you are' : 'they are'} working on as a task, and it shows up here next time.</p></div>`;
+          : `<div class="su-empty"><b>Nothing on the board for ${isMe ? 'you' : nm}` +
+            ` this week.</b><p>Add what ${isMe ? 'you are' : 'they are'}` +
+            ` working on as a task, and it shows up here next time.</p></div>`;
       S.push({
         key: 'p:' + p.email,
         label: p.name || p.email,
         person: 1,
-        html: `<div class="su-s">${head(kick(day), who + `<span>${nm}${isMe ? ' <span class="su-dim">(you)</span>' : ''}</span>`, '', `<span class="su-spk" title="Time on this slide">${wsIc('clock', 14)}<span data-spk>0:00</span></span>`)}${body}</div>`,
+        html:
+          `<div class="su-s">` +
+          head(
+            kick(day),
+            who + `<span>${nm}${isMe ? ' <span class="su-dim">(you)</span>' : ''}</span>`,
+            '',
+            `<span class="su-spk" title="Time on this slide">${wsIc('clock', 14)}` +
+              `<span data-spk>0:00</span></span>`,
+          ) +
+          `${body}</div>`,
       });
     }
 
@@ -298,7 +335,13 @@ const WSU = (function () {
         key: 'free',
         label: 'Nobody yet',
         html:
-          `<div class="su-s">${head(kick(day), 'Nobody has these yet', 'In progress or due this week, but not given to anyone. Who takes them?')}<div class="su-cols su-one">` +
+          `<div class="su-s">` +
+          head(
+            kick(day),
+            'Nobody has these yet',
+            'In progress or due this week, but not given to anyone. Who takes them?',
+          ) +
+          `<div class="su-cols su-one">` +
           box(
             'Not assigned',
             'user',
@@ -314,8 +357,18 @@ const WSU = (function () {
       key: 'end',
       label: 'Done',
       html:
-        `<div class="su-s su-cover">${head(kick(sp), 'That is the stand-up', 'Took <span data-total>0:00</span>. Next one: ' + esc(wsFmtD(nextWorkday(d.t), { weekday: 'long' })) + '.')}` +
-        `<div class="su-endb"><button type="button" class="su-btn pri" data-a="x">${wsIc('check', 16)}Finish</button><button type="button" class="su-btn" data-a="again">${wsIc('repeat', 16)}Start over</button></div></div>`,
+        `<div class="su-s su-cover">` +
+        head(
+          kick(sp),
+          'That is the stand-up',
+          'Took <span data-total>0:00</span>. Next one: ' +
+            esc(wsFmtD(nextWorkday(d.t), { weekday: 'long' })) +
+            '.',
+        ) +
+        `<div class="su-endb">` +
+        `<button type="button" class="su-btn pri" data-a="x">${wsIc('check', 16)}` +
+        `Finish</button><button type="button" class="su-btn" data-a="again">` +
+        `${wsIc('repeat', 16)}Start over</button></div></div>`,
     });
     return S;
   }
@@ -351,7 +404,9 @@ const WSU = (function () {
     o.querySelector('.su-dots').innerHTML = list
       .map(
         (x, i) =>
-          `<button type="button" class="su-dot${i === at ? ' on' : ''}" data-go="${i}" title="${esc(x.label)}" aria-label="Slide ${i + 1}: ${esc(x.label)}"${i === at ? ' aria-current="step"' : ''}></button>`,
+          `<button type="button" class="su-dot${i === at ? ' on' : ''}" data-go="${i}" title="${esc(x.label)}` +
+          `" aria-label="Slide ${i + 1}: ${esc(x.label)}"` +
+          `${i === at ? ' aria-current="step"' : ''}></button>`,
       )
       .join('');
     o.querySelector('.su-pg').style.width = (100 * (at + 1)) / list.length + '%';
@@ -414,7 +469,8 @@ const WSU = (function () {
       }
     }
   }
-  /* keys go to the slides, not to the workspace behind them; a task opened from a slide (or its menus) handles its own keys */
+  /* keys go to the slides, not to the workspace behind them; a task opened from a slide (or its
+     menus) handles its own keys */
   function kd(e) {
     if (!o || e.isComposing) return;
     if (document.querySelector('.modal,.ws-pop,.ws-pal')) return;
@@ -463,12 +519,18 @@ const WSU = (function () {
     o.setAttribute('aria-modal', 'true');
     o.setAttribute('aria-label', 'Stand-up');
     o.innerHTML =
-      `<div class="su-pg"></div><div class="su-main"></div><div class="su-bar"><span class="su-time" title="Time so far">${wsIc('clock', 14)}<span data-total>0:00</span></span>` +
+      `<div class="su-pg"></div><div class="su-main"></div><div class="su-bar">` +
+      `<span class="su-time" title="Time so far">${wsIc('clock', 14)}` +
+      `<span data-total>0:00</span></span>` +
       `<div class="su-dots"></div><span class="su-pos" aria-live="polite"></span>` +
-      `<button type="button" class="su-btn ic" data-a="prev" title="Previous (←)" aria-label="Previous">${wsIc('left', 18)}</button>` +
-      `<button type="button" class="su-btn pri" data-a="next" title="Next (→ or Space)"><span class="lbl">Next</span>${wsIc('right', 16)}</button>` +
-      `<button type="button" class="su-btn ic" data-a="fs" title="Full screen (F)" aria-label="Full screen">${wsIc('fit', 17)}</button>` +
-      `<button type="button" class="su-btn ic" data-a="x" title="Close (Esc)" aria-label="Close">${wsIc('x', 17)}</button></div>`;
+      `<button type="button" class="su-btn ic" data-a="prev" title="Previous (←)" aria-label="Previous">` +
+      `${wsIc('left', 18)}</button>` +
+      `<button type="button" class="su-btn pri" data-a="next" title="Next (→ or Space)">` +
+      `<span class="lbl">Next</span>${wsIc('right', 16)}</button>` +
+      `<button type="button" class="su-btn ic" data-a="fs" title="Full screen (F)" aria-label="Full screen">` +
+      `${wsIc('fit', 17)}</button>` +
+      `<button type="button" class="su-btn ic" data-a="x" title="Close (Esc)" aria-label="Close">` +
+      `${wsIc('x', 17)}</button></div>`;
     document.body.appendChild(o);
     document.body.classList.add('su-on');
     o.addEventListener('click', onClick);

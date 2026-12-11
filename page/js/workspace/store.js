@@ -11,12 +11,18 @@ const WSL = WSLIB,
 const WS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
 const WSI = {
   canvas:
-    '<rect x="3" y="4" width="8" height="6" rx="1.6"/><rect x="13" y="14" width="8" height="6" rx="1.6"/><path d="M11 7h2.5a3 3 0 0 1 3 3v4"/>',
+    '<rect x="3" y="4" width="8" height="6" rx="1.6"/>' +
+    '<rect x="13" y="14" width="8" height="6" rx="1.6"/>' +
+    '<path d="M11 7h2.5a3 3 0 0 1 3 3v4"/>',
   docs: '<path d="M7 3h6.5L19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM13.5 3v5.5H19M8.5 13h7M8.5 16.5h5"/>',
   tasks:
-    '<rect x="3.5" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="16.5" y="4" width="4" height="13" rx="1.5"/>',
+    '<rect x="3.5" y="4" width="5" height="16" rx="1.5"/>' +
+    '<rect x="10" y="4" width="5" height="10" rx="1.5"/>' +
+    '<rect x="16.5" y="4" width="4" height="13" rx="1.5"/>',
   timeline:
-    '<rect x="3.5" y="4.5" width="9" height="3.6" rx="1.3"/><rect x="8" y="10.2" width="9" height="3.6" rx="1.3"/><rect x="12" y="15.9" width="8.5" height="3.6" rx="1.3"/>',
+    '<rect x="3.5" y="4.5" width="9" height="3.6" rx="1.3"/>' +
+    '<rect x="8" y="10.2" width="9" height="3.6" rx="1.3"/>' +
+    '<rect x="12" y="15.9" width="8.5" height="3.6" rx="1.3"/>',
   calendar:
     '<rect x="3.5" y="5" width="17" height="15.5" rx="2.3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -29,8 +35,12 @@ const WSI = {
   note: '<path d="M5 4h14v10l-5 6H5z"/><path d="M14 20v-5a1 1 0 0 1 1-1h5"/>',
   text: '<path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/>',
   image:
-    '<rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><circle cx="9" cy="10" r="1.7"/><path d="m4 17 5-4.5 3.5 3L16 12l4 4.5"/>',
-  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/>' +
+    '<circle cx="9" cy="10" r="1.7"/>' +
+    '<path d="m4 17 5-4.5 3.5 3L16 12l4 4.5"/>',
+  link:
+    '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/>' +
+    '<path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   group:
     '<rect x="3.5" y="4.5" width="17" height="15" rx="2.2" stroke-dasharray="3 3"/><path d="M3.5 9.5h7"/>',
   task: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.3 2.4 2.4 4.6-5"/>',
@@ -40,32 +50,53 @@ const WSI = {
   flag: '<path d="M5 21V4M5 4.5h11l-2 3.5 2 3.5H5"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
-  tag: '<path d="M3.5 12.2V4.5h7.7l9 9a1.6 1.6 0 0 1 0 2.2l-5.5 5.5a1.6 1.6 0 0 1-2.2 0z"/><circle cx="8" cy="9" r="1.3"/>',
+  tag:
+    '<path d="M3.5 12.2V4.5h7.7l9 9a1.6 1.6 0 0 1 0 2.2l-5.5 5.5a1.6 1.6 0 0 1-2.2 0z"/>' +
+    '<circle cx="8" cy="9" r="1.3"/>',
   clip: '<path d="m20 11-8.2 8.2a5 5 0 0 1-7-7L13.5 3.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5L14.6 7"/>',
   filter: '<path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8z"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
   trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/>',
-  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+  copy:
+    '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/>' +
+    '<path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
   undo: '<path d="M9 7 4.5 11.5 9 16M5 11.5h9.5a5 5 0 0 1 0 10H12"/>',
   redo: '<path d="m15 7 4.5 4.5L15 16M19 11.5H9.5a5 5 0 0 0 0 10H12"/>',
-  hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10V4.8a1.5 1.5 0 0 1 3 0V11M14 10.5V6.6a1.5 1.5 0 0 1 3 0V13M17 11.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.7-2.3L4.6 14.8a1.6 1.6 0 0 1 2.4-2.1L8 14"/>',
+  hand:
+    '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10V4.8a1.5 1.5 0 0 1 3 0V11M14 10.5V6.6a1.5 1.5 0 ' +
+    '0 1 3 0V13M17 11.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.7-2.3L4.6 14.8a1.6 1.6 ' +
+    '0 0 1 2.4-2.1L8 14"/>',
   cursor: '<path d="m5 3.5 13.5 7.2-5.6 1.7L10.8 18z"/>',
-  fit: '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
+  fit:
+    '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 ' +
+    '0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
   rss: '<path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8"/><circle cx="6" cy="18" r="1.4"/>',
   repeat:
     '<path d="M17 3.5 20.5 7 17 10.5M3.5 11V9a2 2 0 0 1 2-2h15M7 20.5 3.5 17 7 13.5M20.5 13v2a2 2 0 0 1-2 2h-15"/>',
   projects:
-    '<rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/>',
-  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/>',
-  kbd: '<rect x="2.5" y="6" width="19" height="12" rx="2.4"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/>',
+    '<rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/>' +
+    '<rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/>' +
+    '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/>' +
+    '<rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/>',
+  grid:
+    '<rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/>' +
+    '<rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/>' +
+    '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/>' +
+    '<rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/>',
+  kbd:
+    '<rect x="2.5" y="6" width="19" height="12" rx="2.4"/>' +
+    '<path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   surveys:
-    '<rect x="4.5" y="3.5" width="15" height="17.5" rx="2.4"/><path d="M8.5 3.5V2.5h7v1M8.5 9.5h.01M8.5 13.5h.01M8.5 17.5h.01M11.5 9.5h4M11.5 13.5h4M11.5 17.5h2.5"/>',
+    '<rect x="4.5" y="3.5" width="15" height="17.5" rx="2.4"/>' +
+    '<path d="M8.5 3.5V2.5h7v1M8.5 9.5h.01M8.5 13.5h.01M8.5 17.5h.01M11.5 9.5h4M11.5 13.5h4M11.5 17.5h2.5"/>',
   dep: '<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a3 3 0 0 1 3 3v6.8"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
 };
 const wsIc = (n, s, cls) =>
-  `<svg class="wsi${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${WSI[n] || ''}</svg>`;
+  `<svg class="wsi${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true"` +
+  (s ? ` style="width:${s}px;height:${s}px"` : '') +
+  `>${WSI[n] || ''}</svg>`;
 const WS_VIEWS = [
   ['projects', 'Projects'],
   ['canvas', 'Canvas'],
@@ -74,7 +105,8 @@ const WS_VIEWS = [
   ['calendar', 'Calendar'],
   ['surveys', 'Surveys'],
 ];
-/* the views that need the hidden workspace of the home page / a team (Projects is the dashboard itself) */
+/* the views that need the hidden workspace of the home page / a team (Projects is the dashboard
+   itself) */
 const WS_REAL = WS_VIEWS.map((v) => v[0]).filter((id) => id !== 'projects');
 const WS_HUES = [8, 28, 44, 142, 172, 212, 245, 275, 330, -1];
 const WS_PRI = [
@@ -150,7 +182,8 @@ function wsPeopleList() {
   );
 }
 
-/* ---------- the shared store: tasks, milestones, events, canvas cards and connections live inside the project's Yjs document ---------- */
+/* ---------- the shared store: tasks, milestones, events, canvas cards and connections live inside
+   the project's Yjs document ---------- */
 const WSD = (function () {
   const ORIGIN = { wsTx: 1 };
   const S = {
@@ -336,7 +369,8 @@ const WSD = (function () {
     can,
     tx,
     cfg,
-    /* the next change starts a new undo step instead of joining the previous one (used for adding, moving and deleting things) */
+    /* the next change starts a new undo step instead of joining the previous one (used for adding,
+       moving and deleting things) */
     stop() {
       if (um) um.stopCapturing();
     },
@@ -399,7 +433,8 @@ const WSD = (function () {
           prev = ords[idx - 1],
           next = ords[idx];
         if (prev != null && next != null && Math.abs(next - prev) < 1e-3) {
-          /* the gap has become too small: spread the whole column out again (S.items is stale inside this transaction, so work from the local list) */
+          /* the gap has become too small: spread the whole column out again (S.items is stale
+             inside this transaction, so work from the local list) */
           ords = L.map((t, i) => (i + 1) * 1024);
           L.forEach((t, i) => patch(mI, t.id, { ord: ords[i] }));
           prev = ords[idx - 1];
@@ -457,7 +492,8 @@ const WSD = (function () {
       tx(() => mE.delete(id));
     },
     batch: tx,
-    /* surveys: the settings of a survey and its questions (the answers of respondents are kept by the server) */
+    /* surveys: the settings of a survey and its questions (the answers of respondents are kept by
+       the server) */
     svs: () =>
       [...S.svs.values()].sort(
         (a, b) => (a.ord || 0) - (b.ord || 0) || String(a.id).localeCompare(b.id),
@@ -479,7 +515,8 @@ const WSD = (function () {
     setSv(id, f) {
       return patch(mS, id, f);
     },
-    /* removing a survey cannot be undone (its answers on the server go with it), so this is deliberately not an undo step */
+    /* removing a survey cannot be undone (its answers on the server go with it), so this is
+       deliberately not an undo step */
     delSv(id) {
       if (!can()) return false;
       y.transact(() => {

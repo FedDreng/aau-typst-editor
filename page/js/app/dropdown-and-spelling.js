@@ -17,7 +17,23 @@ const SPELL_LANGS = [
 const ddOn = {};
 function ddHtml(id, items, cur) {
   const c = items.find((x) => x[0] === cur) || items[0] || ['', ''];
-  return `<div class="dd" data-dd="${esc(id)}"><button type="button" class="ddb" aria-haspopup="listbox" aria-expanded="false"><span class="ddv">${esc(c[1])}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddl" role="listbox" hidden>${items.map(([v, l]) => `<button type="button" role="option" class="ddo${v === c[0] ? ' on' : ''}" data-v="${esc(v)}" aria-selected="${v === c[0]}"><span class="ddt">${esc(l)}</span><svg class="ddk" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button>`).join('')}</div></div>`;
+  return (
+    `<div class="dd" data-dd="${esc(id)}">` +
+    `<button type="button" class="ddb" aria-haspopup="listbox" aria-expanded="false">` +
+    `<span class="ddv">${esc(c[1])}</span>` +
+    `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/>` +
+    `</svg></button><div class="ddl" role="listbox" hidden>` +
+    items
+      .map(
+        ([v, l]) =>
+          `<button type="button" role="option" class="ddo${v === c[0] ? ' on' : ''}" data-v="${esc(v)}" aria-selected="` +
+          `${v === c[0]}"><span class="ddt">${esc(l)}</span>` +
+          `<svg class="ddk" viewBox="0 0 24 24" aria-hidden="true">` +
+          `<path d="m5 12.5 4.5 4.5L19 7"/></svg></button>`,
+      )
+      .join('') +
+    `</div></div>`
+  );
 }
 function ddClose(except) {
   document.querySelectorAll('.dd.open').forEach((d) => {
@@ -103,7 +119,8 @@ ddOn.splang = (v) => {
   applySpell();
 };
 
-/* spell checker: the editor underlines misspelled words in normal text and offers suggestions on right-click */
+/* spell checker: the editor underlines misspelled words in normal text and offers suggestions on
+   right-click */
 let pdCache = null;
 const personalDict = () => {
   if (!pdCache) {

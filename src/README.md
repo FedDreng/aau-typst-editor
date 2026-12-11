@@ -18,7 +18,9 @@ The last three are plain scripts with no build step: the page includes them with
 
 ## The two bundles
 
-`collab.js` and `spell-worker.js` (in the top folder) are built from these files together with the libraries they `import`, and minified. The server sends them to the browser as they are, so **a change in `src/` only reaches the browser after a rebuild.** The libraries inside and their licences are listed in [`../THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md).
+`collab.js` and `spell-worker.js` (in the top folder) are built from these files together with the libraries they `import`. The server sends them to the browser as they are, so **a change in `src/` only reaches the browser after a rebuild.** The libraries inside and their licences are listed in [`../THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md).
+
+They are not minified, so you can read them: real names, one statement per line, and each part starts with a comment naming the file it came from (`// node_modules/yjs/dist/yjs.mjs`, `// typst-complete.js`). Our own code comes last. The build leaves comments out, so read our files here, where they are explained. Browsers get the compressed `.br` copies: 270 KB for `collab.js` (176 KB if it were minified), downloaded once per release and then cached.
 
 ### Rebuilding
 
@@ -33,7 +35,7 @@ npm run build
 ```
 
 - `npm install` puts esbuild and the libraries in `src/node_modules/` (about 40 MB, never committed). Their exact versions are pinned in `package.json` and `package-lock.json`, so building files you have not changed gives exactly the `collab.js` and `spell-worker.js` that are in the repository.
-- `npm run build` runs [`build.js`](build.js). It writes both bundles to the top folder, puts the comment that names the libraries inside at the top of each, and makes their `.br` copies again.
+- `npm run build` runs [`build.js`](build.js). It writes both bundles to the top folder, puts a comment at the top of each (what it is, that it is generated, which libraries are inside), and makes their `.br` copies again.
 
 Then start the server and try what you changed, and the things that are easy to break: typing, live editing in two windows, autocomplete, spell checking, Vim keys, bookmarks and comments. The page loads `collab.js?v=<fingerprint>`, so browsers pick up a new build at once.
 

@@ -48,7 +48,8 @@ const present = (email, d) => {
   for (const c of r.conns.keys()) if (c.email === email) return true;
   return false;
 };
-// opening (or leaving) a project clears its updates: mark its notifications read and remember when they last saw it
+// opening (or leaving) a project clears its updates: mark its notifications read and remember when
+// they last saw it
 function seenDoc(email, d) {
   const u = db.users[email];
   if (!u) return;

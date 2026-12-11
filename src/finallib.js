@@ -1,9 +1,13 @@
-/* finallib.js - the .final screenplay format: reading, writing, Fountain conversion and script statistics.
-   Plain JavaScript with no dependencies. It runs in the browser (window.FinalLib) and in Node.js (require).
+/* finallib.js - the .final screenplay format: reading, writing, Fountain conversion and script
+   statistics.
+   Plain JavaScript with no dependencies. It runs in the browser (window.FinalLib) and in Node.js
+   (require).
 
    A .final file is JSON that the Typst compiler can read directly (json("script.final")).
-   It is written with ONE RECORD PER LINE, and every record line ends with a comma (an empty {} closes each list).
-   That makes it safe for real-time co-writing: adding, deleting or editing a block only ever touches its own line. */
+   It is written with ONE RECORD PER LINE, and every record line ends with a comma (an empty {}
+   closes each list).
+   That makes it safe for real-time co-writing: adding, deleting or editing a block only ever
+   touches its own line. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.FinalLib = factory();
@@ -362,7 +366,8 @@
   }
 
   /* the editor's way in: the file as lines AND records that line up one to one with them.
-     { ok, doc, lines, reg, top }  or  { ok:false, error, doc? }  (doc is set when the content is fine but the layout was changed by hand) */
+     { ok, doc, lines, reg, top }  or  { ok:false, error, doc? }  (doc is set when the content is
+     fine but the layout was changed by hand) */
   function read(text) {
     const lines = String(text).split('\n');
     const sc = scan(lines);
@@ -406,9 +411,11 @@
     return { ok: true, doc, lines, reg: sc.reg, top: sc.top };
   }
 
-  // ---------- the binder: documents and folders are marker blocks { t:'doc', x:'', ti:'Title', lv:0, f:1?, id } inside the one script ----------
+  // ---------- the binder: documents and folders are marker blocks { t:'doc', x:'', ti:'Title',
+  // lv:0, f:1?, id } inside the one script ----------
   const newId = () => Math.random().toString(36).slice(2, 8);
-  /* the tree as a flat list in script order. A script that does not start with a marker has a first, unnamed document. */
+  /* the tree as a flat list in script order. A script that does not start with a marker has a
+     first, unnamed document. */
   function docs(doc) {
     const bl = doc.blocks,
       out = [];
@@ -437,7 +444,8 @@
     }
     return out;
   }
-  /* moving [i, sub) so that it lands before block index `at` (a marker, or the end) at level lv. returns what to delete and insert, or null */
+  /* moving [i, sub) so that it lands before block index `at` (a marker, or the end) at level lv.
+     returns what to delete and insert, or null */
   function planMove(doc, i, at, lv) {
     const list = docs(doc),
       d = list.find((x) => x.i === i && !x.virtual);
@@ -819,7 +827,8 @@
       }
       out.push({ t: 'action', x: para.map(escapeFromFountain).join('\n') });
     }
-    // Fountain's markup is already *italic* **bold** _underline_, which is also what .final uses, so the text is kept as it is
+    // Fountain's markup is already *italic* **bold** _underline_, which is also what .final uses,
+    // so the text is kept as it is
     if (!out.length) out.push({ t: 'action', x: '' });
     return doc;
   }
@@ -878,7 +887,8 @@
       else
         body.push(/^[A-Z0-9 .'()\-]+$/.test(x) || /^(INT|EXT|EST|I\/E)[. ]/i.test(x) ? '!' + x : x);
     }
-    // glue a speech together (no blank lines inside it), everything else is separated by a blank line
+    // glue a speech together (no blank lines inside it), everything else is separated by a blank
+    // line
     let text = '';
     for (let k = 0; k < body.length; k++) {
       const l = body[k];

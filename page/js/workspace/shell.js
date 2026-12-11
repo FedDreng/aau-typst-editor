@@ -71,7 +71,8 @@ const WS = {
     scope = proj.team || '';
     store.set('aau:scope', scope);
     wsDashLoad();
-    /* views are drawn once the workspace data has arrived, so nobody sees an empty board (or "make your first survey") that then fills up */
+    /* views are drawn once the workspace data has arrived, so nobody sees an empty board (or "make
+       your first survey") that then fills up */
     WS.synced = !!(provider && provider.synced);
     clearTimeout(WS.slowT);
     if (!WS.synced && provider) {
@@ -168,7 +169,9 @@ const WS = {
       if (!WS.synced) {
         if (!host.querySelector('.ws-wait')) {
           const nm = (WS_VIEWS.find((x) => x[0] === id) || [, ''])[1];
-          host.innerHTML = `<div class="ws-wait"><span class="pv-spin"></span><span>Loading ${esc(nm.toLowerCase())}…</span></div>`;
+          host.innerHTML =
+            `<div class="ws-wait"><span class="pv-spin"></span><span>Loading ` +
+            `${esc(nm.toLowerCase())}…</span></div>`;
         }
         WS.drawn[id] = -1;
       } else if (
@@ -181,7 +184,8 @@ const WS = {
         } catch (e) {
           console.error(e);
           host.innerHTML =
-            '<div class="ws-empty"><b>Something went wrong showing this view.</b><p>Try another tab and come back.</p></div>';
+            '<div class="ws-empty"><b>Something went wrong showing this view.</b>' +
+            '<p>Try another tab and come back.</p></div>';
         }
       }
       wsRenderSide();
@@ -254,7 +258,15 @@ const WS = {
       cur = home ? 'projects' : WS.tab;
     const h = WS_VIEWS.map(([id, t], i) => {
       const on = cur === id;
-      return `<button type="button" role="tab" class="wst${on ? ' on' : ''}" data-wsv="${id}" aria-selected="${on}" tabindex="${on ? 0 : -1}" title="${t} (${wsKbd('Ctrl')}+${i + 1} or Alt+${i + 1})">${wsIc(id)}<span>${t}</span>${id === 'tasks' && od ? `<i class="wsb" title="${od} overdue">${od > 9 ? '9+' : od}</i>` : ''}</button>`;
+      return (
+        `<button type="button" role="tab" class="wst${on ? ' on' : ''}" data-wsv="${id}" aria-selected="${on}" tabindex="` +
+        `${on ? 0 : -1}" title="${t} (${wsKbd('Ctrl')}+${i + 1} or Alt+${i + 1})">` +
+        `${wsIc(id)}<span>${t}</span>` +
+        (id === 'tasks' && od
+          ? `<i class="wsb" title="${od} overdue">${od > 9 ? '9+' : od}</i>`
+          : '') +
+        `</button>`
+      );
     }).join('');
     for (const id of ['wstabs', 'wstabs2']) {
       const el = $(id);
@@ -282,7 +294,8 @@ const WS = {
     wsKeys();
   },
 };
-/* the tab bar shows a label on every tab when the header has room, and only on the active one when it does not */
+/* the tab bar shows a label on every tab when the header has room, and only on the active one when
+   it does not */
 function wsFitTabs() {
   const nav = document.getElementById('wstabs');
   if (!nav || !nav.isConnected || getComputedStyle(nav).display === 'none') return;
@@ -441,7 +454,8 @@ const wsRecent = () => {
   }
 };
 
-/* ---------- the projects of the home page / team (for links from tasks and the canvas, and the sidebar) ---------- */
+/* ---------- the projects of the home page / team (for links from tasks and the canvas, and the
+   sidebar) ---------- */
 let wsWant = null,
   wsDash = null,
   wsDashFor = null,
@@ -491,7 +505,8 @@ function wsOpenProjectRef(n) {
   if (!p) return;
   openProject(p.code).catch((x) => toast(x.message || 'That project could not be opened'));
 }
-/* where a tab leads: Projects is the dashboard, every other tab is a view of the workspace of this home page or team */
+/* where a tab leads: Projects is the dashboard, every other tab is a view of the workspace of this
+   home page or team */
 function wsGo(id) {
   if (mode === 'dash') {
     if (id === 'projects') {
@@ -540,7 +555,12 @@ function wsRenderSide() {
           ? 275
           : (WSD.col(e.item.col) || {}).h;
     const late = e.late;
-    return `<button type="button" class="ws-row" data-wsa="open-item" data-id="${esc(e.id)}"><i class="ws-dot ws-tone" style="${wsTone(c == null ? -1 : c)}"></i><span class="ws-rt">${esc(e.title || '(untitled)')}</span><small class="${late ? 'late' : ''}">${late ? 'Overdue' : esc(wsRel(e.s))}</small></button>`;
+    return (
+      `<button type="button" class="ws-row" data-wsa="open-item" data-id="${esc(e.id)}">` +
+      `<i class="ws-dot ws-tone" style="${wsTone(c == null ? -1 : c)}"></i>` +
+      `<span class="ws-rt">${esc(e.title || '(untitled)')}</span><small class="${late ? 'late' : ''}">` +
+      `${late ? 'Overdue' : esc(wsRel(e.s))}</small></button>`
+    );
   };
   const tm = proj.team
     ? typeof dd !== 'undefined' && dd && dd.team && dd.team.code === proj.team
@@ -550,8 +570,16 @@ function wsRenderSide() {
         : null
     : null;
   const head = tm
-    ? `<div class="ws-proj ws-scope">${teamAvatarHtml(tm, 32)}<span class="ws-ptxt"><b>${esc(tm.name)}</b><small>Team workspace</small></span></div>`
-    : `<div class="ws-proj ws-scope"><span class="ws-pico">${esc(((me && me.name) || '?').trim().slice(0, 1).toUpperCase())}</span><span class="ws-ptxt"><b>${proj.team ? 'Team workspace' : 'My workspace'}</b><small>${proj.team ? 'Shared with the team' : 'Only you can see this'}</small></span></div>`;
+    ? `<div class="ws-proj ws-scope">${teamAvatarHtml(tm, 32)}` +
+      `<span class="ws-ptxt"><b>${esc(tm.name)}</b>` +
+      `<small>Team workspace</small></span></div>`
+    : `<div class="ws-proj ws-scope"><span class="ws-pico">` +
+      esc(((me && me.name) || '?').trim().slice(0, 1).toUpperCase()) +
+      `</span><span class="ws-ptxt"><b>` +
+      (proj.team ? 'Team workspace' : 'My workspace') +
+      `</b><small>` +
+      (proj.team ? 'Shared with the team' : 'Only you can see this') +
+      `</small></span></div>`;
   const pl =
     projs === null
       ? '<p class="ws-none">Loading…</p>'
@@ -560,22 +588,46 @@ function wsRenderSide() {
             .slice(0, 40)
             .map(
               (p) =>
-                `<button type="button" class="ws-row" draggable="true" data-wsa="open-proj" data-c="${esc(p.code)}" data-t="${esc(p.title)}" title="Open ${esc(p.title)}">${wsIc('docs', 16, 'ws-ri')}<span class="ws-rt">${esc(p.title || 'Untitled')}</span></button>`,
+                `<button type="button" class="ws-row" draggable="true" data-wsa="open-proj" data-c="${esc(p.code)}" data-t="` +
+                `${esc(p.title)}" title="Open ${esc(p.title)}">` +
+                `${wsIc('docs', 16, 'ws-ri')}<span class="ws-rt">` +
+                `${esc(p.title || 'Untitled')}</span></button>`,
             )
             .join('') +
           (projs.length > 40
-            ? `<button type="button" class="ws-row dim" data-wsa="all-proj"><span class="ws-rt">All ${projs.length} projects…</span></button>`
+            ? `<button type="button" class="ws-row dim" data-wsa="all-proj">` +
+              `<span class="ws-rt">All ${projs.length} projects…</span></button>`
             : '')
         : '<p class="ws-none">No projects here yet.</p>';
   el.innerHTML =
     head +
     (can
-      ? `<div class="ws-new"><button type="button" data-wsa="new-task">${wsIc('plus', 15)}Task</button><button type="button" data-wsa="new-note">${wsIc('plus', 15)}Note</button><button type="button" data-wsa="new-event">${wsIc('plus', 15)}Event</button></div>`
+      ? `<div class="ws-new"><button type="button" data-wsa="new-task">` +
+        `${wsIc('plus', 15)}Task</button>` +
+        `<button type="button" data-wsa="new-note">${wsIc('plus', 15)}` +
+        `Note</button><button type="button" data-wsa="new-event">` +
+        `${wsIc('plus', 15)}Event</button></div>`
       : '') +
-    `<button type="button" class="ws-standup" data-wsa="standup"${WS.synced ? '' : ' disabled'}><span class="ws-standi">${wsIc('play', 14)}</span><span class="ws-ptxt"><b>Start the stand-up</b><small>Today's tasks as slides</small></span></button>` +
-    `<div class="ws-sec"><div class="ws-st"><span>Projects</span><button type="button" class="ws-ib" data-wsa="all-proj" title="All projects" aria-label="All projects">${wsIc('projects', 16)}</button></div>${pl}</div>` +
-    `<div class="ws-sec"><div class="ws-st"><span>Coming up</span></div>${!WS.synced ? '<p class="ws-none">Loading…</p>' : up.length ? up.map(row).join('') : '<p class="ws-none">Nothing scheduled. Give a task a date, or add an event, and it shows up here.</p>'}</div>` +
-    `<div class="ws-foot"><button type="button" data-wsa="feed">${wsIc('rss', 15)}Calendar feed</button><button type="button" data-wsa="keys">${wsIc('kbd', 15)}Shortcuts</button></div>`;
+    `<button type="button" class="ws-standup" data-wsa="standup"` +
+    `${WS.synced ? '' : ' disabled'}><span class="ws-standi">` +
+    `${wsIc('play', 14)}</span><span class="ws-ptxt">` +
+    `<b>Start the stand-up</b><small>Today's tasks as slides</small></span>` +
+    `</button>` +
+    `<div class="ws-sec"><div class="ws-st"><span>Projects</span>` +
+    `<button type="button" class="ws-ib" data-wsa="all-proj" title="All projects" aria-label="All projects">` +
+    `${wsIc('projects', 16)}</button></div>${pl}</div>` +
+    `<div class="ws-sec"><div class="ws-st"><span>Coming up</span></div>` +
+    (!WS.synced
+      ? '<p class="ws-none">Loading…</p>'
+      : up.length
+        ? up.map(row).join('')
+        : '<p class="ws-none">Nothing scheduled. Give a task a date, or add an event, ' +
+          'and it shows up here.</p>') +
+    `</div>` +
+    `<div class="ws-foot"><button type="button" data-wsa="feed">` +
+    `${wsIc('rss', 15)}Calendar feed</button>` +
+    `<button type="button" data-wsa="keys">${wsIc('kbd', 15)}` +
+    `Shortcuts</button></div>`;
   el.scrollTop = st;
   if (typeof fillAvatars === 'function') fillAvatars(el);
 }

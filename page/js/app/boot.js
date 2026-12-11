@@ -64,7 +64,8 @@ document.addEventListener('visibilitychange', () => {
   );
   try {
     const mod = await import('./typst-all-in-one.js');
-    // packages come from this server (bundled in pkg/, or fetched once from the official registry by the server and kept), never straight from the internet
+    // packages come from this server (bundled in pkg/, or fetched once from the official registry
+    // by the server and kept), never straight from the internet
     mod.FetchPackageRegistry.prototype.pullPackageData = function (spec) {
       if (spec && spec.namespace && spec.namespace !== 'preview') return undefined;
       try {
@@ -95,7 +96,8 @@ document.addEventListener('visibilitychange', () => {
     if (bufs.length) mod.$typst.use(mod.TypstSnippet.preloadFonts(bufs));
     mod.$typst.use(mod.TypstSnippet.fetchPackageRegistry());
     window.$typst = mod.$typst;
-    // set the compiler and renderer up in the background right away (while somebody is still logging in); anything that needs them waits in prepare()
+    // set the compiler and renderer up in the background right away (while somebody is still
+    // logging in); anything that needs them waits in prepare()
     warmP = (async () => {
       await mod.$typst.getCompiler();
       await mod.$typst.getRenderer();

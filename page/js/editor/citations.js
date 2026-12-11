@@ -103,10 +103,16 @@ function openCite() {
       const list = allCites();
       if (adding) {
         c.innerHTML =
-          `<b>Add a reference</b><p class="mm">Paste a BibTeX entry (most library sites, Google Scholar and DOI pages offer one under "Cite" or "Export"). It is saved to your bibliography file.</p>` +
-          `<textarea id="bibin" rows="9" spellcheck="false" placeholder="@article{key2024, ...}">${esc(draft)}</textarea>` +
+          `<b>Add a reference</b>` +
+          `<p class="mm">Paste a BibTeX entry (most library sites, Google Scholar and ` +
+          `DOI pages offer one under "Cite" or "Export"). It is saved to your bibliography ` +
+          `file.</p>` +
+          `<textarea id="bibin" rows="9" spellcheck="false" placeholder="@article{key2024, ...}">` +
+          `${esc(draft)}</textarea>` +
           (err ? `<p class="mm" style="color:var(--err)">${esc(err)}</p>` : '') +
-          `<div class="row"><button data-r="skel">Insert example</button><button data-r="back">Back</button><button class="primary" data-r="add">Add reference</button></div>`;
+          `<div class="row"><button data-r="skel">Insert example</button>` +
+          `<button data-r="back">Back</button>` +
+          `<button class="primary" data-r="add">Add reference</button></div>`;
         const ta = c.querySelector('#bibin');
         ta.focus();
         ta.oninput = () => {
@@ -169,19 +175,26 @@ function openCite() {
             (x.key + ' ' + x.author + ' ' + x.title + ' ' + x.year).toLowerCase().includes(ql),
         );
       c.innerHTML =
-        `<b>Cite a source</b><input type="text" id="cq" value="${esc(q)}" placeholder="Search by author, title, year or key" autocomplete="off" spellcheck="false">` +
+        `<b>Cite a source</b><input type="text" id="cq" value="${esc(q)}` +
+        `" placeholder="Search by author, title, year or key" autocomplete="off" spellcheck="false">` +
         `<div class="ppl">` +
         (shown.length
           ? shown
               .map(
                 (x) =>
-                  `<button class="cit" data-k="${esc(x.key)}"><span><b>${esc(x.key)}</b> <small>${esc(citeDetail(x))}</small></span></button>`,
+                  `<button class="cit" data-k="${esc(x.key)}"><span><b>${esc(x.key)}` +
+                  `</b> <small>${esc(citeDetail(x))}</small></span></button>`,
               )
               .join('')
-          : `<p class="mm">${list.length ? 'Nothing matches your search.' : 'No references yet. Add one to get started.'}</p>`) +
+          : `<p class="mm">` +
+            (list.length
+              ? 'Nothing matches your search.'
+              : 'No references yet. Add one to get started.') +
+            `</p>`) +
         `</div>` +
         (!hasBib()
-          ? `<p class="mm">Your document does not print a reference list yet. <button class="link" data-r="addbib">Add one to main.typ</button></p>`
+          ? `<p class="mm">Your document does not print a reference list yet. <button class="link" data-r="addbib">Add ` +
+            `one to main.typ</button></p>`
           : '') +
         `<div class="row"><button data-r="new">+ Add a reference</button><button data-r="x">Close</button></div>`;
       const qi = c.querySelector('#cq');

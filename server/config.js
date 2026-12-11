@@ -34,7 +34,8 @@ const ADMINS = (process.env.ADMIN_EMAILS || '')
 // ---- folders
 // the folder the editor is installed in (server.js, the page, fonts, templates)
 const APP_DIR = path.join(__dirname, '..');
-// everything people make is kept in DATA_DIR (by default the install folder itself); DEPLOY.md lists what is in it
+// everything people make is kept in DATA_DIR (by default the install folder itself); DEPLOY.md
+// lists what is in it
 const DATA_DIR = process.env.DATA_DIR || APP_DIR;
 const DATA_FILE = path.join(DATA_DIR, 'data.json'); // accounts, teams, the project list, comments, chat
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads'); // files uploaded to projects
@@ -49,7 +50,8 @@ for (const x of [UPLOADS_DIR, THUMBS_DIR, AVATARS_DIR, DOCS_DIR, BACKUPS_DIR, SU
 // ---- the time zone in which the daily typing statistics (Wrapped, the team heatmap) are cut
 const STATS_TZ = process.env.STATS_TZ || 'Europe/Copenhagen';
 
-// ---- the GitHub App (for pushing to and pulling from GitHub): read from github-app.json, or from environment variables
+// ---- the GitHub App (for pushing to and pulling from GitHub): read from github-app.json, or from
+// environment variables
 let appJson = {},
   GITHUB_APP_NOTE = '';
 {
@@ -98,7 +100,9 @@ let appJson = {},
         ? ' Files in the server folder with similar names: ' +
           near.map((n) => '"' + n + '"').join(', ') +
           '.'
-        : ' The server folder has no file with a similar name, so the file is probably in a different folder (for example from an older download). The server folder is ' +
+        : ' The server folder has no file with a similar name, so the file is probably ' +
+          'in a different folder (for example from an older download). The server folder ' +
+          'is ' +
           APP_DIR +
           '.');
   }
@@ -113,7 +117,8 @@ const GITHUB = {
   web: String(process.env.GITHUB_WEB_URL || 'https://github.com').replace(/\/+$/, ''),
   api: String(process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, ''),
 };
-// people sometimes paste the whole address (https://github.com/apps/aau-typst) instead of just the name: keep only the name
+// people sometimes paste the whole address (https://github.com/apps/aau-typst) instead of just the
+// name: keep only the name
 {
   const raw = String(GITHUB.slug || '')
       .trim()

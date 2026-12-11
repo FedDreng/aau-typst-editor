@@ -69,9 +69,20 @@
   <div class="sp"></div><nav id="wstabs" role="tablist" aria-label="Workspace views"></nav><div class="sp"></div>
   <div id="users"></div>
   <button id="share" class="primary">Share</button>
-  <div id="gitwrap" class="gitgrp" style="display:none" role="group" aria-label="GitHub"><span class="gi" aria-hidden="true"></span><span class="gsep"></span><button id="gitpush" aria-label="Push to GitHub"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button id="gitpull" aria-label="Pull from GitHub"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
+  <div id="gitwrap" class="gitgrp" style="display:none" role="group" aria-label="GitHub">
+    <span class="gi" aria-hidden="true"></span>
+    <span class="gsep"></span>
+    <button id="gitpush" aria-label="Push to GitHub"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    <button id="gitpull" aria-label="Pull from GitHub"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+  </div>
   <div id="dlwrap"><button id="dl" class="primary" title="Download" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg><span>Download</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-    <div id="dlmenu" hidden><button data-dl="pdf">PDF document</button><button data-dl="pdfa" title="Archive format (PDF/A-2b) that some schools ask for">PDF/A (archive)</button><button data-dl="png">PNG images…</button><button data-dl="svg">SVG pages…</button><button data-dl="zip">ZIP with all files</button></div></div>
+    <div id="dlmenu" hidden>
+      <button data-dl="pdf">PDF document</button>
+      <button data-dl="pdfa" title="Archive format (PDF/A-2b) that some schools ask for">PDF/A (archive)</button>
+      <button data-dl="png">PNG images…</button>
+      <button data-dl="svg">SVG pages…</button>
+      <button data-dl="zip">ZIP with all files</button>
+    </div></div>
   <button id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><div id="acct" style="display:none"><button id="acctbtn" title="Account" aria-haspopup="true"></button><div id="acctmenu" hidden></div></div>
   <input type="file" id="avin" accept="image/*" hidden>
 </header>
@@ -92,13 +103,38 @@
     <button data-tab="settings" title="Project settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </nav><div id="side-body"></div></aside><div class="grip" id="sdiv" title="Drag to resize"></div>
   <section class="pane" id="epane">
-    <div class="bar"><span id="fname">No file</span><span class="bgrp"><button id="wslinks" hidden title="Linked tasks" aria-label="Tasks and cards linked to this file"><svg viewBox="0 0 24 24"><path d="m20 11-8.2 8.2a5 5 0 0 1-7-7L13.5 3.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5L14.6 7"/></svg><span></span></button><button id="wc" title="Word, character and page count" aria-label="Document statistics"></button><button id="bmbtn" title="Bookmark this line (Ctrl/Cmd+Alt+B)" aria-label="Bookmark this line"><svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button><button id="bibbtn" title="Add a reference (BibTeX)" aria-label="Add a reference"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6"/></svg></button><button id="tblbtn" title="Table editor" aria-label="Table editor"><svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4 10h16M4 14.5h16M9.5 10v9"/></svg></button><button id="cbtn" title="Comment on selection (Ctrl/Cmd+Shift+L)" aria-label="Add comment"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5zM12 7.5v6M9 10.5h6"/></svg></button><span id="conn"></span></span></div>
+    <div class="bar">
+      <span id="fname">No file</span>
+      <span class="bgrp">
+        <button id="wslinks" hidden title="Linked tasks" aria-label="Tasks and cards linked to this file"><svg viewBox="0 0 24 24"><path d="m20 11-8.2 8.2a5 5 0 0 1-7-7L13.5 3.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5L14.6 7"/></svg><span></span></button>
+        <button id="wc" title="Word, character and page count" aria-label="Document statistics"></button>
+        <button id="bmbtn" title="Bookmark this line (Ctrl/Cmd+Alt+B)" aria-label="Bookmark this line"><svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button>
+        <button id="bibbtn" title="Add a reference (BibTeX)" aria-label="Add a reference"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6"/></svg></button>
+        <button id="tblbtn" title="Table editor" aria-label="Table editor"><svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4 10h16M4 14.5h16M9.5 10v9"/></svg></button>
+        <button id="cbtn" title="Comment on selection (Ctrl/Cmd+Shift+L)" aria-label="Add comment"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5zM12 7.5v6M9 10.5h6"/></svg></button>
+        <span id="conn"></span>
+      </span>
+    </div>
     <div id="editor"></div><div id="spv" hidden></div>
     <div id="imgview" hidden></div>
   </section>
   <div id="divider" class="grip" title="Drag to resize"></div>
   <section class="pane" style="position:relative">
-    <div class="bar"><span>Preview <small id="pvnote" style="opacity:.7">· double-click text, or click a picture or table, to jump to the source</small></span><span class="zc"><button type="button" id="pvfol" class="ia" title="Preview follows your cursor in the markup" aria-label="Preview follows your cursor" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><span id="zoomctl"><button id="zout" title="Zoom out">&#8722;</button><button id="zval" title="Zoom presets" aria-haspopup="true">100%</button><button id="zin" title="Zoom in">+</button><div id="zmenu" hidden></div></span><button id="svbtn" hidden title="Surveys" aria-label="Survey data for your report"><svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17.5" rx="2.4"/><path d="M8.5 3.5V2.5h7v1M8.5 9.5h.01M8.5 13.5h.01M8.5 17.5h.01M11.5 9.5h4M11.5 13.5h4M11.5 17.5h2.5"/></svg><b hidden></b></button><button id="errbtn" title="Show errors" aria-label="Show errors"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg><b>1</b></button><span id="status">Loading compiler…</span></span></div>
+    <div class="bar">
+      <span>Preview <small id="pvnote" style="opacity:.7">· double-click text, or click a picture or table, to jump to the source</small></span>
+      <span class="zc">
+        <button type="button" id="pvfol" class="ia" title="Preview follows your cursor in the markup" aria-label="Preview follows your cursor" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+        <span id="zoomctl">
+          <button id="zout" title="Zoom out">&#8722;</button>
+          <button id="zval" title="Zoom presets" aria-haspopup="true">100%</button>
+          <button id="zin" title="Zoom in">+</button>
+          <div id="zmenu" hidden></div>
+        </span>
+        <button id="svbtn" hidden title="Surveys" aria-label="Survey data for your report"><svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17.5" rx="2.4"/><path d="M8.5 3.5V2.5h7v1M8.5 9.5h.01M8.5 13.5h.01M8.5 17.5h.01M11.5 9.5h4M11.5 13.5h4M11.5 17.5h2.5"/></svg><b hidden></b></button>
+        <button id="errbtn" title="Show errors" aria-label="Show errors"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg><b>1</b></button>
+        <span id="status">Loading compiler…</span>
+      </span>
+    </div>
     <div id="view"><div id="msg">Loading the Typst compiler…</div></div>
     <pre id="err"></pre>
     <div id="hist" hidden></div>

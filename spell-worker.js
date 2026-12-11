@@ -1,13 +1,1093 @@
-/*! AAU Typst Editor spell checker. Contains nspell (MIT, Titus Wormer) and is-buffer (MIT, Feross Aboukhadijeh). Built from src/ (see src/README.md). Licence texts: THIRD-PARTY-NOTICES.md, https://github.com/FedDreng/aau-typst-editor */
-(()=>{var Qe=Object.create;var J=Object.defineProperty;var er=Object.getOwnPropertyDescriptor;var rr=Object.getOwnPropertyNames;var tr=Object.getPrototypeOf,ir=Object.prototype.hasOwnProperty;var g=(e,r)=>()=>{try{return r||e((r={exports:{}}).exports,r),r.exports}catch(i){throw r=0,i}};var sr=(e,r,i,t)=>{if(r&&typeof r=="object"||typeof r=="function")for(let s of rr(r))!ir.call(e,s)&&s!==i&&J(e,s,{get:()=>r[s],enumerable:!(t=er(r,s))||t.enumerable});return e};var nr=(e,r,i)=>(i=e!=null?Qe(tr(e)):{},sr(r||!e||!e.__esModule?J(i,"default",{value:e,enumerable:!0}):i,e));var ee=g(($r,Q)=>{Q.exports=function(r){return r!=null&&r.constructor!=null&&typeof r.constructor.isBuffer=="function"&&r.constructor.isBuffer(r)}});var K=g((Vr,re)=>{"use strict";re.exports=or;var ar=[];function or(e,r){var i=0,t;if(!r)return ar;if(e.FLAG==="long"){for(t=new Array(Math.ceil(r.length/2));i<r.length;)t[i/2]=r.slice(i,i+2),i+=2;return t}return r.split(e.FLAG==="num"?",":"")}});var se=g((Hr,ie)=>{"use strict";var lr=K();ie.exports=fr;var cr=[].push,P="etaoinshrdlcumwfgypbvkjxqz".split(""),U=/\s+/,ur=["qwertzuop","yxcvbnm","qaw","say","wse","dsx","sy","edr","fdc","dx","rft","gfv","fc","tgz","hgb","gv","zhu","jhn","hb","uji","kjm","jn","iko","lkm"];function fr(e){var r=Object.create(null),i=Object.create(null),t=Object.create(null),s=[],o={in:[],out:[]},n=[],h=e.toString("utf8"),u=[],f=0,a=h.indexOf(`
-`),c,R,l,v,m,E,O,x,D,d,N,p,A;for(t.KEY=[];a>-1;)C(h.slice(f,a)),f=a+1,a=h.indexOf(`
-`,f);for(C(h.slice(f)),a=-1;++a<u.length;)if(R=u[a],c=R.split(U),l=c[0],l==="REP"){for(v=a+parseInt(c[1],10);++a<=v;)c=u[a].split(U),s.push([c[1],c[2]]);a--}else if(l==="ICONV"||l==="OCONV"){for(v=a+parseInt(c[1],10),x=o[l==="ICONV"?"in":"out"];++a<=v;)c=u[a].split(U),x.push([new RegExp(c[1],"g"),c[2]]);a--}else if(l==="COMPOUNDRULE"){for(v=a+parseInt(c[1],10);++a<=v;)for(d=u[a].split(U)[1],D=-1,n.push(d);++D<d.length;)i[d.charAt(D)]=[];a--}else if(l==="PFX"||l==="SFX"){for(v=a+parseInt(c[3],10),d={type:l,combineable:c[2]==="Y",entries:[]},r[c[1]]=d;++a<=v;){c=u[a].split(U),m=c[2],E=c[3].split("/"),O=c[4],x={add:"",remove:"",match:"",continuation:lr(t,E[1])},E&&E[0]!=="0"&&(x.add=E[0]);try{m!=="0"&&(x.remove=l==="SFX"?te(m):m),O&&O!=="."&&(x.match=l==="SFX"?te(O):hr(O))}catch{x=null}x&&d.entries.push(x)}a--}else if(l==="TRY"){for(O=c[1],p=-1,N=[];++p<O.length;)A=O.charAt(p),A.toLowerCase()===A&&N.push(A);for(p=-1;++p<P.length;)O.indexOf(P[p])<0&&N.push(P[p]);t[l]=N}else l==="KEY"?cr.apply(t[l],c[1].split("|")):l==="COMPOUNDMIN"?t[l]=Number(c[1]):l==="ONLYINCOMPOUND"?(t[l]=c[1],i[c[1]]=[]):t[l]=c[1];return isNaN(t.COMPOUNDMIN)&&(t.COMPOUNDMIN=3),t.KEY.length||(t.KEY=ur),t.TRY||(t.TRY=P.concat()),t.KEEPCASE||(t.KEEPCASE=!1),{compoundRuleCodes:i,replacementTable:s,conversion:o,compoundRules:n,rules:r,flags:t};function C(w){w=w.trim(),w&&w.charCodeAt(0)!==35&&u.push(w)}}function te(e){return new RegExp(e+"$")}function hr(e){return new RegExp("^"+e)}});var z=g((Zr,ne)=>{"use strict";ne.exports=pr;function pr(e,r){for(var i=-1;++i<r.length;)e=e.replace(r[i][0],r[i][1]);return e}});var I=g((Jr,ae)=>{"use strict";ae.exports=dr;function dr(e,r,i){return i&&r in e&&i.indexOf(e[r])>-1}});var le=g((Qr,oe)=>{"use strict";var vr=I();oe.exports=gr;function gr(e,r){var i=-1;if(e.data[r])return!vr(e.flags,"ONLYINCOMPOUND",e.data[r]);if(r.length>=e.flags.COMPOUNDMIN){for(;++i<e.compoundRules.length;)if(e.compoundRules[i].test(r))return!0}return!1}});var B=g((et,ue)=>{"use strict";var wr=z(),j=le(),G=I();ue.exports=mr;function mr(e,r,i){var t=r.trim(),s;if(!t)return null;if(t=wr(t,e.conversion.in),j(e,t))return!i&&G(e.flags,"FORBIDDENWORD",e.data[t])?null:t;if(t.toUpperCase()===t){if(s=t.charAt(0)+t.slice(1).toLowerCase(),ce(e.flags,e.data[s],i))return null;if(j(e,s))return s}if(s=t.toLowerCase(),s!==t){if(ce(e.flags,e.data[s],i))return null;if(j(e,s))return s}return null}function ce(e,r,i){return G(e,"KEEPCASE",r)||i||G(e,"FORBIDDENWORD",r)}});var he=g((rt,fe)=>{"use strict";var Cr=B();fe.exports=Or;function Or(e){return!!Cr(this,e)}});var ve=g((tt,de)=>{"use strict";de.exports=xr;function xr(e){var r=pe(e.charAt(0)),i=e.slice(1);return!i||(i=pe(i),r===i)?r:r==="u"&&i==="l"?"s":null}function pe(e){return e===e.toLowerCase()?"l":e===e.toUpperCase()?"u":null}});var Ce=g((it,me)=>{"use strict";var T=ve(),ge=z(),Rr=I(),Er=B();me.exports=Ar;var Nr=[].push;function Ar(e){var r=this,i={},t=[],s={},o,n,h=[],u,f,a,c,R,l,v,m,E,O,x,D,d,N,p,A,C,w,S,M,W,k,F;if(e=ge(e.trim(),r.conversion.in),!e||r.correct(e))return[];for(F=T(e),f=-1;++f<r.replacementTable.length;)for(n=r.replacementTable[f],a=e.indexOf(n[0]);a>-1;)h.push(e.replace(n[0],n[1])),a=e.indexOf(n[0],a+1);for(f=-1;++f<e.length;)for(m=e.charAt(f),O=e.slice(0,f),x=e.slice(f+1),d=m.toLowerCase(),D=d!==m,i={},a=-1;++a<r.flags.KEY.length;)if(E=r.flags.KEY[a],c=E.indexOf(d),!(c<0)){for(l=-1;++l<E.length;)if(l!==c){if(v=E.charAt(l),i[v])continue;i[v]=!0,D&&(v=v.toUpperCase()),h.push(O+v+x)}}for(f=-1,C=e.charAt(0),u=[""],w=1,S=0;++f<e.length;){for(m=C,C=e.charAt(f+1),O=e.slice(0,f),n=m===C?"":m+m,a=-1,R=u.length;++a<R;)a<=w&&u.push(u[a]+n),u[a]+=m;++S<3&&(w=u.length)}for(Nr.apply(h,u),u=[e],n=e.toLowerCase(),(e===n||F===null)&&u.push(e.charAt(0).toUpperCase()+n.slice(1)),n=e.toUpperCase(),e!==n&&u.push(n),o={state:{},weighted:s,suggestions:t},N=we(r,o,u,h),p=0,w=Math.min(N.length,Math.pow(Math.max(15-e.length,3),3)),M=Math.max(Math.pow(10-e.length,3),1);!t.length&&p<w;)A=p+M,we(r,o,N.slice(p,A)),p=A;for(t.sort(Ve),u=[],W=[],f=-1;++f<t.length;)k=ge(t[f],r.conversion.out),n=k.toLowerCase(),W.indexOf(n)<0&&(u.push(k),W.push(n));return u;function Ve(q,y){return He(q,y)||Ze(q,y)||Je(q,y)}function He(q,y){return s[q]===s[y]?0:s[q]>s[y]?-1:1}function Ze(q,y){var H=T(q),Z=T(y);return H===Z?0:H===F?-1:Z===F?1:void 0}function Je(q,y){return q.localeCompare(y)}}function we(e,r,i,t){var s=e.flags.TRY,o=e.data,n=e.flags,h=[],u=-1,f,a,c,R,l,v,m,E,O,x,D,d,N;if(t)for(;++u<t.length;)p(t[u],!0);for(u=-1;++u<i.length;)for(f=i[u],a="",c="",R=f.charAt(0),l=f,v=f.slice(1),m=R.toLowerCase()!==R,E=T(f),O=-1;++O<=f.length;)for(a+=c,x=l,l=v,v=l.slice(1),c=R,R=f.charAt(O+1),D=m,R&&(m=R.toLowerCase()!==R),l&&D!==m&&(p(a+A(l)),p(a+A(R)+A(c)+v)),p(a+l),l&&p(a+R+c+v),N=-1;++N<s.length;)d=s[N],D&&d!==d.toUpperCase()?(E!=="s"&&(p(a+d+x),p(a+d+l)),d=d.toUpperCase(),p(a+d+x),p(a+d+l)):(p(a+d+x),p(a+d+l));return h;function p(C,w){var S=r.state[C],M;S!==!!S&&(h.push(C),M=Er(e,C),S=M&&!Rr(n,"NOSUGGEST",o[M]),r.state[C]=S,S&&(r.weighted[C]=w?10:0,r.suggestions.push(C))),S&&r.weighted[C]++}function A(C){var w=C.charAt(0);return(w.toLowerCase()===w?w.toUpperCase():w.toLowerCase())+C.slice(1)}}});var Re=g((st,xe)=>{"use strict";var Dr=B(),Oe=I();xe.exports=qr;function qr(e){var r=this,i=Dr(r,e,!0);return{correct:r.correct(e),forbidden:!!(i&&Oe(r.flags,"FORBIDDENWORD",r.data[i])),warn:!!(i&&Oe(r.flags,"WARN",r.data[i]))}}});var Ae=g((nt,Ne)=>{"use strict";Ne.exports=Ee;function Ee(e,r,i,t){for(var s=-1,o,n,h,u,f;++s<r.entries.length;)if(o=r.entries[s],u=o.continuation,f=-1,(!o.match||o.match.test(e))&&(n=o.remove?e.replace(o.remove,""):e,n=r.type==="SFX"?n+o.add:o.add+n,t.push(n),u&&u.length))for(;++f<u.length;)h=i[u[f]],h&&Ee(n,h,i,t);return t}});var _=g((at,qe)=>{"use strict";var De=Ae();qe.exports=br;var yr=[].push,X=[];function Sr(e,r,i){var t=e[r];r in e?t===X?e[r]=i.concat():yr.apply(t,i):e[r]=i.concat()}function br(e,r,i,t){var s=-1,o,n,h,u,f,a,c;for((!("NEEDAFFIX"in t.flags)||i.indexOf(t.flags.NEEDAFFIX)<0)&&Sr(e,r,i);++s<i.length;)if(o=t.rules[i[s]],i[s]in t.compoundRuleCodes&&t.compoundRuleCodes[i[s]].push(r),o){for(a=De(r,o,t.rules,[]),n=-1;++n<a.length;)if(a[n]in e||(e[a[n]]=X),o.combineable){for(h=s;++h<i.length;)if(f=t.rules[i[h]],f&&f.combineable&&o.type!==f.type)for(c=De(a[n],f,t.rules,[]),u=-1;++u<c.length;)c[u]in e||(e[c[u]]=X)}}}});var Se=g((ot,ye)=>{"use strict";var Lr=_();ye.exports=Ur;var Mr=[];function Ur(e,r){var i=this;return Lr(i.data,e,i.data[r]||Mr,i),i}});var Le=g((lt,be)=>{"use strict";be.exports=Ir;function Ir(e){var r=this;return delete r.data[e],r}});var Ue=g((ct,Me)=>{"use strict";Me.exports=Fr;function Fr(){return this.flags.WORDCHARS||null}});var Be=g((ut,Pe)=>{"use strict";var Pr=K(),Br=_();Pe.exports=Tr;var Ie=/\s/g;function Tr(e,r,i){for(var t=e.toString("utf8"),s=t.indexOf(`
-`)+1,o=t.indexOf(`
-`,s);o>-1;)t.charCodeAt(s)!==9&&Fe(t.slice(s,o),r,i),s=o+1,o=t.indexOf(`
-`,s);Fe(t.slice(s),r,i)}function Fe(e,r,i){for(var t=e.indexOf("/"),s=e.indexOf("#"),o="",n,h;t>-1&&e.charCodeAt(t-1)===92;)e=e.slice(0,t-1)+e.slice(t),t=e.indexOf("/",t);s>-1?t>-1&&t<s?(n=e.slice(0,t),Ie.lastIndex=t+1,h=Ie.exec(e),o=e.slice(t+1,h?h.index:void 0)):n=e.slice(0,s):t>-1?(n=e.slice(0,t),o=e.slice(t+1)):n=e,n=n.trim(),n&&Br(i,n,Pr(r.flags,o.trim()),r)}});var Ye=g((ft,Te)=>{"use strict";var Yr=Be();Te.exports=Wr;function Wr(e){var r=this,i=-1,t,s,o,n;for(Yr(e,r,r.data);++i<r.compoundRules.length;){for(t=r.compoundRules[i],s="",n=-1;++n<t.length;)o=t.charAt(n),s+=r.compoundRuleCodes[o].length?"(?:"+r.compoundRuleCodes[o].join("|")+")":o;r.compoundRules[i]=new RegExp(s,"i")}return r}});var ke=g((ht,We)=>{"use strict";We.exports=kr;function kr(e){var r=this,i=e.toString("utf8").split(`
-`),t=-1,s,o,n,h;for(r.flags.FORBIDDENWORD===void 0&&(r.flags.FORBIDDENWORD=!1),h=r.flags.FORBIDDENWORD;++t<i.length;)s=i[t].trim(),s&&(s=s.split("/"),n=s[0],o=n.charAt(0)==="*",o&&(n=n.slice(1)),r.add(n,s[1]),o&&r.data[n].push(h));return r}});var je=g((pt,ze)=>{"use strict";var Ke=ee(),Kr=se();ze.exports=Y;var b=Y.prototype;b.correct=he();b.suggest=Ce();b.spell=Re();b.add=Se();b.remove=Le();b.wordCharacters=Ue();b.dictionary=Ye();b.personal=ke();function Y(e,r){var i=-1,t;if(!(this instanceof Y))return new Y(e,r);if(typeof e=="string"||Ke(e)?(typeof r=="string"||Ke(r))&&(t=[{dic:r}]):e&&("length"in e?(t=e,e=e[0]&&e[0].aff):(e.dic&&(t=[e]),e=e.aff)),!e)throw new Error("Missing `aff` in dictionary");if(e=Kr(e),this.data=Object.create(null),this.compoundRuleCodes=e.compoundRuleCodes,this.replacementTable=e.replacementTable,this.conversion=e.conversion,this.compoundRules=e.compoundRules,this.rules=e.rules,this.flags=e.flags,t)for(;++i<t.length;)t[i].dic&&this.dictionary(t[i].dic)}});var _e=nr(je()),L=new Map,V=new Set,zr=new Set(["da","de","nb"]),jr=e=>e.split(`
-`).map((r,i)=>i?r.replace(/^(\S+)\s.*$/,"$1"):r).join(`
-`);function Ge(e){if(!L.has(e)){for(;L.size>=3;)L.delete(L.keys().next().value);L.set(e,(async()=>{let r=o=>fetch(new URL("./dict/"+e+"."+o,self.location.href)).then(n=>{if(!n.ok)throw new Error("dictionary "+e+" not available");return n.text()}),[i,t]=await Promise.all([r("aff"),r("dic")]),s=(0,_e.default)(i,jr(t));for(let o of V)s.add(o);return s})().catch(r=>{throw L.delete(e),r}))}return L.get(e)}var Gr=e=>e[0].toUpperCase()+e.slice(1),$=(e,r)=>e.correct(r)||e.correct(Gr(r));function $e(e,r,i){if(r.length<8||i>2)return!1;for(let t=3;t<=r.length-3;t++){let s=r.slice(0,t),o=r.slice(t);if(!(r.length<10&&(t<4||r.length-t<4))&&($(e,s)||/[sen]$/.test(s)&&s.length>3&&$(e,s.slice(0,-1)))&&($(e,o)||$e(e,o,i+1)))return!0}return!1}var Xr=(e,r,i)=>e.correct(i)||zr.has(r)&&!/[A-ZÆØÅÄÖÜ]{2}/.test(i)&&$e(e,i.toLowerCase(),0),Xe=e=>String(e).split("+").filter(Boolean);self.onmessage=async e=>{let r=e.data;try{if(r.t==="check"){let i=Xe(r.lang),t=await Promise.all(i.map(Ge)),s=[];for(let o of r.words){if(V.has(o))continue;let n=!1;for(let h=0;h<i.length&&!n;h++)n=Xr(t[h],i[h],o);n||s.push(o)}self.postMessage({t:"checked",id:r.id,bad:s})}else if(r.t==="suggest"){let i=Xe(r.lang),t=[];for(let s of i){let o=await Ge(s);for(let n of o.suggest(r.word))t.includes(n)||t.push(n)}self.postMessage({t:"suggested",id:r.id,list:t.slice(0,6)})}else if(r.t==="add"){V.add(r.word);for(let i of L.values())try{(await i).add(r.word)}catch{}self.postMessage({t:"added",id:r.id})}}catch(i){self.postMessage({t:"error",id:r.id,msg:String(i&&i.message||i)})}};})();
+/*!
+ * spell-worker.js: the spell checker of AAU Typst Editor, run in a Web Worker so typing never
+ * waits for it (see src/spellcheck.js for the part in the editor).
+ *
+ * GENERATED FILE, do not edit it here. src/build.js builds it from src/spell-worker.js (see
+ * src/README.md). Each part starts with a comment naming the file it came from. Our own code
+ * is at the end; the build leaves comments out, so read src/spell-worker.js, where it is
+ * explained.
+ *
+ * Libraries inside: nspell (MIT, Titus Wormer) and is-buffer (MIT, Feross Aboukhadijeh).
+ * Licence texts: THIRD-PARTY-NOTICES.md, https://github.com/FedDreng/aau-typst-editor
+ */
+(() => {
+  var __create = Object.create;
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getProtoOf = Object.getPrototypeOf;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __commonJS = (cb, mod) => function __require() {
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    // If the importer is in node compatibility mode or this is not an ESM
+    // file that has been converted to a CommonJS file using a Babel-
+    // compatible transform (i.e. "__esModule" has not been set), then set
+    // "default" to the CommonJS "module.exports" for node compatibility.
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
+
+  // node_modules/is-buffer/index.js
+  var require_is_buffer = __commonJS({
+    "node_modules/is-buffer/index.js"(exports, module) {
+      module.exports = function isBuffer(obj) {
+        return obj != null && obj.constructor != null && typeof obj.constructor.isBuffer === "function" && obj.constructor.isBuffer(obj);
+      };
+    }
+  });
+
+  // node_modules/nspell/lib/util/rule-codes.js
+  var require_rule_codes = __commonJS({
+    "node_modules/nspell/lib/util/rule-codes.js"(exports, module) {
+      "use strict";
+      module.exports = ruleCodes;
+      var NO_CODES = [];
+      function ruleCodes(flags, value) {
+        var index = 0;
+        var result;
+        if (!value) return NO_CODES;
+        if (flags.FLAG === "long") {
+          result = new Array(Math.ceil(value.length / 2));
+          while (index < value.length) {
+            result[index / 2] = value.slice(index, index + 2);
+            index += 2;
+          }
+          return result;
+        }
+        return value.split(flags.FLAG === "num" ? "," : "");
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/affix.js
+  var require_affix = __commonJS({
+    "node_modules/nspell/lib/util/affix.js"(exports, module) {
+      "use strict";
+      var parse = require_rule_codes();
+      module.exports = affix;
+      var push = [].push;
+      var alphabet = "etaoinshrdlcumwfgypbvkjxqz".split("");
+      var whiteSpaceExpression = /\s+/;
+      var defaultKeyboardLayout = [
+        "qwertzuop",
+        "yxcvbnm",
+        "qaw",
+        "say",
+        "wse",
+        "dsx",
+        "sy",
+        "edr",
+        "fdc",
+        "dx",
+        "rft",
+        "gfv",
+        "fc",
+        "tgz",
+        "hgb",
+        "gv",
+        "zhu",
+        "jhn",
+        "hb",
+        "uji",
+        "kjm",
+        "jn",
+        "iko",
+        "lkm"
+      ];
+      function affix(doc) {
+        var rules = /* @__PURE__ */ Object.create(null);
+        var compoundRuleCodes = /* @__PURE__ */ Object.create(null);
+        var flags = /* @__PURE__ */ Object.create(null);
+        var replacementTable = [];
+        var conversion = { in: [], out: [] };
+        var compoundRules = [];
+        var aff = doc.toString("utf8");
+        var lines = [];
+        var last = 0;
+        var index = aff.indexOf("\n");
+        var parts;
+        var line;
+        var ruleType;
+        var count;
+        var remove;
+        var add;
+        var source;
+        var entry;
+        var position;
+        var rule;
+        var value;
+        var offset;
+        var character;
+        flags.KEY = [];
+        while (index > -1) {
+          pushLine(aff.slice(last, index));
+          last = index + 1;
+          index = aff.indexOf("\n", last);
+        }
+        pushLine(aff.slice(last));
+        index = -1;
+        while (++index < lines.length) {
+          line = lines[index];
+          parts = line.split(whiteSpaceExpression);
+          ruleType = parts[0];
+          if (ruleType === "REP") {
+            count = index + parseInt(parts[1], 10);
+            while (++index <= count) {
+              parts = lines[index].split(whiteSpaceExpression);
+              replacementTable.push([parts[1], parts[2]]);
+            }
+            index--;
+          } else if (ruleType === "ICONV" || ruleType === "OCONV") {
+            count = index + parseInt(parts[1], 10);
+            entry = conversion[ruleType === "ICONV" ? "in" : "out"];
+            while (++index <= count) {
+              parts = lines[index].split(whiteSpaceExpression);
+              entry.push([new RegExp(parts[1], "g"), parts[2]]);
+            }
+            index--;
+          } else if (ruleType === "COMPOUNDRULE") {
+            count = index + parseInt(parts[1], 10);
+            while (++index <= count) {
+              rule = lines[index].split(whiteSpaceExpression)[1];
+              position = -1;
+              compoundRules.push(rule);
+              while (++position < rule.length) {
+                compoundRuleCodes[rule.charAt(position)] = [];
+              }
+            }
+            index--;
+          } else if (ruleType === "PFX" || ruleType === "SFX") {
+            count = index + parseInt(parts[3], 10);
+            rule = {
+              type: ruleType,
+              combineable: parts[2] === "Y",
+              entries: []
+            };
+            rules[parts[1]] = rule;
+            while (++index <= count) {
+              parts = lines[index].split(whiteSpaceExpression);
+              remove = parts[2];
+              add = parts[3].split("/");
+              source = parts[4];
+              entry = {
+                add: "",
+                remove: "",
+                match: "",
+                continuation: parse(flags, add[1])
+              };
+              if (add && add[0] !== "0") {
+                entry.add = add[0];
+              }
+              try {
+                if (remove !== "0") {
+                  entry.remove = ruleType === "SFX" ? end(remove) : remove;
+                }
+                if (source && source !== ".") {
+                  entry.match = ruleType === "SFX" ? end(source) : start(source);
+                }
+              } catch (_) {
+                entry = null;
+              }
+              if (entry) {
+                rule.entries.push(entry);
+              }
+            }
+            index--;
+          } else if (ruleType === "TRY") {
+            source = parts[1];
+            offset = -1;
+            value = [];
+            while (++offset < source.length) {
+              character = source.charAt(offset);
+              if (character.toLowerCase() === character) {
+                value.push(character);
+              }
+            }
+            offset = -1;
+            while (++offset < alphabet.length) {
+              if (source.indexOf(alphabet[offset]) < 0) {
+                value.push(alphabet[offset]);
+              }
+            }
+            flags[ruleType] = value;
+          } else if (ruleType === "KEY") {
+            push.apply(flags[ruleType], parts[1].split("|"));
+          } else if (ruleType === "COMPOUNDMIN") {
+            flags[ruleType] = Number(parts[1]);
+          } else if (ruleType === "ONLYINCOMPOUND") {
+            flags[ruleType] = parts[1];
+            compoundRuleCodes[parts[1]] = [];
+          } else if (ruleType === "FLAG" || ruleType === "KEEPCASE" || ruleType === "NOSUGGEST" || ruleType === "WORDCHARS") {
+            flags[ruleType] = parts[1];
+          } else {
+            flags[ruleType] = parts[1];
+          }
+        }
+        if (isNaN(flags.COMPOUNDMIN)) {
+          flags.COMPOUNDMIN = 3;
+        }
+        if (!flags.KEY.length) {
+          flags.KEY = defaultKeyboardLayout;
+        }
+        if (!flags.TRY) {
+          flags.TRY = alphabet.concat();
+        }
+        if (!flags.KEEPCASE) {
+          flags.KEEPCASE = false;
+        }
+        return {
+          compoundRuleCodes,
+          replacementTable,
+          conversion,
+          compoundRules,
+          rules,
+          flags
+        };
+        function pushLine(line2) {
+          line2 = line2.trim();
+          if (line2 && line2.charCodeAt(0) !== 35) {
+            lines.push(line2);
+          }
+        }
+      }
+      function end(source) {
+        return new RegExp(source + "$");
+      }
+      function start(source) {
+        return new RegExp("^" + source);
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/normalize.js
+  var require_normalize = __commonJS({
+    "node_modules/nspell/lib/util/normalize.js"(exports, module) {
+      "use strict";
+      module.exports = normalize;
+      function normalize(value, patterns) {
+        var index = -1;
+        while (++index < patterns.length) {
+          value = value.replace(patterns[index][0], patterns[index][1]);
+        }
+        return value;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/flag.js
+  var require_flag = __commonJS({
+    "node_modules/nspell/lib/util/flag.js"(exports, module) {
+      "use strict";
+      module.exports = flag;
+      function flag(values, value, flags) {
+        return flags && value in values && flags.indexOf(values[value]) > -1;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/exact.js
+  var require_exact = __commonJS({
+    "node_modules/nspell/lib/util/exact.js"(exports, module) {
+      "use strict";
+      var flag = require_flag();
+      module.exports = exact;
+      function exact(context, value) {
+        var index = -1;
+        if (context.data[value]) {
+          return !flag(context.flags, "ONLYINCOMPOUND", context.data[value]);
+        }
+        if (value.length >= context.flags.COMPOUNDMIN) {
+          while (++index < context.compoundRules.length) {
+            if (context.compoundRules[index].test(value)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/form.js
+  var require_form = __commonJS({
+    "node_modules/nspell/lib/util/form.js"(exports, module) {
+      "use strict";
+      var normalize = require_normalize();
+      var exact = require_exact();
+      var flag = require_flag();
+      module.exports = form;
+      function form(context, value, all) {
+        var normal = value.trim();
+        var alternative;
+        if (!normal) {
+          return null;
+        }
+        normal = normalize(normal, context.conversion.in);
+        if (exact(context, normal)) {
+          if (!all && flag(context.flags, "FORBIDDENWORD", context.data[normal])) {
+            return null;
+          }
+          return normal;
+        }
+        if (normal.toUpperCase() === normal) {
+          alternative = normal.charAt(0) + normal.slice(1).toLowerCase();
+          if (ignore(context.flags, context.data[alternative], all)) {
+            return null;
+          }
+          if (exact(context, alternative)) {
+            return alternative;
+          }
+        }
+        alternative = normal.toLowerCase();
+        if (alternative !== normal) {
+          if (ignore(context.flags, context.data[alternative], all)) {
+            return null;
+          }
+          if (exact(context, alternative)) {
+            return alternative;
+          }
+        }
+        return null;
+      }
+      function ignore(flags, dict, all) {
+        return flag(flags, "KEEPCASE", dict) || all || flag(flags, "FORBIDDENWORD", dict);
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/correct.js
+  var require_correct = __commonJS({
+    "node_modules/nspell/lib/correct.js"(exports, module) {
+      "use strict";
+      var form = require_form();
+      module.exports = correct;
+      function correct(value) {
+        return Boolean(form(this, value));
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/casing.js
+  var require_casing = __commonJS({
+    "node_modules/nspell/lib/util/casing.js"(exports, module) {
+      "use strict";
+      module.exports = casing;
+      function casing(value) {
+        var head = exact(value.charAt(0));
+        var rest = value.slice(1);
+        if (!rest) {
+          return head;
+        }
+        rest = exact(rest);
+        if (head === rest) {
+          return head;
+        }
+        if (head === "u" && rest === "l") {
+          return "s";
+        }
+        return null;
+      }
+      function exact(value) {
+        return value === value.toLowerCase() ? "l" : value === value.toUpperCase() ? "u" : null;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/suggest.js
+  var require_suggest = __commonJS({
+    "node_modules/nspell/lib/suggest.js"(exports, module) {
+      "use strict";
+      var casing = require_casing();
+      var normalize = require_normalize();
+      var flag = require_flag();
+      var form = require_form();
+      module.exports = suggest;
+      var push = [].push;
+      function suggest(value) {
+        var self2 = this;
+        var charAdded = {};
+        var suggestions = [];
+        var weighted = {};
+        var memory;
+        var replacement;
+        var edits = [];
+        var values;
+        var index;
+        var offset;
+        var position;
+        var count;
+        var otherOffset;
+        var otherCharacter;
+        var character;
+        var group;
+        var before;
+        var after;
+        var upper;
+        var insensitive;
+        var firstLevel;
+        var previous;
+        var next;
+        var nextCharacter;
+        var max;
+        var distance;
+        var size;
+        var normalized;
+        var suggestion;
+        var currentCase;
+        value = normalize(value.trim(), self2.conversion.in);
+        if (!value || self2.correct(value)) {
+          return [];
+        }
+        currentCase = casing(value);
+        index = -1;
+        while (++index < self2.replacementTable.length) {
+          replacement = self2.replacementTable[index];
+          offset = value.indexOf(replacement[0]);
+          while (offset > -1) {
+            edits.push(value.replace(replacement[0], replacement[1]));
+            offset = value.indexOf(replacement[0], offset + 1);
+          }
+        }
+        index = -1;
+        while (++index < value.length) {
+          character = value.charAt(index);
+          before = value.slice(0, index);
+          after = value.slice(index + 1);
+          insensitive = character.toLowerCase();
+          upper = insensitive !== character;
+          charAdded = {};
+          offset = -1;
+          while (++offset < self2.flags.KEY.length) {
+            group = self2.flags.KEY[offset];
+            position = group.indexOf(insensitive);
+            if (position < 0) {
+              continue;
+            }
+            otherOffset = -1;
+            while (++otherOffset < group.length) {
+              if (otherOffset !== position) {
+                otherCharacter = group.charAt(otherOffset);
+                if (charAdded[otherCharacter]) {
+                  continue;
+                }
+                charAdded[otherCharacter] = true;
+                if (upper) {
+                  otherCharacter = otherCharacter.toUpperCase();
+                }
+                edits.push(before + otherCharacter + after);
+              }
+            }
+          }
+        }
+        index = -1;
+        nextCharacter = value.charAt(0);
+        values = [""];
+        max = 1;
+        distance = 0;
+        while (++index < value.length) {
+          character = nextCharacter;
+          nextCharacter = value.charAt(index + 1);
+          before = value.slice(0, index);
+          replacement = character === nextCharacter ? "" : character + character;
+          offset = -1;
+          count = values.length;
+          while (++offset < count) {
+            if (offset <= max) {
+              values.push(values[offset] + replacement);
+            }
+            values[offset] += character;
+          }
+          if (++distance < 3) {
+            max = values.length;
+          }
+        }
+        push.apply(edits, values);
+        values = [value];
+        replacement = value.toLowerCase();
+        if (value === replacement || currentCase === null) {
+          values.push(value.charAt(0).toUpperCase() + replacement.slice(1));
+        }
+        replacement = value.toUpperCase();
+        if (value !== replacement) {
+          values.push(replacement);
+        }
+        memory = {
+          state: {},
+          weighted,
+          suggestions
+        };
+        firstLevel = generate(self2, memory, values, edits);
+        previous = 0;
+        max = Math.min(firstLevel.length, Math.pow(Math.max(15 - value.length, 3), 3));
+        size = Math.max(Math.pow(10 - value.length, 3), 1);
+        while (!suggestions.length && previous < max) {
+          next = previous + size;
+          generate(self2, memory, firstLevel.slice(previous, next));
+          previous = next;
+        }
+        suggestions.sort(sort);
+        values = [];
+        normalized = [];
+        index = -1;
+        while (++index < suggestions.length) {
+          suggestion = normalize(suggestions[index], self2.conversion.out);
+          replacement = suggestion.toLowerCase();
+          if (normalized.indexOf(replacement) < 0) {
+            values.push(suggestion);
+            normalized.push(replacement);
+          }
+        }
+        return values;
+        function sort(a, b) {
+          return sortWeight(a, b) || sortCasing(a, b) || sortAlpha(a, b);
+        }
+        function sortWeight(a, b) {
+          return weighted[a] === weighted[b] ? 0 : weighted[a] > weighted[b] ? -1 : 1;
+        }
+        function sortCasing(a, b) {
+          var leftCasing = casing(a);
+          var rightCasing = casing(b);
+          return leftCasing === rightCasing ? 0 : leftCasing === currentCase ? -1 : rightCasing === currentCase ? 1 : void 0;
+        }
+        function sortAlpha(a, b) {
+          return a.localeCompare(b);
+        }
+      }
+      function generate(context, memory, words, edits) {
+        var characters = context.flags.TRY;
+        var data = context.data;
+        var flags = context.flags;
+        var result = [];
+        var index = -1;
+        var word;
+        var before;
+        var character;
+        var nextCharacter;
+        var nextAfter;
+        var nextNextAfter;
+        var nextUpper;
+        var currentCase;
+        var position;
+        var after;
+        var upper;
+        var inject;
+        var offset;
+        if (edits) {
+          while (++index < edits.length) {
+            check(edits[index], true);
+          }
+        }
+        index = -1;
+        while (++index < words.length) {
+          word = words[index];
+          before = "";
+          character = "";
+          nextCharacter = word.charAt(0);
+          nextAfter = word;
+          nextNextAfter = word.slice(1);
+          nextUpper = nextCharacter.toLowerCase() !== nextCharacter;
+          currentCase = casing(word);
+          position = -1;
+          while (++position <= word.length) {
+            before += character;
+            after = nextAfter;
+            nextAfter = nextNextAfter;
+            nextNextAfter = nextAfter.slice(1);
+            character = nextCharacter;
+            nextCharacter = word.charAt(position + 1);
+            upper = nextUpper;
+            if (nextCharacter) {
+              nextUpper = nextCharacter.toLowerCase() !== nextCharacter;
+            }
+            if (nextAfter && upper !== nextUpper) {
+              check(before + switchCase(nextAfter));
+              check(
+                before + switchCase(nextCharacter) + switchCase(character) + nextNextAfter
+              );
+            }
+            check(before + nextAfter);
+            if (nextAfter) {
+              check(before + nextCharacter + character + nextNextAfter);
+            }
+            offset = -1;
+            while (++offset < characters.length) {
+              inject = characters[offset];
+              if (upper && inject !== inject.toUpperCase()) {
+                if (currentCase !== "s") {
+                  check(before + inject + after);
+                  check(before + inject + nextAfter);
+                }
+                inject = inject.toUpperCase();
+                check(before + inject + after);
+                check(before + inject + nextAfter);
+              } else {
+                check(before + inject + after);
+                check(before + inject + nextAfter);
+              }
+            }
+          }
+        }
+        return result;
+        function check(value, double) {
+          var state = memory.state[value];
+          var corrected;
+          if (state !== Boolean(state)) {
+            result.push(value);
+            corrected = form(context, value);
+            state = corrected && !flag(flags, "NOSUGGEST", data[corrected]);
+            memory.state[value] = state;
+            if (state) {
+              memory.weighted[value] = double ? 10 : 0;
+              memory.suggestions.push(value);
+            }
+          }
+          if (state) {
+            memory.weighted[value]++;
+          }
+        }
+        function switchCase(fragment) {
+          var first = fragment.charAt(0);
+          return (first.toLowerCase() === first ? first.toUpperCase() : first.toLowerCase()) + fragment.slice(1);
+        }
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/spell.js
+  var require_spell = __commonJS({
+    "node_modules/nspell/lib/spell.js"(exports, module) {
+      "use strict";
+      var form = require_form();
+      var flag = require_flag();
+      module.exports = spell;
+      function spell(word) {
+        var self2 = this;
+        var value = form(self2, word, true);
+        return {
+          correct: self2.correct(word),
+          forbidden: Boolean(
+            value && flag(self2.flags, "FORBIDDENWORD", self2.data[value])
+          ),
+          warn: Boolean(value && flag(self2.flags, "WARN", self2.data[value]))
+        };
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/apply.js
+  var require_apply = __commonJS({
+    "node_modules/nspell/lib/util/apply.js"(exports, module) {
+      "use strict";
+      module.exports = apply;
+      function apply(value, rule, rules, words) {
+        var index = -1;
+        var entry;
+        var next;
+        var continuationRule;
+        var continuation;
+        var position;
+        while (++index < rule.entries.length) {
+          entry = rule.entries[index];
+          continuation = entry.continuation;
+          position = -1;
+          if (!entry.match || entry.match.test(value)) {
+            next = entry.remove ? value.replace(entry.remove, "") : value;
+            next = rule.type === "SFX" ? next + entry.add : entry.add + next;
+            words.push(next);
+            if (continuation && continuation.length) {
+              while (++position < continuation.length) {
+                continuationRule = rules[continuation[position]];
+                if (continuationRule) {
+                  apply(next, continuationRule, rules, words);
+                }
+              }
+            }
+          }
+        }
+        return words;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/add.js
+  var require_add = __commonJS({
+    "node_modules/nspell/lib/util/add.js"(exports, module) {
+      "use strict";
+      var apply = require_apply();
+      module.exports = add;
+      var push = [].push;
+      var NO_RULES = [];
+      function addRules(dict, word, rules) {
+        var curr = dict[word];
+        if (word in dict) {
+          if (curr === NO_RULES) {
+            dict[word] = rules.concat();
+          } else {
+            push.apply(curr, rules);
+          }
+        } else {
+          dict[word] = rules.concat();
+        }
+      }
+      function add(dict, word, codes, options) {
+        var position = -1;
+        var rule;
+        var offset;
+        var subposition;
+        var suboffset;
+        var combined;
+        var newWords;
+        var otherNewWords;
+        if (!("NEEDAFFIX" in options.flags) || codes.indexOf(options.flags.NEEDAFFIX) < 0) {
+          addRules(dict, word, codes);
+        }
+        while (++position < codes.length) {
+          rule = options.rules[codes[position]];
+          if (codes[position] in options.compoundRuleCodes) {
+            options.compoundRuleCodes[codes[position]].push(word);
+          }
+          if (rule) {
+            newWords = apply(word, rule, options.rules, []);
+            offset = -1;
+            while (++offset < newWords.length) {
+              if (!(newWords[offset] in dict)) {
+                dict[newWords[offset]] = NO_RULES;
+              }
+              if (rule.combineable) {
+                subposition = position;
+                while (++subposition < codes.length) {
+                  combined = options.rules[codes[subposition]];
+                  if (combined && combined.combineable && rule.type !== combined.type) {
+                    otherNewWords = apply(
+                      newWords[offset],
+                      combined,
+                      options.rules,
+                      []
+                    );
+                    suboffset = -1;
+                    while (++suboffset < otherNewWords.length) {
+                      if (!(otherNewWords[suboffset] in dict)) {
+                        dict[otherNewWords[suboffset]] = NO_RULES;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/add.js
+  var require_add2 = __commonJS({
+    "node_modules/nspell/lib/add.js"(exports, module) {
+      "use strict";
+      var push = require_add();
+      module.exports = add;
+      var NO_CODES = [];
+      function add(value, model) {
+        var self2 = this;
+        push(self2.data, value, self2.data[model] || NO_CODES, self2);
+        return self2;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/remove.js
+  var require_remove = __commonJS({
+    "node_modules/nspell/lib/remove.js"(exports, module) {
+      "use strict";
+      module.exports = remove;
+      function remove(value) {
+        var self2 = this;
+        delete self2.data[value];
+        return self2;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/word-characters.js
+  var require_word_characters = __commonJS({
+    "node_modules/nspell/lib/word-characters.js"(exports, module) {
+      "use strict";
+      module.exports = wordCharacters;
+      function wordCharacters() {
+        return this.flags.WORDCHARS || null;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/util/dictionary.js
+  var require_dictionary = __commonJS({
+    "node_modules/nspell/lib/util/dictionary.js"(exports, module) {
+      "use strict";
+      var parseCodes = require_rule_codes();
+      var add = require_add();
+      module.exports = parse;
+      var whiteSpaceExpression = /\s/g;
+      function parse(buf, options, dict) {
+        var value = buf.toString("utf8");
+        var last = value.indexOf("\n") + 1;
+        var index = value.indexOf("\n", last);
+        while (index > -1) {
+          if (value.charCodeAt(last) !== 9) {
+            parseLine(value.slice(last, index), options, dict);
+          }
+          last = index + 1;
+          index = value.indexOf("\n", last);
+        }
+        parseLine(value.slice(last), options, dict);
+      }
+      function parseLine(line, options, dict) {
+        var slashOffset = line.indexOf("/");
+        var hashOffset = line.indexOf("#");
+        var codes = "";
+        var word;
+        var result;
+        while (slashOffset > -1 && line.charCodeAt(slashOffset - 1) === 92) {
+          line = line.slice(0, slashOffset - 1) + line.slice(slashOffset);
+          slashOffset = line.indexOf("/", slashOffset);
+        }
+        if (hashOffset > -1) {
+          if (slashOffset > -1 && slashOffset < hashOffset) {
+            word = line.slice(0, slashOffset);
+            whiteSpaceExpression.lastIndex = slashOffset + 1;
+            result = whiteSpaceExpression.exec(line);
+            codes = line.slice(slashOffset + 1, result ? result.index : void 0);
+          } else {
+            word = line.slice(0, hashOffset);
+          }
+        } else if (slashOffset > -1) {
+          word = line.slice(0, slashOffset);
+          codes = line.slice(slashOffset + 1);
+        } else {
+          word = line;
+        }
+        word = word.trim();
+        if (word) {
+          add(dict, word, parseCodes(options.flags, codes.trim()), options);
+        }
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/dictionary.js
+  var require_dictionary2 = __commonJS({
+    "node_modules/nspell/lib/dictionary.js"(exports, module) {
+      "use strict";
+      var parse = require_dictionary();
+      module.exports = add;
+      function add(buf) {
+        var self2 = this;
+        var index = -1;
+        var rule;
+        var source;
+        var character;
+        var offset;
+        parse(buf, self2, self2.data);
+        while (++index < self2.compoundRules.length) {
+          rule = self2.compoundRules[index];
+          source = "";
+          offset = -1;
+          while (++offset < rule.length) {
+            character = rule.charAt(offset);
+            source += self2.compoundRuleCodes[character].length ? "(?:" + self2.compoundRuleCodes[character].join("|") + ")" : character;
+          }
+          self2.compoundRules[index] = new RegExp(source, "i");
+        }
+        return self2;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/personal.js
+  var require_personal = __commonJS({
+    "node_modules/nspell/lib/personal.js"(exports, module) {
+      "use strict";
+      module.exports = add;
+      function add(buf) {
+        var self2 = this;
+        var lines = buf.toString("utf8").split("\n");
+        var index = -1;
+        var line;
+        var forbidden;
+        var word;
+        var flag;
+        if (self2.flags.FORBIDDENWORD === void 0) self2.flags.FORBIDDENWORD = false;
+        flag = self2.flags.FORBIDDENWORD;
+        while (++index < lines.length) {
+          line = lines[index].trim();
+          if (!line) {
+            continue;
+          }
+          line = line.split("/");
+          word = line[0];
+          forbidden = word.charAt(0) === "*";
+          if (forbidden) {
+            word = word.slice(1);
+          }
+          self2.add(word, line[1]);
+          if (forbidden) {
+            self2.data[word].push(flag);
+          }
+        }
+        return self2;
+      }
+    }
+  });
+
+  // node_modules/nspell/lib/index.js
+  var require_lib = __commonJS({
+    "node_modules/nspell/lib/index.js"(exports, module) {
+      "use strict";
+      var buffer = require_is_buffer();
+      var affix = require_affix();
+      module.exports = NSpell;
+      var proto = NSpell.prototype;
+      proto.correct = require_correct();
+      proto.suggest = require_suggest();
+      proto.spell = require_spell();
+      proto.add = require_add2();
+      proto.remove = require_remove();
+      proto.wordCharacters = require_word_characters();
+      proto.dictionary = require_dictionary2();
+      proto.personal = require_personal();
+      function NSpell(aff, dic) {
+        var index = -1;
+        var dictionaries;
+        if (!(this instanceof NSpell)) {
+          return new NSpell(aff, dic);
+        }
+        if (typeof aff === "string" || buffer(aff)) {
+          if (typeof dic === "string" || buffer(dic)) {
+            dictionaries = [{ dic }];
+          }
+        } else if (aff) {
+          if ("length" in aff) {
+            dictionaries = aff;
+            aff = aff[0] && aff[0].aff;
+          } else {
+            if (aff.dic) {
+              dictionaries = [aff];
+            }
+            aff = aff.aff;
+          }
+        }
+        if (!aff) {
+          throw new Error("Missing `aff` in dictionary");
+        }
+        aff = affix(aff);
+        this.data = /* @__PURE__ */ Object.create(null);
+        this.compoundRuleCodes = aff.compoundRuleCodes;
+        this.replacementTable = aff.replacementTable;
+        this.conversion = aff.conversion;
+        this.compoundRules = aff.compoundRules;
+        this.rules = aff.rules;
+        this.flags = aff.flags;
+        if (dictionaries) {
+          while (++index < dictionaries.length) {
+            if (dictionaries[index].dic) {
+              this.dictionary(dictionaries[index].dic);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // spell-worker.js
+  var import_nspell = __toESM(require_lib());
+  var cache = /* @__PURE__ */ new Map();
+  var personal = /* @__PURE__ */ new Set();
+  var COMPOUND = /* @__PURE__ */ new Set(["da", "de", "nb"]);
+  var clean = (dic) => dic.split("\n").map((l, i) => i ? l.replace(/^(\S+)\s.*$/, "$1") : l).join("\n");
+  function load(lang) {
+    if (!cache.has(lang)) {
+      while (cache.size >= 3) cache.delete(cache.keys().next().value);
+      cache.set(
+        lang,
+        (async () => {
+          const get = (ext) => fetch(new URL("./dict/" + lang + "." + ext, self.location.href)).then((r) => {
+            if (!r.ok) throw new Error("dictionary " + lang + " not available");
+            return r.text();
+          });
+          const [aff, dic] = await Promise.all([get("aff"), get("dic")]);
+          const sp = (0, import_nspell.default)(aff, clean(dic));
+          for (const w of personal) sp.add(w);
+          return sp;
+        })().catch((e) => {
+          cache.delete(lang);
+          throw e;
+        })
+      );
+    }
+    return cache.get(lang);
+  }
+  var cap = (s) => s[0].toUpperCase() + s.slice(1);
+  var part = (sp, s) => sp.correct(s) || sp.correct(cap(s));
+  function compound(sp, w, depth) {
+    if (w.length < 8 || depth > 2) return false;
+    for (let i = 3; i <= w.length - 3; i++) {
+      const left = w.slice(0, i), right = w.slice(i);
+      if (w.length < 10 && (i < 4 || w.length - i < 4)) continue;
+      if (!(part(sp, left) || /[sen]$/.test(left) && left.length > 3 && part(sp, left.slice(0, -1))))
+        continue;
+      if (part(sp, right) || compound(sp, right, depth + 1)) return true;
+    }
+    return false;
+  }
+  var okIn = (sp, lang, w) => sp.correct(w) || COMPOUND.has(lang) && !/[A-ZÆØÅÄÖÜ]{2}/.test(w) && compound(sp, w.toLowerCase(), 0);
+  var langs = (s) => String(s).split("+").filter(Boolean);
+  self.onmessage = async (e) => {
+    const m = e.data;
+    try {
+      if (m.t === "check") {
+        const ls = langs(m.lang), sps = await Promise.all(ls.map(load)), bad = [];
+        for (const w of m.words) {
+          if (personal.has(w)) continue;
+          let ok = false;
+          for (let i = 0; i < ls.length && !ok; i++) ok = okIn(sps[i], ls[i], w);
+          if (!ok) bad.push(w);
+        }
+        self.postMessage({ t: "checked", id: m.id, bad });
+      } else if (m.t === "suggest") {
+        const ls = langs(m.lang), out = [];
+        for (const l of ls) {
+          const sp = await load(l);
+          for (const s of sp.suggest(m.word)) if (!out.includes(s)) out.push(s);
+        }
+        self.postMessage({ t: "suggested", id: m.id, list: out.slice(0, 6) });
+      } else if (m.t === "add") {
+        personal.add(m.word);
+        for (const p of cache.values()) {
+          try {
+            (await p).add(m.word);
+          } catch {
+          }
+        }
+        self.postMessage({ t: "added", id: m.id });
+      }
+    } catch (err) {
+      self.postMessage({ t: "error", id: m.id, msg: String(err && err.message || err) });
+    }
+  };
+})();
 /*! Bundled license information:
 
 is-buffer/index.js:

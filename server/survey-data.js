@@ -21,9 +21,11 @@ const {
   svState,
 } = require('./surveys.js');
 
-/* for people who can edit the project: the survey list with links and counts, answers, and switching links on and off */
+/* for people who can edit the project: the survey list with links and counts, answers, and
+   switching links on and off */
 
-/* ---------- survey data inside reports: the survey lives in a home/team workspace, the data file is written into a project ---------- */
+/* ---------- survey data inside reports: the survey lives in a home/team workspace, the data file
+   is written into a project ---------- */
 const svAccessibleWs = (me) =>
   Object.values(db.docs).filter(
     (w) =>

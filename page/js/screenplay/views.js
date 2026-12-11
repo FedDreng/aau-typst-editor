@@ -35,16 +35,26 @@ function spScenesHtml() {
     est = FL.estimate(spDoc),
     can = spCan();
   return (
-    `<h2>Scenes</h2><p class="spdim">Every scene heading in the script is a scene. Add a summary and a status here; both stay with the scene when you move it.</p><div class="spcards">` +
+    `<h2>Scenes</h2>` +
+    `<p class="spdim">Every scene heading in the script is a scene. Add a summary ` +
+    `and a status here; both stay with the scene when you move it.</p>` +
+    `<div class="spcards">` +
     (sc
       .map(
         (
           s,
         ) => `<article class="spcard"><header><b>${esc(s.n || s.num)}. ${esc(s.title)}</b><span class="spdim">page ${est.pageOf(s.i)}</span></header>
       <textarea data-b="${s.i}" data-f="syn" placeholder="What changes in this scene?" ${can ? '' : 'readonly'}>${esc(s.syn)}</textarea>
-      <div class="sprow">${spField('Status', spSelHtml(`data-b="${s.i}" data-f="st"`, spStatusOpts, s.st, !can))}${spField('Number', `<input data-b="${s.i}" data-f="n" value="${esc(s.n)}" placeholder="${s.num}" ${can ? '' : 'readonly'}>`)}</div>
+      <div class="sprow">
+        ${spField('Status', spSelHtml(`data-b="${s.i}" data-f="st"`, spStatusOpts, s.st, !can))}
+        ${spField('Number', `<input data-b="${s.i}" data-f="n" value="${esc(s.n)}" placeholder="${s.num}" ${can ? '' : 'readonly'}>`)}
+      </div>
       <div class="spdim">${s.place ? esc(s.place) + (s.time ? ' · ' + esc(s.time) : '') : ''}${s.chars.length ? '<br>' + s.chars.map(spChip).join('') : ''}</div>
-      <div class="sprow"><button data-a="open" data-b="${s.i}">Open in script</button>${can ? `<button class="spibx" data-a="mv" data-d="up" data-b="${s.i}" title="Move up" aria-label="Move scene up">${wsIc('moveup', 16)}</button><button class="spibx" data-a="mv" data-d="dn" data-b="${s.i}" title="Move down" aria-label="Move scene down">${wsIc('movedn', 16)}</button>` : ''}<span class="spdim">${s.words} words</span></div></article>`,
+      <div class="sprow">
+        <button data-a="open" data-b="${s.i}">Open in script</button>
+        ${can ? `<button class="spibx" data-a="mv" data-d="up" data-b="${s.i}" title="Move up" aria-label="Move scene up">${wsIc('moveup', 16)}</button><button class="spibx" data-a="mv" data-d="dn" data-b="${s.i}" title="Move down" aria-label="Move scene down">${wsIc('movedn', 16)}</button>` : ''}
+        <span class="spdim">${s.words} words</span>
+      </div></article>`,
       )
       .join('') ||
       '<p class="spdim">No scenes yet. Start with a scene heading such as INT. KITCHEN - DAY.</p>') +
@@ -74,11 +84,15 @@ const spPl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 function spEntTools(kind, sorts) {
   const cur = spEntSort[kind];
   return (
-    `<div class="sptools"><label class="spsearch">${wsIc('search', 15)}<input type="search" data-q="1" value="${esc(spEntQ)}" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off"></label><div class="spseg" role="group" aria-label="Sort">` +
+    `<div class="sptools"><label class="spsearch">${wsIc('search', 15)}` +
+    `<input type="search" data-q="1" value="${esc(spEntQ)}` +
+    `" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off">` +
+    `</label><div class="spseg" role="group" aria-label="Sort">` +
     sorts
       .map(
         ([v, l]) =>
-          `<button type="button" data-a="esort" data-k="${kind}" data-s="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`,
+          `<button type="button" data-a="esort" data-k="${kind}" data-s="${v}" class="${cur === v ? 'on' : ''}">` +
+          `${l}</button>`,
       )
       .join('') +
     `</div></div>`
@@ -105,18 +119,37 @@ function spEntCard(kind, name, meta, share, rec, can, more) {
     ? `<span class="spav" style="--h:${spHue(name)}">${esc((name.match(/[A-Z0-9]/i) || ['?'])[0].toUpperCase())}</span>`
     : `<span class="spav loc" style="--h:${spHue(name)}">${wsIc('pin', 17)}</span>`;
   const acts = can
-    ? `<span class="spacts"><button type="button" class="spibx" data-a="rename" data-k="${kind}" data-name="${esc(name)}" title="Rename${ch ? ' (changes every cue)' : ''}" aria-label="Rename">${wsIc('pencil', 15)}</button>${rec ? `<button type="button" class="spibx danger" data-a="delrec" data-k="${kind}" data-id="${esc(rec.id)}" title="Remove the notes" aria-label="Remove the notes">${wsIc('trash', 15)}</button>` : ''}</span>`
+    ? `<span class="spacts">` +
+      `<button type="button" class="spibx" data-a="rename" data-k="${kind}" data-name="${esc(name)}" title="Rename` +
+      `${ch ? ' (changes every cue)' : ''}" aria-label="Rename">` +
+      `${wsIc('pencil', 15)}</button>` +
+      (rec
+        ? `<button type="button" class="spibx danger" data-a="delrec" data-k="${kind}" data-id="${esc(rec.id)}` +
+          `" title="Remove the notes" aria-label="Remove the notes">` +
+          `${wsIc('trash', 15)}</button>`
+        : '') +
+      `</span>`
     : '';
   return (
-    `<article class="spcard spent" data-name="${esc(name)}" style="--h:${spHue(name)}"><header>${av}<div class="spwho"><b>${esc(name)}</b><span class="spmeta">${meta}</span></div>${acts}</header>` +
+    `<article class="spcard spent" data-name="${esc(name)}" style="--h:${spHue(name)}">` +
+    `<header>${av}<div class="spwho"><b>${esc(name)}</b><span class="spmeta">` +
+    `${meta}</span></div>${acts}</header>` +
     (share != null
-      ? `<div class="spshare" title="Share of the busiest ${ch ? 'character' : 'place'}"><i style="width:${Math.max(3, Math.round(share * 100))}%"></i></div>`
+      ? `<div class="spshare" title="Share of the busiest ${ch ? 'character' : 'place'}">` +
+        `<i style="width:${Math.max(3, Math.round(share * 100))}%"></i></div>`
       : '') +
     (more ? `<div class="spmore">${more}</div>` : '') +
     (rec
-      ? `<div class="spgrid"><label class="spf"><span>${lab[0]}</span><textarea data-k="${kind}" data-id="${esc(rec.id)}" data-f="desc" placeholder="${lab[1]}" ${can ? '' : 'readonly'}>${esc(rec.desc || '')}</textarea></label><label class="spf"><span>Notes</span><textarea data-k="${kind}" data-id="${esc(rec.id)}" data-f="notes" placeholder="Anything to remember" ${can ? '' : 'readonly'}>${esc(rec.notes || '')}</textarea></label></div>`
+      ? `<div class="spgrid"><label class="spf"><span>${lab[0]}</span>` +
+        `<textarea data-k="${kind}" data-id="${esc(rec.id)}" data-f="desc" placeholder="${lab[1]}" ` +
+        `${can ? '' : 'readonly'}>${esc(rec.desc || '')}</textarea></label>` +
+        `<label class="spf"><span>Notes</span><textarea data-k="${kind}" data-id="${esc(rec.id)}` +
+        `" data-f="notes" placeholder="Anything to remember" ` +
+        `${can ? '' : 'readonly'}>${esc(rec.notes || '')}</textarea></label>` +
+        `</div>`
       : can
-        ? `<div class="spadd"><button type="button" data-a="addrec" data-k="${kind}" data-name="${esc(name)}">${wsIc('plus', 14)}<span>Add details</span></button></div>`
+        ? `<div class="spadd"><button type="button" data-a="addrec" data-k="${kind}" data-name="${esc(name)}">` +
+          `${wsIc('plus', 14)}<span>Add details</span></button></div>`
         : '') +
     `</article>`
   );
@@ -152,7 +185,13 @@ function spCharsHtml() {
         'characters',
         n,
         c
-          ? `<span>${spPl(c.speeches, 'speech').replace('speechs', 'speeches')}</span><span>${c.words.toLocaleString()} words</span><span>${spRanges(c.scenes) ? (c.scenes.size > 1 ? 'Scenes ' : 'Scene ') + spRanges(c.scenes) : 'Before the first scene'}</span>`
+          ? `<span>` +
+              spPl(c.speeches, 'speech').replace('speechs', 'speeches') +
+              `</span><span>${c.words.toLocaleString()} words</span><span>` +
+              (spRanges(c.scenes)
+                ? (c.scenes.size > 1 ? 'Scenes ' : 'Scene ') + spRanges(c.scenes)
+                : 'Before the first scene') +
+              `</span>`
           : '<span>Not in the script yet</span>',
         c ? c.words / mx : null,
         rec,
@@ -162,14 +201,30 @@ function spCharsHtml() {
     )
     .join('');
   return (
-    `<div class="spent-wrap"><div class="sphead"><div><h2>Characters</h2><p class="spdim">${cast.length ? spPl(cast.length, 'character') + ' in the script. ' : ''}Names come from the character cues. Rename one here to change every cue at once.</p></div>${can ? `<button class="primary spnew" data-a="newrec" data-k="characters">${wsIc('plus', 15)}<span>New character</span></button>` : ''}</div>` +
+    `<div class="spent-wrap"><div class="sphead"><div><h2>Characters</h2>` +
+    `<p class="spdim">` +
+    (cast.length ? spPl(cast.length, 'character') + ' in the script. ' : '') +
+    `Names come from the character cues. Rename one here to change every cue ` +
+    `at once.</p></div>` +
+    (can
+      ? `<button class="primary spnew" data-a="newrec" data-k="characters">` +
+        `${wsIc('plus', 15)}<span>New character</span></button>`
+      : '') +
+    `</div>` +
     (rows.length > 1
       ? spEntTools('characters', [
           ['lines', 'Most lines'],
           ['az', 'A to Z'],
         ])
       : '') +
-    `<div class="spents">${cards || `<div class="spempty">${wsIc('cast', 28)}<b>No characters yet</b><span>Write a character cue in the script (a name in capitals before some dialogue) and they appear here.</span></div>`}</div><p id="spentnone" class="spdim" hidden>Nobody matches that name.</p></div>`
+    `<div class="spents">` +
+    (cards ||
+      `<div class="spempty">${wsIc('cast', 28)}<b>No characters yet</b>` +
+        `<span>Write a character cue in the script (a name in capitals before some ` +
+        `dialogue) and they appear here.</span></div>`) +
+    `</div>` +
+    `<p id="spentnone" class="spdim" hidden>Nobody matches that name.</p>` +
+    `</div>`
   );
 }
 function spPlacesHtml() {
@@ -199,24 +254,58 @@ function spPlacesHtml() {
     )
     .join('');
   return (
-    `<div class="spent-wrap"><div class="sphead"><div><h2>Locations</h2><p class="spdim">Places come from the scene headings (INT. KITCHEN - DAY gives KITCHEN).</p></div>${can ? `<button class="primary spnew" data-a="newrec" data-k="locations">${wsIc('plus', 15)}<span>New location</span></button>` : ''}</div>` +
+    `<div class="spent-wrap"><div class="sphead"><div><h2>Locations</h2>` +
+    `<p class="spdim">Places come from the scene headings (INT. KITCHEN - DAY ` +
+    `gives KITCHEN).</p></div>` +
+    (can
+      ? `<button class="primary spnew" data-a="newrec" data-k="locations">` +
+        `${wsIc('plus', 15)}<span>New location</span></button>`
+      : '') +
+    `</div>` +
     (pl.length > 1
       ? spEntTools('locations', [
           ['scenes', 'Most scenes'],
           ['az', 'A to Z'],
         ])
       : '') +
-    `<div class="spents">${cards || `<div class="spempty">${wsIc('pin', 28)}<b>No locations yet</b><span>Start a scene heading such as INT. KITCHEN - DAY and the place appears here.</span></div>`}</div><p id="spentnone" class="spdim" hidden>Nothing matches that name.</p></div>`
+    `<div class="spents">` +
+    (cards ||
+      `<div class="spempty">${wsIc('pin', 28)}<b>No locations yet</b>` +
+        `<span>Start a scene heading such as INT. KITCHEN - DAY and the place appears ` +
+        `here.</span></div>`) +
+    `</div>` +
+    `<p id="spentnone" class="spdim" hidden>Nothing matches that name.</p>` +
+    `</div>`
   );
 }
 function spNotesHtml() {
   const can = spCan();
   return (
-    `<h2>Notes</h2><p class="spdim">Research, ideas, themes, to-dos: anything that should stay next to the script.</p>${can ? '<p><button class="primary" data-a="newrec" data-k="notes">+ New note</button></p>' : ''}<div class="spcards">` +
+    `<h2>Notes</h2>` +
+    `<p class="spdim">Research, ideas, themes, to-dos: anything that should stay ` +
+    `next to the script.</p>` +
+    (can
+      ? '<p>' +
+        '<button class="primary" data-a="newrec" data-k="notes">+ New note</button>' +
+        '</p>'
+      : '') +
+    `<div class="spcards">` +
     spDoc.notes
       .map(
         (n) =>
-          `<article class="spcard"><input class="spname" data-k="notes" data-id="${esc(n.id)}" data-f="title" value="${esc(n.title || '')}" placeholder="Title" ${can ? '' : 'readonly'}><input data-k="notes" data-id="${esc(n.id)}" data-f="cat" value="${esc(n.cat || '')}" placeholder="Category (research, theme, to-do…)" ${can ? '' : 'readonly'}><textarea class="tall" data-k="notes" data-id="${esc(n.id)}" data-f="body" placeholder="Write here" ${can ? '' : 'readonly'}>${esc(n.body || '')}</textarea>${can ? `<div class="sprow"><button class="danger" data-a="delrec" data-k="notes" data-id="${esc(n.id)}">Delete</button></div>` : ''}</article>`,
+          `<article class="spcard"><input class="spname" data-k="notes" data-id="${esc(n.id)}" data-f="title" value="` +
+          `${esc(n.title || '')}" placeholder="Title" ${can ? '' : 'readonly'}>` +
+          `<input data-k="notes" data-id="${esc(n.id)}" data-f="cat" value="${esc(n.cat || '')}` +
+          `" placeholder="Category (research, theme, to-do…)" ` +
+          `${can ? '' : 'readonly'}><textarea class="tall" data-k="notes" data-id="${esc(n.id)}` +
+          `" data-f="body" placeholder="Write here" ${can ? '' : 'readonly'}>` +
+          `${esc(n.body || '')}</textarea>` +
+          (can
+            ? `<div class="sprow">` +
+              `<button class="danger" data-a="delrec" data-k="notes" data-id="${esc(n.id)}">Delete</button>` +
+              `</div>`
+            : '') +
+          `</article>`,
       )
       .join('') +
     `</div>`
@@ -230,7 +319,11 @@ function spOutlineHtml() {
     sc
       .map(
         (s) =>
-          `<li><button data-a="open" data-b="${s.i}"><b>${esc(s.title)}</b><span class="spdim">page ${est.pageOf(s.i)}${s.st ? ' · ' + esc(s.st) : ''}</span><span class="spsyn">${esc(s.syn || s.firstAction.slice(0, 160) || '')}</span></button></li>`,
+          `<li><button data-a="open" data-b="${s.i}"><b>${esc(s.title)}</b>` +
+          `<span class="spdim">page ${est.pageOf(s.i)}` +
+          `${s.st ? ' · ' + esc(s.st) : ''}</span><span class="spsyn">` +
+          esc(s.syn || s.firstAction.slice(0, 160) || '') +
+          `</span></button></li>`,
       )
       .join('') +
     `</ol>`
@@ -245,8 +338,15 @@ function spTitleHtml() {
       l,
       `<input data-top="meta" data-f="${k}" value="${esc(m[k] || '')}" placeholder="${ph || ''}" ${ro}>`,
     );
-  return `<h2>Title page</h2><div class="spcard wide">${spField('Title', `<input data-top="title" data-f="title" value="${esc(spDoc.title || '')}" ${ro}>`)}${f('credit', 'Credit', 'Written by')}${f('author', 'Author')}${f('source', 'Based on', 'Based on the novel…')}
-    ${spField('Contact (bottom left)', `<textarea data-top="meta" data-f="contact" placeholder="Name&#10;email&#10;phone" ${ro}>${esc(m.contact || '')}</textarea>`)}${f('draft', 'Draft (bottom right)', 'First draft')}${f('date', 'Date')}${f('copyright', 'Copyright', '© 2026 …')}
+  return `<h2>Title page</h2><div class="spcard wide">
+    ${spField('Title', `<input data-top="title" data-f="title" value="${esc(spDoc.title || '')}" ${ro}>`)}
+    ${f('credit', 'Credit', 'Written by')}
+    ${f('author', 'Author')}
+    ${f('source', 'Based on', 'Based on the novel…')}
+    ${spField('Contact (bottom left)', `<textarea data-top="meta" data-f="contact" placeholder="Name&#10;email&#10;phone" ${ro}>${esc(m.contact || '')}</textarea>`)}
+    ${f('draft', 'Draft (bottom right)', 'First draft')}
+    ${f('date', 'Date')}
+    ${f('copyright', 'Copyright', '© 2026 …')}
     <label class="spchk"><input type="checkbox" data-top="settings" data-f="titlePage" ${spDoc.settings.titlePage !== false ? 'checked' : ''} ${can ? '' : 'disabled'}> Print a title page</label></div>`;
 }
 const spSnip = () => `#import "screenplay.typ": screenplay\n#screenplay(json("${spName}"))`;
@@ -255,12 +355,22 @@ function spExportHtml() {
     can = spCan(),
     dis = can ? '' : 'disabled';
   const ck = (k, l, on) =>
-    `<label class="spchk"><input type="checkbox" data-top="settings" data-f="${k}" ${(on !== undefined ? on : s[k]) ? 'checked' : ''} ${dis}> ${l}</label>`;
+    `<label class="spchk"><input type="checkbox" data-top="settings" data-f="${k}" ` +
+    ((on !== undefined ? on : s[k]) ? 'checked' : '') +
+    ` ${dis}> ${l}</label>`;
   const hasLib = files.has('screenplay.typ');
   return `<h2>Export</h2><div class="spcards">
-    <article class="spcard"><header><b>PDF</b></header><p class="spdim">The pages come from Typst: Courier Prime 12 pt, ${s.paper === 'a4' ? 'A4' : 'US Letter'}, standard screenplay margins. The preview on the right is the real thing.</p><div class="sprow"><button class="primary" data-a="pdf">Download PDF</button></div></article>
+    <article class="spcard"><header><b>PDF</b></header>
+      <p class="spdim">The pages come from Typst: Courier Prime 12 pt, ${s.paper === 'a4' ? 'A4' : 'US Letter'}, standard
+        screenplay margins. The preview on the right is the real thing.</p>
+      <div class="sprow"><button class="primary" data-a="pdf">Download PDF</button></div></article>
     <article class="spcard"><header><b>Printing</b></header>
-      ${ck('sceneNumbers', 'Scene numbers in both margins')}${ck('boldScenes', 'Bold scene headings')}${ck('more', '(MORE) and (CONT’D) when dialogue continues on the next page')}${ck('contd', '(CONT’D) when the same character speaks again after an action')}${ck('pageNumbers', 'Page numbers')}${ck('highlights', 'Print highlights (they always show while you write)', s.highlights !== false)}
+      ${ck('sceneNumbers', 'Scene numbers in both margins')}
+      ${ck('boldScenes', 'Bold scene headings')}
+      ${ck('more', '(MORE) and (CONT’D) when dialogue continues on the next page')}
+      ${ck('contd', '(CONT’D) when the same character speaks again after an action')}
+      ${ck('pageNumbers', 'Page numbers')}
+      ${ck('highlights', 'Print highlights (they always show while you write)', s.highlights !== false)}
       <div class="sprow">${spField(
         'Space before a scene heading',
         spSelHtml(
@@ -284,8 +394,17 @@ function spExportHtml() {
           !!dis,
         ),
       )}</div></article>
-    <article class="spcard"><header><b>Files</b></header><p class="spdim">The .final file is plain JSON that Typst reads directly. Fountain is the plain-text format many other screenwriting programs use.</p><div class="sprow"><button data-a="dlfinal">Download .final</button><button data-a="dlfountain">Download Fountain</button></div></article>
-    <article class="spcard"><header><b>Use it in a Typst report</b></header><p class="spdim">Add these two lines to any Typst file in this project. The pages of the screenplay are inserted right there.</p><textarea class="mono" readonly rows="2" data-sel>${esc(spSnip())}</textarea>
+    <article class="spcard"><header><b>Files</b></header>
+      <p class="spdim">The .final file is plain JSON that Typst reads directly. Fountain is the plain-text
+        format many other screenwriting programs use.</p>
+      <div class="sprow">
+        <button data-a="dlfinal">Download .final</button>
+        <button data-a="dlfountain">Download Fountain</button>
+      </div></article>
+    <article class="spcard"><header><b>Use it in a Typst report</b></header>
+      <p class="spdim">Add these two lines to any Typst file in this project. The pages of the
+        screenplay are inserted right there.</p>
+      <textarea class="mono" readonly rows="2" data-sel>${esc(spSnip())}</textarea>
       <div class="sprow"><button data-a="copysnip">Copy</button>${can ? '<button data-a="addmain">Add to main.typ</button>' : ''}</div>
       <p class="spdim">${hasLib ? 'The layout file <b>screenplay.typ</b> is in this project. You can edit it to change the look.' : '<b>screenplay.typ</b> is missing from this project, so the PDF cannot be built.'}${!hasLib && can ? ' <button data-a="addlib">Add it</button>' : ''}</p></article>
   </div>`;
@@ -299,7 +418,11 @@ function spInspPaint() {
     dc = spCurDoc(),
     dm = dc && !dc.virtual ? spDoc.blocks[dc.i] : null;
   const docH = dm
-    ? `<h3>${dc.folder ? 'Folder' : 'Document'}</h3><input data-b="${dc.i}" data-f="ti" value="${esc(dm.ti || '')}" placeholder="Title" ${can ? '' : 'readonly'}><textarea data-b="${dc.i}" data-f="syn" placeholder="Synopsis: what is in this ${dc.folder ? 'folder' : 'document'}?" ${can ? '' : 'readonly'}>${esc(dm.syn || '')}</textarea><div class="spdim">${dc.words.toLocaleString()} words</div>`
+    ? `<h3>${dc.folder ? 'Folder' : 'Document'}</h3><input data-b="${dc.i}" data-f="ti" value="${esc(dm.ti || '')}` +
+      `" placeholder="Title" ${can ? '' : 'readonly'}><textarea data-b="${dc.i}` +
+      `" data-f="syn" placeholder="Synopsis: what is in this ${dc.folder ? 'folder' : 'document'}?" ` +
+      `${can ? '' : 'readonly'}>${esc(dm.syn || '')}</textarea>` +
+      `<div class="spdim">${dc.words.toLocaleString()} words</div>`
     : '';
   if (!s) {
     p.innerHTML =
@@ -318,7 +441,10 @@ function spInspPaint() {
     docH +
     `<h3>Scene ${esc(s.n || s.num)}</h3><b class="spit">${esc(s.title)}</b>
     <textarea data-b="${s.i}" data-f="syn" placeholder="Summary: what changes in this scene?" ${can ? '' : 'readonly'}>${esc(s.syn)}</textarea>
-    <div class="sprow">${spField('Status', spSelHtml(`data-b="${s.i}" data-f="st"`, spStatusOpts, s.st, !can))}${spField('Number', `<input data-b="${s.i}" data-f="n" value="${esc(s.n)}" placeholder="${s.num}" ${can ? '' : 'readonly'}>`)}</div>
+    <div class="sprow">
+      ${spField('Status', spSelHtml(`data-b="${s.i}" data-f="st"`, spStatusOpts, s.st, !can))}
+      ${spField('Number', `<input data-b="${s.i}" data-f="n" value="${esc(s.n)}" placeholder="${s.num}" ${can ? '' : 'readonly'}>`)}
+    </div>
     <div class="spdim">${s.place ? esc(s.place) + (s.time ? ' · ' + esc(s.time) : '') + '<br>' : ''}${s.words} words</div>
     <div>${s.chars.map(spChip).join('')}</div>`;
 }

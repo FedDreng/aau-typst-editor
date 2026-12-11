@@ -47,7 +47,17 @@ function setErr(text, n, diags) {
           Array.isArray(d.hints) && d.hints.length
             ? '<div class="eh2">' + d.hints.map((x) => 'hint: ' + esc(x)).join('<br>') + '</div>'
             : '';
-        return `<div class="eit${loc ? ' go' : ''}${sev === 'hint' ? ' hn' : ''}${sev === 'warning' ? ' wn' : ''}"${loc ? ` data-ei="${i}" tabindex="0" role="button" title="Go to this error"` : ''}><div class="eh"><b class="sv ${esc(sev)}">${esc(sev)}</b>${loc ? `<span class="loc">${esc(loc.name)} · line ${loc.l1 + 1}</span>` : d.path ? `<span class="loc">${esc(d.path)}</span>` : ''}</div><div class="em">${esc(d.message || '')}</div>${hints}</div>`;
+        return (
+          `<div class="eit${loc ? ' go' : ''}${sev === 'hint' ? ' hn' : ''}${sev === 'warning' ? ' wn' : ''}"` +
+          (loc ? ` data-ei="${i}" tabindex="0" role="button" title="Go to this error"` : '') +
+          `><div class="eh"><b class="sv ${esc(sev)}">${esc(sev)}</b>` +
+          (loc
+            ? `<span class="loc">${esc(loc.name)} · line ${loc.l1 + 1}</span>`
+            : d.path
+              ? `<span class="loc">${esc(d.path)}</span>`
+              : '') +
+          `</div><div class="em">${esc(d.message || '')}</div>${hints}</div>`
+        );
       })
       .join('');
     const ph = pkgHint(errList.map((d) => d.message || '').join(' '));
@@ -104,7 +114,11 @@ document.addEventListener('keydown', (e) => {
 function pkgHint(t) {
   return /package|@preview/i.test(t) &&
     /(download|network|fetch|not found|failed|unavailable|could not)/i.test(t)
-    ? "\n\nHint: this package could not be loaded. Check the package name and version, and that the server can reach packages.typst.org, or put the .tar.gz file of the package in the server's pkg folder (see the Packages tab for what is bundled)."
+    ? '\n\n' +
+        'Hint: this package could not be loaded. Check the package name and version, ' +
+        'and that the server can reach packages.typst.org, or put the .tar.gz file ' +
+        "of the package in the server's pkg folder (see the Packages tab for what " +
+        'is bundled).'
     : '';
 }
 function fmtErr(e) {

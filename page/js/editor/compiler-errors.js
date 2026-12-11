@@ -33,7 +33,8 @@ function paintDiags() {
   } catch {}
 }
 
-// the compiler says "failed to load file (access denied)" for a picture that is not in the project: say what is really wrong
+// the compiler says "failed to load file (access denied)" for a picture that is not in the project:
+// say what is really wrong
 function niceDiag(d) {
   try {
     if (
@@ -65,7 +66,8 @@ function niceDiag(d) {
     return Object.assign({}, d, {
       message: 'Cannot find the file "' + ref + '" in this project',
       hints: [
-        'Upload it with the upload button in the file list, or check the spelling, capital letters and folder of the name',
+        'Upload it with the upload button in the file list, or check the spelling, ' +
+          'capital letters and folder of the name',
       ].concat(Array.isArray(d.hints) ? d.hints : []),
     });
   } catch {

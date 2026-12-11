@@ -100,7 +100,10 @@ $('zval').onclick = (e) => {
   }
   m.innerHTML = ZPRE.map(
     (z) =>
-      `<button data-z="${z}" class="${Math.abs(z - zoom) < 0.005 ? 'on' : ''}"><span>${Math.round(z * 100)}%</span>${z === 1 ? '<small>fit width</small>' : ''}</button>`,
+      `<button data-z="${z}" class="${Math.abs(z - zoom) < 0.005 ? 'on' : ''}">` +
+      `<span>${Math.round(z * 100)}%</span>` +
+      (z === 1 ? '<small>fit width</small>' : '') +
+      `</button>`,
   ).join('');
   m.hidden = false;
 };

@@ -34,7 +34,8 @@ setInterval(() => {
 }, 60000).unref();
 const pubUser = (u) => ({ ah: emailHash(u.email), av: u.avatar || 0 });
 // ---- auth
-// passwords: scrypt (kv 2 = N 32768; older accounts have the weaker default and are upgraded when they next log in).
+// passwords: scrypt (kv 2 = N 32768; older accounts have the weaker default and are upgraded when
+// they next log in).
 // At most two run at the same time so a flood of logins cannot freeze the server.
 let kdfActive = 0;
 const kdfQ = [];
@@ -83,7 +84,8 @@ const okDomain = (e) => {
   const d = m[1];
   return d === ALLOWED_DOMAIN || d.endsWith('.' + ALLOWED_DOMAIN);
 };
-// Admin alert: someone uploading a lot of large files in a short time (tunable: UPLOAD_ALERT_FILE_MB, UPLOAD_ALERT_COUNT, UPLOAD_ALERT_TOTAL_MB, UPLOAD_ALERT_MINUTES)
+// Admin alert: someone uploading a lot of large files in a short time (tunable:
+// UPLOAD_ALERT_FILE_MB, UPLOAD_ALERT_COUNT, UPLOAD_ALERT_TOTAL_MB, UPLOAD_ALERT_MINUTES)
 const UPA = {
   big: Math.max(0.1, Number(process.env.UPLOAD_ALERT_FILE_MB) || 2) * 1e6,
   n: Math.max(2, Number(process.env.UPLOAD_ALERT_COUNT) || 5),
@@ -140,15 +142,18 @@ function trackUpload(me, size, project) {
   console.warn('[alert] ' + text);
   if (n) save();
 }
-// New accounts at student.aau.dk need the public-facing student mail: letters followed by a two-digit year (name26@student.aau.dk, abcd25@student.aau.dk).
-// Administrators listed in ADMIN_EMAILS are always allowed, and EMAIL_FORMAT=off switches the check off.
+// New accounts at student.aau.dk need the public-facing student mail: letters followed by a
+// two-digit year (name26@student.aau.dk, abcd25@student.aau.dk).
+// Administrators listed in ADMIN_EMAILS are always allowed, and EMAIL_FORMAT=off switches the check
+// off.
 const okFormat = (e) =>
   process.env.EMAIL_FORMAT === 'off' ||
   ALLOWED_DOMAIN !== 'student.aau.dk' ||
   ADMINS.includes(e) ||
   allowedEmail(e) ||
   /^[a-z]{2,12}\d{2}@student\.aau\.dk$/.test(e);
-// Without email verification anybody could register the admin's address first, so on a public server the admin tools stay off until verification (SMTP) is set up
+// Without email verification anybody could register the admin's address first, so on a public
+// server the admin tools stay off until verification (SMTP) is set up
 const ADMIN_BLOCKED = () =>
   !MAILCFG &&
   process.env.ADMIN_WITHOUT_VERIFY !== '1' &&

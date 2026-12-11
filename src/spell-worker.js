@@ -3,7 +3,8 @@ import nspell from 'nspell';
 const cache = new Map(),
   personal = new Set(),
   COMPOUND = new Set(['da', 'de', 'nb']);
-// Hunspell dictionaries may carry morphological fields ("er st:være"); nspell would drop those words, so keep only the word and its flags.
+// Hunspell dictionaries may carry morphological fields ("er st:være"); nspell would drop those
+// words, so keep only the word and its flags.
 const clean = (dic) =>
   dic
     .split('\n')
@@ -34,7 +35,8 @@ function load(lang) {
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const part = (sp, s) => sp.correct(s) || sp.correct(cap(s));
-// Danish, German and Norwegian glue words together ("semesterprojektet"): accept a word made of two or three real words (optionally joined by s/e).
+// Danish, German and Norwegian glue words together ("semesterprojektet"): accept a word made of two
+// or three real words (optionally joined by s/e).
 function compound(sp, w, depth) {
   if (w.length < 8 || depth > 2) return false;
   for (let i = 3; i <= w.length - 3; i++) {

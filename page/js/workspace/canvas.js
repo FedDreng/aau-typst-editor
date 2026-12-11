@@ -13,8 +13,11 @@ Object.assign(WSI, {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/>',
   open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   front:
-    '<rect x="9" y="9" width="11" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>',
-  back: '<rect x="4" y="4" width="11" height="11" rx="2"/><rect x="9" y="9" width="11" height="11" rx="2" fill="currentColor" fill-opacity=".2"/>',
+    '<rect x="9" y="9" width="11" height="11" rx="2" fill="currentColor" fill-opacity=".2"/>' +
+    '<path d="M5 15V6a1 1 0 0 1 1-1h9"/>',
+  back:
+    '<rect x="4" y="4" width="11" height="11" rx="2"/>' +
+    '<rect x="9" y="9" width="11" height="11" rx="2" fill="currentColor" fill-opacity=".2"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
@@ -55,7 +58,8 @@ const WCV = (function () {
     drawn = 0;
   const els = new Map(),
     imgUrls = new Map();
-  /* boards: a board is a card that opens into its own canvas; every card says which board it is on (bd), the main canvas has none */
+  /* boards: a board is a card that opens into its own canvas; every card says which board it is on
+     (bd), the main canvas has none */
   let cur = '';
   const bdOf = (c) => (c && c.bd) || '';
   const CARDS = () => WSD.cards().filter((c) => bdOf(c) === cur);
@@ -412,7 +416,10 @@ const WCV = (function () {
   function itemInner(c) {
     const it = WSD.item(c.ref);
     if (!it)
-      return `<div class="cv-it gone"><b>${wsIc('trash', 14)}Deleted</b><span>This item was removed from the workspace.</span></div>`;
+      return (
+        `<div class="cv-it gone"><b>${wsIc('trash', 14)}Deleted</b>` +
+        `<span>This item was removed from the workspace.</span></div>`
+      );
     const due = it.k === 'task' || it.k === 'ms' ? wsDue(it) : null,
       tags = WSD.cfg().tags,
       col = it.k === 'task' ? WSD.colOf(it) : null,
@@ -424,28 +431,66 @@ const WCV = (function () {
           : wsFmtD(String(it.start).slice(0, 10)) + ' ' + String(it.start).slice(11, 16)
         : '';
     return (
-      `<div class="cv-it ws-tone" style="${wsTone(wsHue(it))}"><div class="cv-ih"><span class="cv-ik">${it.k === 'task' ? `<button type="button" class="cv-ck${it.done ? ' on' : ''}" data-a="ck" aria-label="${it.done ? 'Mark as not done' : 'Mark as done'}">${wsIc('check', 11)}</button>` : it.k === 'ms' ? '<i class="cm-dia"></i>' : wsIc('event', 14)}${wsKindName(it.k)}</span>${col ? `<span class="cv-st"><i class="ws-dot"></i>${esc(col.n)}</span>` : ''}</div>` +
+      `<div class="cv-it ws-tone" style="${wsTone(wsHue(it))}">` +
+      `<div class="cv-ih"><span class="cv-ik">` +
+      (it.k === 'task'
+        ? `<button type="button" class="cv-ck${it.done ? ' on' : ''}" data-a="ck" aria-label="` +
+          (it.done ? 'Mark as not done' : 'Mark as done') +
+          `">${wsIc('check', 11)}</button>`
+        : it.k === 'ms'
+          ? '<i class="cm-dia"></i>'
+          : wsIc('event', 14)) +
+      `${wsKindName(it.k)}</span>` +
+      (col ? `<span class="cv-st"><i class="ws-dot"></i>${esc(col.n)}</span>` : '') +
+      `</div>` +
       `<div class="cv-it-t${it.done ? ' done' : ''}">${esc(it.title || '(untitled)')}</div>` +
-      `<div class="cv-im">${due ? `<span class="kb-m kb-due ${due.cls}">${wsIc('clock', 13)}${esc(due.label)}</span>` : when ? `<span class="kb-m">${wsIc('clock', 13)}${esc(when)}</span>` : ''}${pri ? `<span class="kb-m kb-pri p${pri}">${wsIc('flag', 13)}</span>` : ''}${(it.cl || []).length ? `<span class="kb-m">${wsIc('check', 13)}${(it.cl || []).filter((x) => x.d).length}/${it.cl.length}</span>` : ''}${(
-        it.tags || []
-      )
+      `<div class="cv-im">` +
+      (due
+        ? `<span class="kb-m kb-due ${due.cls}">${wsIc('clock', 13)}` + `${esc(due.label)}</span>`
+        : when
+          ? `<span class="kb-m">${wsIc('clock', 13)}${esc(when)}</span>`
+          : '') +
+      (pri ? `<span class="kb-m kb-pri p${pri}">${wsIc('flag', 13)}</span>` : '') +
+      ((it.cl || []).length
+        ? `<span class="kb-m">${wsIc('check', 13)}` +
+          `${(it.cl || []).filter((x) => x.d).length}/${it.cl.length}</span>`
+        : '') +
+      (it.tags || [])
         .map((t) => tags.find((y) => y.id === t))
         .filter(Boolean)
         .map((t) => `<span class="ws-chip ws-tone" style="${wsTone(t.h)}">${esc(t.n)}</span>`)
-        .join('')}<span class="ws-avs">${(it.who || [])
+        .join('') +
+      `<span class="ws-avs">` +
+      (it.who || [])
         .slice(0, 3)
         .map((w) => wsAvatar(w, 18))
-        .join('')}</span></div></div>`
+        .join('') +
+      `</span></div></div>`
     );
   }
   function inner(c, k) {
     if (k === 'note' || k === 'card' || k === 'plain')
-      return `<div class="cv-tx" style="${c.fs ? 'font-size:' + +c.fs + 'px' : ''}">${c.text ? wsMd(c.text) : '<span class="cv-ph">Empty</span>'}</div>`;
+      return (
+        `<div class="cv-tx" style="${c.fs ? 'font-size:' + +c.fs + 'px' : ''}">` +
+        (c.text ? wsMd(c.text) : '<span class="cv-ph">Empty</span>') +
+        `</div>`
+      );
     if (k === 'img')
-      return `<img alt="${esc(c.file || '')}" draggable="false"><span class="cv-miss" hidden>${wsIc('image', 22)}<small>${esc(c.file || '')}</small>This picture is no longer in the project</span>`;
+      return (
+        `<img alt="${esc(c.file || '')}" draggable="false">` +
+        `<span class="cv-miss" hidden>${wsIc('image', 22)}<small>` +
+        `${esc(c.file || '')}` +
+        `</small>This picture is no longer in the project</span>`
+      );
     if (k === 'link') {
       const u = urlOk(c.url) || '';
-      return `<div class="cv-lk"><i>${wsIc('link', 18)}</i><span class="cv-lh"><b>${esc(c.text || hostOf(u) || 'Link')}</b><small>${esc(hostOf(u))}${esc(pathOf(u))}</small></span><a class="cv-lo" href="${esc(u)}" target="_blank" rel="noopener noreferrer" draggable="false" aria-label="Open the link" title="Open the link">${wsIc('open', 15)}</a></div>`;
+      return (
+        `<div class="cv-lk"><i>${wsIc('link', 18)}</i><span class="cv-lh"><b>` +
+        `${esc(c.text || hostOf(u) || 'Link')}</b><small>${esc(hostOf(u))}` +
+        `${esc(pathOf(u))}</small></span><a class="cv-lo" href="${esc(u)}` +
+        `" target="_blank" rel="noopener noreferrer" draggable="false" aria-label="Open the link" title="Open the link">` +
+        `${wsIc('open', 15)}</a></div>`
+      );
     }
     if (k === 'doc' && wsIsProjRef(c.file)) {
       const pp = wsProjParts(c.file),
@@ -455,7 +500,9 @@ const WCV = (function () {
         `<div class="cv-dh">${wsIc('docs', 16)}<b>${esc(pp.title)}</b></div>` +
         (gone
           ? `<div class="cv-dm miss">This project no longer exists</div>`
-          : `<div class="cv-dm">Project</div><div class="cv-df"><button type="button" class="cv-open" data-a="open">Open project ${wsIc('arrow', 13)}</button></div>`)
+          : `<div class="cv-dm">Project</div><div class="cv-df">` +
+            `<button type="button" class="cv-open" data-a="open">Open project ` +
+            `${wsIc('arrow', 13)}</button></div>`)
       );
     }
     if (k === 'doc') {
@@ -464,9 +511,13 @@ const WCV = (function () {
       return (
         `<div class="cv-dh">${wsIc('docs', 16)}<b>${esc(c.file || 'Document')}</b></div>` +
         (pv != null
-          ? `<pre class="cv-dp">${esc(pv)}</pre><div class="cv-df"><button type="button" class="cv-open" data-a="open">Open document ${wsIc('arrow', 13)}</button></div>`
+          ? `<pre class="cv-dp">${esc(pv)}</pre><div class="cv-df">` +
+            `<button type="button" class="cv-open" data-a="open">Open document ` +
+            `${wsIc('arrow', 13)}</button></div>`
           : isAsset
-            ? `<div class="cv-dm">File</div><div class="cv-df"><button type="button" class="cv-open" data-a="open">Open ${wsIc('arrow', 13)}</button></div>`
+            ? `<div class="cv-dm">File</div><div class="cv-df">` +
+              `<button type="button" class="cv-open" data-a="open">Open ` +
+              `${wsIc('arrow', 13)}</button></div>`
             : `<div class="cv-dm miss">This document no longer exists</div>`)
       );
     }
@@ -481,7 +532,11 @@ const WCV = (function () {
               .slice(0, 9)
               .map((x) => {
                 const kk = kindOf(x);
-                return `<i class="cv-bc k-${kk}"${x.color && hueOf(x.color) != null ? ` style="--bh:${hueOf(x.color)}"` : ''}></i>`;
+                return (
+                  `<i class="cv-bc k-${kk}"` +
+                  (x.color && hueOf(x.color) != null ? ` style="--bh:${hueOf(x.color)}"` : '') +
+                  `></i>`
+                );
               })
               .join('')
           : wsIc('board', 30)) +
@@ -489,8 +544,17 @@ const WCV = (function () {
       );
     }
     if (c.col)
-      return `<div class="cv-gl"><span class="cv-gt">${esc(c.label || 'Column')}</span><span class="cv-gcnt">${colMembers(c).length}</span></div><i class="cv-gb t"></i><i class="cv-gb r"></i><i class="cv-gb b"></i><i class="cv-gb l"></i>`;
-    return `<div class="cv-gl">${esc(c.label || 'Group')}</div><i class="cv-gb t"></i><i class="cv-gb r"></i><i class="cv-gb b"></i><i class="cv-gb l"></i>`;
+      return (
+        `<div class="cv-gl"><span class="cv-gt">${esc(c.label || 'Column')}` +
+        `</span><span class="cv-gcnt">${colMembers(c).length}</span></div>` +
+        `<i class="cv-gb t"></i><i class="cv-gb r"></i><i class="cv-gb b"></i>` +
+        `<i class="cv-gb l"></i>`
+      );
+    return (
+      `<div class="cv-gl">${esc(c.label || 'Group')}</div><i class="cv-gb t">` +
+      `</i><i class="cv-gb r"></i><i class="cv-gb b"></i><i class="cv-gb l">` +
+      `</i>`
+    );
   }
   function cardCss(c, k) {
     const w =
@@ -512,8 +576,15 @@ const WCV = (function () {
                     : 220),
       h = c.height || (k === 'group' ? 320 : k === 'img' ? 200 : 60);
     if (k === 'board')
-      return `left:${c.x || 0}px;top:${c.y || 0}px;width:${BW}px;height:${BH}px;z-index:${(c.z | 0) % 2000000000};${toneOf(c.color)}`;
-    return `left:${c.x || 0}px;top:${c.y || 0}px;width:${w}px;${k === 'img' || k === 'group' ? 'height' : 'min-height'}:${h}px;z-index:${(c.z | 0) % 2000000000};${toneOf(c.color)}`;
+      return (
+        `left:${c.x || 0}px;top:${c.y || 0}px;width:${BW}px;height:${BH}` +
+        `px;z-index:${(c.z | 0) % 2000000000};${toneOf(c.color)}`
+      );
+    return (
+      `left:${c.x || 0}px;top:${c.y || 0}px;width:${w}px;` +
+      (k === 'img' || k === 'group' ? 'height' : 'min-height') +
+      `:${h}px;z-index:${(c.z | 0) % 2000000000};${toneOf(c.color)}`
+    );
   }
   async function loadImg(el, c) {
     const im = el.querySelector('img');
@@ -673,7 +744,9 @@ const WCV = (function () {
     };
   }
   const headEl = (P) =>
-    `<path class="cv-ar" d="M0 0L-12 -5.5L-12 5.5z" style="transform:translate(${P.x}px,${P.y}px) rotate(${Math.round((Math.atan2(-P.ny, -P.nx) * 1800) / Math.PI) / 10}deg) scale(var(--ak))"/>`;
+    `<path class="cv-ar" d="M0 0L-12 -5.5L-12 5.5z" style="transform:translate(${P.x}px,${P.y}px) rotate(` +
+    Math.round((Math.atan2(-P.ny, -P.nx) * 1800) / Math.PI) / 10 +
+    `deg) scale(var(--ak))"/>`;
   function edges() {
     if (!eSvg) return;
     let h = '',
@@ -690,9 +763,15 @@ const WCV = (function () {
       const col = hueOf(e.color),
         stroke = col == null ? '' : `style="--ec:hsl(${col < 0 ? 210 : col} 55% 46%)"`,
         on = selE === e.id;
-      h += `<g class="cv-e${on ? ' sel' : ''}${col != null ? ' col' : ''}" data-id="${esc(e.id)}" ${stroke}><path class="cv-eh" d="${cv.d}"/><path class="cv-ep" d="${cv.d}"/>${e.toEnd !== 'none' ? headEl(B) : ''}${e.fromEnd === 'arrow' ? headEl(A) : ''}</g>`;
+      h +=
+        `<g class="cv-e${on ? ' sel' : ''}${col != null ? ' col' : ''}" data-id="${esc(e.id)}" ` +
+        `${stroke}><path class="cv-eh" d="${cv.d}"/><path class="cv-ep" d="${cv.d}"/>` +
+        `${e.toEnd !== 'none' ? headEl(B) : ''}` +
+        `${e.fromEnd === 'arrow' ? headEl(A) : ''}</g>`;
       if (e.label || on)
-        lab += `<div class="cv-el${on ? ' sel' : ''}${e.label ? '' : ' empty'}" data-id="${esc(e.id)}" style="left:${cv.mid.x}px;top:${cv.mid.y}px">${e.label ? esc(e.label) : 'Add a label'}</div>`;
+        lab +=
+          `<div class="cv-el${on ? ' sel' : ''}${e.label ? '' : ' empty'}" data-id="${esc(e.id)}" style="left:${cv.mid.x}` +
+          `px;top:${cv.mid.y}px">${e.label ? esc(e.label) : 'Add a label'}</div>`;
     }
     eSvg.innerHTML = h;
     lL.innerHTML = lab;
@@ -765,7 +844,14 @@ const WCV = (function () {
   /* ---- the toolbar that floats over a selection ---- */
   const SW = ['1', '2', '3', '4', '5', '6'];
   const swatch = (cur, a) =>
-    `<span class="cv-sw">${SW.map((k) => `<button type="button" class="ws-swb ws-tone${cur === k ? ' on' : ''}" style="${wsTone(HUES[k])}" data-a="${a}" data-v="${k}" aria-label="Colour ${k}"></button>`).join('')}<button type="button" class="ws-swb none${!cur ? ' on' : ''}" data-a="${a}" data-v="" aria-label="No colour" title="No colour"></button></span>`;
+    `<span class="cv-sw">` +
+    SW.map(
+      (k) =>
+        `<button type="button" class="ws-swb ws-tone${cur === k ? ' on' : ''}" style="${wsTone(HUES[k])}" data-a="${a}` +
+        `" data-v="${k}" aria-label="Colour ${k}"></button>`,
+    ).join('') +
+    `<button type="button" class="ws-swb none${!cur ? ' on' : ''}" data-a="${a}` +
+    `" data-v="" aria-label="No colour" title="No colour"></button></span>`;
   function ctxHtml() {
     if (!WS.canEdit()) return '';
     if (selE) {
@@ -773,7 +859,20 @@ const WCV = (function () {
       if (!e) return '';
       return (
         swatch(e.color, 'ecolor') +
-        `<i class="cv-sep"></i><button type="button" class="cv-b${e.toEnd === 'none' && e.fromEnd !== 'arrow' ? ' on' : ''}" data-a="earrow" data-v="none" title="Line">${wsIc('minus', 16)}</button><button type="button" class="cv-b${e.toEnd !== 'none' && e.fromEnd !== 'arrow' ? ' on' : ''}" data-a="earrow" data-v="to" title="Arrow">${wsIc('arrow', 16)}</button><button type="button" class="cv-b${e.fromEnd === 'arrow' && e.toEnd !== 'none' ? ' on' : ''}" data-a="earrow" data-v="both" title="Arrow at both ends">${wsIc('dep', 16)}</button><i class="cv-sep"></i><button type="button" class="cv-b" data-a="elabel" title="Label">${wsIc('text', 16)}</button><button type="button" class="cv-b dg" data-a="edel" title="Delete">${wsIc('trash', 16)}</button>`
+        `<i class="cv-sep"></i><button type="button" class="cv-b` +
+        (e.toEnd === 'none' && e.fromEnd !== 'arrow' ? ' on' : '') +
+        `" data-a="earrow" data-v="none" title="Line">${wsIc('minus', 16)}` +
+        `</button><button type="button" class="cv-b` +
+        (e.toEnd !== 'none' && e.fromEnd !== 'arrow' ? ' on' : '') +
+        `" data-a="earrow" data-v="to" title="Arrow">${wsIc('arrow', 16)}` +
+        `</button><button type="button" class="cv-b` +
+        (e.fromEnd === 'arrow' && e.toEnd !== 'none' ? ' on' : '') +
+        `" data-a="earrow" data-v="both" title="Arrow at both ends">` +
+        `${wsIc('dep', 16)}</button><i class="cv-sep"></i>` +
+        `<button type="button" class="cv-b" data-a="elabel" title="Label">` +
+        `${wsIc('text', 16)}</button>` +
+        `<button type="button" class="cv-b dg" data-a="edel" title="Delete">` +
+        `${wsIc('trash', 16)}</button>`
       );
     }
     const ids = [...sel].filter((id) => WSD.card(id));
@@ -784,25 +883,63 @@ const WCV = (function () {
       allCol = cs.every((c) => c.type !== 'item' && c.type !== 'link' && c.type !== 'file');
     let h = '';
     if (one && (k === 'note' || k === 'card' || k === 'plain'))
-      h += `<span class="ws-seg sm"><button type="button" data-a="style" data-v="sticky" class="${k === 'note' ? 'on' : ''}">Note</button><button type="button" data-a="style" data-v="card" class="${k === 'card' ? 'on' : ''}">Card</button><button type="button" data-a="style" data-v="plain" class="${k === 'plain' ? 'on' : ''}">Text</button></span><button type="button" class="cv-b" data-a="fs" title="Text size">Aa</button><i class="cv-sep"></i>`;
+      h +=
+        `<span class="ws-seg sm">` +
+        `<button type="button" data-a="style" data-v="sticky" class="${k === 'note' ? 'on' : ''}">Note</button>` +
+        `<button type="button" data-a="style" data-v="card" class="${k === 'card' ? 'on' : ''}">Card</button>` +
+        `<button type="button" data-a="style" data-v="plain" class="${k === 'plain' ? 'on' : ''}">Text</button>` +
+        `</span>` +
+        `<button type="button" class="cv-b" data-a="fs" title="Text size">Aa</button>` +
+        `<i class="cv-sep"></i>`;
     if (allCol) h += swatch(one ? one.color : '', 'color') + '<i class="cv-sep"></i>';
     if (one && k === 'link')
-      h += `<button type="button" class="cv-b" data-a="editlink" title="Edit link">${wsIc('edit', 16)}</button><button type="button" class="cv-b" data-a="openlink" title="Open the link">${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
+      h +=
+        `<button type="button" class="cv-b" data-a="editlink" title="Edit link">` +
+        `${wsIc('edit', 16)}</button>` +
+        `<button type="button" class="cv-b" data-a="openlink" title="Open the link">` +
+        `${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
     if (one && (k === 'doc' || k === 'img'))
-      h += `<button type="button" class="cv-b" data-a="open" title="Open">${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
+      h +=
+        `<button type="button" class="cv-b" data-a="open" title="Open">` +
+        `${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
     if (one && k === 'item')
-      h += `<button type="button" class="cv-b" data-a="openitem" title="Open the task">${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
+      h +=
+        `<button type="button" class="cv-b" data-a="openitem" title="Open the task">` +
+        `${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
     if (one && k === 'board')
-      h += `<button type="button" class="cv-b" data-a="open" title="Open the board">${wsIc('open', 16)}</button><button type="button" class="cv-b" data-a="editlabel" title="Rename">${wsIc('edit', 16)}</button><i class="cv-sep"></i>`;
+      h +=
+        `<button type="button" class="cv-b" data-a="open" title="Open the board">` +
+        `${wsIc('open', 16)}</button>` +
+        `<button type="button" class="cv-b" data-a="editlabel" title="Rename">` +
+        `${wsIc('edit', 16)}</button><i class="cv-sep"></i>`;
     if (one && k === 'group')
-      h += `<button type="button" class="cv-b" data-a="editlabel" title="Rename">${wsIc('edit', 16)}</button><i class="cv-sep"></i>`;
+      h +=
+        `<button type="button" class="cv-b" data-a="editlabel" title="Rename">` +
+        `${wsIc('edit', 16)}</button>` +
+        (one.col
+          ? `<button type="button" class="cv-b" data-a="coltasks" title="Add tasks to the column">` +
+            `${wsIc('task', 16)}</button>`
+          : '') +
+        `<i class="cv-sep"></i>`;
     if (one && (k === 'note' || k === 'card' || k === 'plain'))
       h += `<button type="button" class="cv-b" data-a="edit" title="Edit text (Enter)">${wsIc('edit', 16)}</button>`;
     if (one)
-      h += `<button type="button" class="cv-b" data-a="connect" title="Connect to another card">${wsIc('dep', 16)}</button>`;
+      h +=
+        `<button type="button" class="cv-b" data-a="connect" title="Connect to another card">` +
+        `${wsIc('dep', 16)}</button>`;
     if (ids.length > 1)
-      h += `<button type="button" class="cv-b" data-a="group" title="Put these in a group (${wsKbd('Ctrl')}+G)">${wsIc('group', 16)}</button>`;
-    h += `<button type="button" class="cv-b" data-a="dup" title="Duplicate (${wsKbd('Ctrl')}+D)">${wsIc('copy', 16)}</button><button type="button" class="cv-b" data-a="front" title="Bring to front">${wsIc('front', 16)}</button><button type="button" class="cv-b" data-a="back" title="Send to back">${wsIc('back', 16)}</button><button type="button" class="cv-b dg" data-a="del" title="Delete">${wsIc('trash', 16)}</button>`;
+      h +=
+        `<button type="button" class="cv-b" data-a="group" title="Put these in a group (${wsKbd('Ctrl')}+G)">` +
+        `${wsIc('group', 16)}</button>`;
+    h +=
+      `<button type="button" class="cv-b" data-a="dup" title="Duplicate (${wsKbd('Ctrl')}+D)">` +
+      `${wsIc('copy', 16)}</button>` +
+      `<button type="button" class="cv-b" data-a="front" title="Bring to front">` +
+      `${wsIc('front', 16)}</button>` +
+      `<button type="button" class="cv-b" data-a="back" title="Send to back">` +
+      `${wsIc('back', 16)}</button>` +
+      `<button type="button" class="cv-b dg" data-a="del" title="Delete">` +
+      `${wsIc('trash', 16)}</button>`;
     return h;
   }
   let ctxSig = '';
@@ -987,7 +1124,8 @@ const WCV = (function () {
     return { x: (s.w / 2 - V.x) / V.z, y: (s.h / 2 - V.y) / V.z };
   };
   function spot(w, h) {
-    /* the first free place near the middle of what is on screen, so a new card never lands on top of another */
+    /* the first free place near the middle of what is on screen, so a new card never lands on top
+       of another */
     const c = viewCenter(),
       s = vpSize(),
       vw = s.w / V.z,
@@ -1066,7 +1204,8 @@ const WCV = (function () {
     if (id) setTimeout(() => editLabel(id), 60);
     return id;
   }
-  /* a column: cards dropped into it stack up under its title, in the order they were dropped, and the column grows to fit */
+  /* a column: cards dropped into it stack up under its title, in the order they were dropped, and
+     the column grows to fit */
   const COLH = 52,
     COLP = 12,
     COLG = 10;
@@ -1225,6 +1364,7 @@ const WCV = (function () {
       anchor || host.querySelector('[data-a="t-task"]') || vp,
       [
         { v: '__task', t: 'New task…', ic: 'plus' },
+        { v: '__many', t: 'Several tasks…', ic: 'task' },
         { v: '__ms', t: 'New milestone…', ic: 'ms' },
         { v: '__ev', t: 'New event…', ic: 'event' },
         ...(its.length
@@ -1243,6 +1383,7 @@ const WCV = (function () {
       { w: 300, search: its.length > 6 },
     ).then(async (v) => {
       if (!v) return;
+      if (v === '__many') return newTasks(pos);
       if (v === '__task' || v === '__ms' || v === '__ev') {
         const id = await wsItemDialog(null, {
           k: v === '__task' ? 'task' : v === '__ms' ? 'ms' : 'ev',
@@ -1252,6 +1393,101 @@ const WCV = (function () {
       }
       newItemCard(v, pos);
     });
+  }
+  /* ---- several tasks at once ---- */
+  // Asks for task names, one per line (a pasted list works too, bullets are dropped).
+  // → the names, or null when cancelled
+  const askTaskTitles = () =>
+    modal((c, done) => {
+      c.innerHTML =
+        `<b>Add several tasks</b>` +
+        `<p class="mm">One task per line. You can also paste a list. ` +
+        `${wsKbd('Ctrl')}+Enter adds them.</p>` +
+        `<textarea class="cv-many" rows="8" ` +
+        `placeholder="Write the introduction&#10;Find sources&#10;Make the figures"></textarea>` +
+        `<div class="row"><button data-r="x">Cancel</button>` +
+        `<button class="primary" data-r="ok" disabled>Add tasks</button></div>`;
+      const t = c.querySelector('textarea'),
+        ok = c.querySelector('[data-r=ok]');
+      const titles = () =>
+        t.value
+          .split('\n')
+          .map((x) => x.replace(/^\s*[-*•]\s+/, '').trim())
+          .filter(Boolean)
+          .map((x) => x.slice(0, 200));
+      t.addEventListener('input', () => {
+        const n = titles().length;
+        ok.disabled = !n;
+        ok.textContent = n === 1 ? 'Add 1 task' : n ? 'Add ' + n + ' tasks' : 'Add tasks';
+      });
+      t.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !ok.disabled) {
+          e.preventDefault();
+          done(titles());
+        }
+      });
+      ok.onclick = () => done(titles());
+      c.querySelector('[data-r=x]').onclick = () => done(null);
+      t.focus();
+    });
+  // Makes a task for each name, with a card for each. The cards go into the column `colId` when
+  // given (it grows to make room, then stacks them in order, see colArrange), else in a stack at
+  // `pos` or in a free spot. The new cards end up selected, so they can be moved together, and one
+  // Ctrl+Z takes them all back.
+  async function newTasks(pos, colId) {
+    if (!WS.canEdit()) {
+      toast('This project is view-only');
+      return;
+    }
+    const titles = await askTaskTitles();
+    if (!titles) return;
+    const W = 280,
+      H = 90,
+      GAP = 16,
+      col = colId && WSD.card(colId) ? rectOf(colId) : null;
+    const p = col
+      ? { x: col.x + Math.round((col.w - W) / 2), y: col.y + col.h }
+      : pos
+        ? { x: snap(pos.x - W / 2), y: snap(pos.y - 30) }
+        : spot(W, titles.length * (H + GAP) - GAP);
+    const ids = [];
+    WSD.stopUndo();
+    WSD.batch(() => {
+      if (col) WSD.setCard(colId, { height: col.h + titles.length * (H + GAP) });
+      titles.forEach((title, i) => {
+        const ref = WSD.addItem({ k: 'task', title });
+        const id =
+          ref &&
+          WSD.addCard({
+            type: 'item',
+            ref,
+            x: p.x,
+            y: p.y + i * (H + GAP),
+            width: W,
+            height: H,
+            z: nextZ() + i,
+            ...(cur ? { bd: cur } : {}),
+          });
+        if (id) ids.push(id);
+      });
+    });
+    pend = null;
+    sel = new Set(ids);
+    sync();
+    // a long name makes a card taller than H: move the cards apart by their real height
+    // (a column does this by itself)
+    if (!col) {
+      const moves = [];
+      let y = p.y;
+      for (const id of ids) {
+        const r = rectOf(id);
+        if (!r) continue;
+        if (r.y !== y) moves.push([id, y]);
+        y = Math.ceil((y + r.h + GAP) / SNAP) * SNAP;
+      }
+      if (moves.length) WSD.batch(() => moves.forEach(([id, y]) => WSD.setCard(id, { y })));
+    }
+    toast(ids.length === 1 ? 'Added 1 task' : 'Added ' + ids.length + ' tasks');
   }
   async function placeFiles(fl, pos) {
     if (!WS.canEdit()) {
@@ -1424,7 +1660,9 @@ const WCV = (function () {
           .map((c, i) =>
             i === t.length - 1
               ? `<span class="cv-bs">/</span><b class="cv-bc cur" title="Board">${esc(c.label || 'Board')}</b>`
-              : `<span class="cv-bs">/</span><button type="button" class="cv-bc" data-bc="${esc(c.id)}">${esc(c.label || 'Board')}</button>`,
+              : `<span class="cv-bs">/</span>` +
+                `<button type="button" class="cv-bc" data-bc="${esc(c.id)}">` +
+                `${esc(c.label || 'Board')}</button>`,
           )
           .join('')
       : 'Canvas';
@@ -1493,7 +1731,8 @@ const WCV = (function () {
     if (id) setTimeout(() => editLabel(id), 60);
     return id;
   }
-  /* move cards (and what is inside groups) to another board; where they land is the free space to the right of what is already there */
+  /* move cards (and what is inside groups) to another board; where they land is the free space to
+     the right of what is already there */
   function moveTo(ids, target) {
     target = target || '';
     if (target === cur || !WS.canEdit()) return;
@@ -2092,6 +2331,7 @@ const WCV = (function () {
     else if (a === 'group') groupSel();
     else if (a === 'edit') startEdit(one);
     else if (a === 'editlabel') editLabel(one);
+    else if (a === 'coltasks') newTasks(null, one);
     else if (a === 'editlink') editLink(one);
     else if (a === 'openlink') {
       const c = WSD.card(one);
@@ -2242,6 +2482,7 @@ const WCV = (function () {
                 : 'Rename the group',
           ic: 'edit',
         });
+      if (can && k === 'group' && c.col) L.push({ v: 'coltasks', t: 'Add tasks…', ic: 'task' });
       if (can && k === 'group')
         L.push({
           v: 'tocol',
@@ -2281,6 +2522,7 @@ const WCV = (function () {
       if (q) openCard(q);
     } else if (v === 'editlink') editLink(one);
     else if (v === 'editlabel') editLabel(one);
+    else if (v === 'coltasks') newTasks(null, one);
     else if (v === 'tocol') {
       const q = WSD.card(one);
       if (q) {
@@ -2419,7 +2661,8 @@ const WCV = (function () {
       null,
     );
   }
-  /* ---- clipboard: cards copied here paste back as cards; plain text and pictures from elsewhere become notes and pictures ---- */
+  /* ---- clipboard: cards copied here paste back as cards; plain text and pictures from elsewhere
+     become notes and pictures ---- */
   const textOf = (c) =>
     c.type === 'board'
       ? c.label || ''
@@ -2743,7 +2986,10 @@ const WCV = (function () {
         el = document.createElement('div');
         el.className = 'cv-cu';
         el.dataset.c = key;
-        el.innerHTML = `<svg width="18" height="20" viewBox="0 0 18 20"><path d="M2 1l13 8-6 1.4L6 17z" fill="${esc(col)}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span></span>`;
+        el.innerHTML =
+          `<svg width="18" height="20" viewBox="0 0 18 20">` +
+          `<path d="M2 1l13 8-6 1.4L6 17z" fill="${esc(col)}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>` +
+          `</svg><span></span>`;
         layer.appendChild(el);
       }
       el.style.left = st.wsCursor.x + 'px';
@@ -3133,20 +3379,81 @@ const WCV = (function () {
   function build(h) {
     const can = WS.canEdit();
     h.innerHTML =
-      `<div class="cv-root"><div class="ws-bar cv-bar"><button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">${wsIc('menu')}</button><h2 class="cv-crumbs">Canvas</h2><span class="sp"></span>` +
-      `${can ? `<button type="button" class="wsbtn gh sq" data-a="undo" title="Undo (${wsKbd('Ctrl')}+Z)" aria-label="Undo">${wsIc('undo', 16)}</button><button type="button" class="wsbtn gh sq" data-a="redo" title="Redo (${wsKbd('Ctrl')}+Shift+Z)" aria-label="Redo">${wsIc('redo', 16)}</button>` : ''}` +
-      `<button type="button" class="wsbtn gh sq" data-a="more" title="More" aria-label="More options">${wsIc('more', 16)}</button></div>` +
-      `<div class="cv-stage" tabindex="0" data-autofocus aria-label="Canvas. Press ? for keyboard shortcuts"><div class="cv-world"><div class="cv-gl-layer"></div><svg class="cv-edges" width="1" height="1" overflow="visible"></svg><div class="cv-cards"></div><div class="cv-labels"></div><div class="cv-cur"></div><div class="cv-ui" hidden></div></div>` +
-      `<div class="cv-ctx" hidden></div>` +
-      `<div class="cv-empty" hidden><div><b>A blank canvas</b><p>Gather notes, pictures, links, projects and tasks in one place, and draw lines between the ones that belong together.</p>${can ? `<div class="cv-eb"><button type="button" class="wsbtn pri" data-a="t-note">${wsIc('note', 15)}Add a note</button><button type="button" class="wsbtn" data-a="t-doc">${wsIc('docs', 15)}Add a project</button><button type="button" class="wsbtn" data-a="t-task">${wsIc('task', 15)}Add a task</button></div><p class="cv-eh2">Double-click anywhere to write a note. Drop pictures or files here. Drag from the dots on a card's edge to connect it to another.</p>` : ''}</div></div>` +
-      `<div class="cv-tools" role="toolbar" aria-label="Canvas tools"><button type="button" class="cv-tb on" data-a="t-select" title="Select (V)" aria-label="Select tool">${wsIc('cursor', 18)}</button><button type="button" class="cv-tb" data-a="t-hand" title="Move around (H, or hold Space)" aria-label="Hand tool">${wsIc('hand', 18)}</button>` +
+      `<div class="cv-root"><div class="ws-bar cv-bar">` +
+      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">` +
+      `${wsIc('menu')}</button><h2 class="cv-crumbs">Canvas</h2>` +
+      `<span class="sp"></span>` +
       (can
-        ? `<i class="cv-sep"></i><button type="button" class="cv-tb" data-a="t-note" title="Note (N)" aria-label="Add a note">${wsIc('note', 18)}</button><button type="button" class="cv-tb" data-a="t-text" title="Text (T)" aria-label="Add text">${wsIc('text', 18)}</button><button type="button" class="cv-tb" data-a="t-link" title="Link (L)" aria-label="Add a link">${wsIc('link', 18)}</button><button type="button" class="cv-tb" data-a="t-board" title="Board: a card that opens into its own canvas (B)" aria-label="Add a board">${wsIc('board', 18)}</button><button type="button" class="cv-tb" data-a="t-group" title="Group (G)" aria-label="Add a group">${wsIc('group', 18)}</button><button type="button" class="cv-tb" data-a="t-col" title="Column: cards dropped in it stack up (C)" aria-label="Add a column">${wsIc('cols', 18)}</button><i class="cv-sep"></i><button type="button" class="cv-tb" data-a="t-img" title="Picture or file (I)" aria-label="Upload a picture or file">${wsIc('image', 18)}</button><button type="button" class="cv-tb" data-a="t-doc" title="Project (D)" aria-label="Add a project">${wsIc('docs', 18)}</button><button type="button" class="cv-tb" data-a="t-task" title="Task, milestone or event (K)" aria-label="Add a task">${wsIc('task', 18)}</button>`
+        ? `<button type="button" class="wsbtn gh sq" data-a="undo" title="Undo (${wsKbd('Ctrl')}+Z)" aria-label="Undo">` +
+          `${wsIc('undo', 16)}</button>` +
+          `<button type="button" class="wsbtn gh sq" data-a="redo" title="Redo (${wsKbd('Ctrl')}` +
+          `+Shift+Z)" aria-label="Redo">${wsIc('redo', 16)}</button>`
+        : '') +
+      `<button type="button" class="wsbtn gh sq" data-a="more" title="More" aria-label="More options">` +
+      `${wsIc('more', 16)}</button></div>` +
+      `<div class="cv-stage" tabindex="0" data-autofocus aria-label="Canvas. Press ? for keyboard shortcuts">` +
+      `<div class="cv-world"><div class="cv-gl-layer"></div>` +
+      `<svg class="cv-edges" width="1" height="1" overflow="visible"></svg>` +
+      `<div class="cv-cards"></div><div class="cv-labels"></div>` +
+      `<div class="cv-cur"></div><div class="cv-ui" hidden></div></div>` +
+      `<div class="cv-ctx" hidden></div>` +
+      `<div class="cv-empty" hidden><div><b>A blank canvas</b>` +
+      `<p>Gather notes, pictures, links, projects and tasks in one place, and draw ` +
+      `lines between the ones that belong together.</p>` +
+      (can
+        ? `<div class="cv-eb">` +
+          `<button type="button" class="wsbtn pri" data-a="t-note">` +
+          `${wsIc('note', 15)}Add a note</button>` +
+          `<button type="button" class="wsbtn" data-a="t-doc">${wsIc('docs', 15)}` +
+          `Add a project</button>` +
+          `<button type="button" class="wsbtn" data-a="t-task">${wsIc('task', 15)}` +
+          `Add a task</button></div>` +
+          `<p class="cv-eh2">Double-click anywhere to write a note. Drop pictures or ` +
+          `files here. Drag from the dots on a card's edge to connect it to another.</p>`
+        : '') +
+      `</div></div>` +
+      `<div class="cv-tools" role="toolbar" aria-label="Canvas tools">` +
+      `<button type="button" class="cv-tb on" data-a="t-select" title="Select (V)" aria-label="Select tool">` +
+      `${wsIc('cursor', 18)}</button>` +
+      `<button type="button" class="cv-tb" data-a="t-hand" title="Move around (H, or hold Space)" aria-label="Hand ` +
+      `tool">${wsIc('hand', 18)}</button>` +
+      (can
+        ? `<i class="cv-sep"></i>` +
+          `<button type="button" class="cv-tb" data-a="t-note" title="Note (N)" aria-label="Add a note">` +
+          `${wsIc('note', 18)}</button>` +
+          `<button type="button" class="cv-tb" data-a="t-text" title="Text (T)" aria-label="Add text">` +
+          `${wsIc('text', 18)}</button>` +
+          `<button type="button" class="cv-tb" data-a="t-link" title="Link (L)" aria-label="Add a link">` +
+          `${wsIc('link', 18)}</button>` +
+          `<button type="button" class="cv-tb" data-a="t-board" title="Board: a card that opens into its ` +
+          `own canvas (B)" aria-label="Add a board">${wsIc('board', 18)}</button>` +
+          `<button type="button" class="cv-tb" data-a="t-group" title="Group (G)" aria-label="Add a group">` +
+          `${wsIc('group', 18)}</button>` +
+          `<button type="button" class="cv-tb" data-a="t-col" title="Column: cards dropped in it stack ` +
+          `up (C)" aria-label="Add a column">${wsIc('cols', 18)}</button>` +
+          `<i class="cv-sep"></i>` +
+          `<button type="button" class="cv-tb" data-a="t-img" title="Picture or file (I)" aria-label="Upload ` +
+          `a picture or file">${wsIc('image', 18)}</button>` +
+          `<button type="button" class="cv-tb" data-a="t-doc" title="Project (D)" aria-label="Add a project">` +
+          `${wsIc('docs', 18)}</button>` +
+          `<button type="button" class="cv-tb" data-a="t-task" title="Task, milestone or event (K)" aria-label="Add ` +
+          `a task">${wsIc('task', 18)}</button>`
         : '') +
       `</div>` +
       `<div class="cv-mini"${showMini ? '' : ' hidden'}><canvas aria-hidden="true"></canvas></div>` +
-      `<div class="cv-zoom"><button type="button" class="cv-tb" data-a="zout" title="Zoom out (-)" aria-label="Zoom out">${wsIc('minus', 16)}</button><button type="button" class="cv-zl" data-a="zlbl" title="Back to 100%">100%</button><button type="button" class="cv-tb" data-a="zin" title="Zoom in (+)" aria-label="Zoom in">${wsIc('plus', 16)}</button><i class="cv-sep"></i><button type="button" class="cv-tb" data-a="zfit" title="Zoom to fit (F)" aria-label="Zoom to fit">${wsIc('fit', 16)}</button><button type="button" class="cv-tb${showMini ? ' on' : ''}" data-a="mini" title="Overview map" aria-label="Overview map">${wsIc('map', 16)}</button></div></div>` +
-      `<input type="file" class="cv-file" multiple hidden><input type="file" class="cv-imp" accept=".canvas,.json,application/json" hidden></div>`;
+      `<div class="cv-zoom">` +
+      `<button type="button" class="cv-tb" data-a="zout" title="Zoom out (-)" aria-label="Zoom out">` +
+      `${wsIc('minus', 16)}</button>` +
+      `<button type="button" class="cv-zl" data-a="zlbl" title="Back to 100%">100%</button>` +
+      `<button type="button" class="cv-tb" data-a="zin" title="Zoom in (+)" aria-label="Zoom in">` +
+      `${wsIc('plus', 16)}</button><i class="cv-sep"></i>` +
+      `<button type="button" class="cv-tb" data-a="zfit" title="Zoom to fit (F)" aria-label="Zoom to fit">` +
+      `${wsIc('fit', 16)}</button><button type="button" class="cv-tb${showMini ? ' on' : ''}` +
+      `" data-a="mini" title="Overview map" aria-label="Overview map">` +
+      `${wsIc('map', 16)}</button></div></div>` +
+      `<input type="file" class="cv-file" multiple hidden>` +
+      `<input type="file" class="cv-imp" accept=".canvas,.json,application/json" hidden>` +
+      `</div>`;
     host = h;
     vp = h.querySelector('.cv-stage');
     world = h.querySelector('.cv-world');

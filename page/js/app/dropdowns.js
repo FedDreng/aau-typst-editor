@@ -55,7 +55,8 @@ document.addEventListener(
   true,
 );
 
-/* on a narrow window the workspace sidebar is a drawer: a tap outside it, Esc or choosing something closes it */
+/* on a narrow window the workspace sidebar is a drawer: a tap outside it, Esc or choosing something
+   closes it */
 document.addEventListener(
   'click',
   (e) => {
@@ -80,5 +81,8 @@ document.addEventListener('keydown', (e) => {
 });
 /* the column icon of the canvas */
 Object.assign(WSI, {
-  cols: '<rect x="3.5" y="4" width="5.2" height="16" rx="1.4"/><rect x="9.4" y="4" width="5.2" height="10" rx="1.4"/><rect x="15.3" y="4" width="5.2" height="13" rx="1.4"/>',
+  cols:
+    '<rect x="3.5" y="4" width="5.2" height="16" rx="1.4"/>' +
+    '<rect x="9.4" y="4" width="5.2" height="10" rx="1.4"/>' +
+    '<rect x="15.3" y="4" width="5.2" height="13" rx="1.4"/>',
 });

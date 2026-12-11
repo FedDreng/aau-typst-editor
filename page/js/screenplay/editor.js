@@ -142,7 +142,8 @@ function spPaint(el, b, i) {
   el.innerHTML = spRunsHtml(FL.parseRuns(b.x));
   el._s = FL.blockLine(b);
 }
-/* every document is a sheet of its own: the sheets are drawn behind the text from where the document dividers sit */
+/* every document is a sheet of its own: the sheets are drawn behind the text from where the
+   document dividers sit */
 let spLayT = 0;
 function spLayoutSoon() {
   if (spLayT) return;
@@ -289,13 +290,15 @@ function spRunsFromEl(el) {
       s = Object.assign({}, s, { i: true });
     if (g === 'U' || /underline/.test(css.textDecoration || css.textDecorationLine || ''))
       s = Object.assign({}, s, { u: true });
-    // a highlight is a <mark>; after deleting highlighted text the browser may type on in a <span> with its colour
+    // a highlight is a <mark>; after deleting highlighted text the browser may type on in a <span>
+    // with its colour
     const h = g === 'MARK' ? n.dataset.h || 'y' : SP_HL_OF_BG[css.backgroundColor];
     if (h) s = Object.assign({}, s, { h });
     for (const c of n.childNodes) walk(c, s);
   };
   walk(el, { b: false, i: false, u: false, h: '' });
-  // the browser keeps one extra <br> at the end of a block so the caret can sit on the last line: it is not part of the text
+  // the browser keeps one extra <br> at the end of a block so the caret can sit on the last line:
+  // it is not part of the text
   let d = el;
   while (d.lastChild) d = d.lastChild;
   if (d.nodeName === 'BR' && runs.length && runs[runs.length - 1].t === '\n') {
@@ -595,7 +598,8 @@ function spDelFwd(i) {
 function spInsertText(t) {
   if (t) document.execCommand('insertText', false, t);
 }
-/* paste: the editor's own copies keep their element types; plain text with several paragraphs is read as Fountain */
+/* paste: the editor's own copies keep their element types; plain text with several paragraphs is
+   read as Fountain */
 function spPasteBlocks(blocks) {
   blocks = blocks.filter((q) => q.t !== 'doc');
   if (!blocks.length || !spCan()) return;
@@ -630,7 +634,8 @@ function spPasteBlocks(blocks) {
   spCaretTo(li, FL.plain(add[add.length - 1].x).length);
 }
 /* ----- the highlighter ----- */
-// The colours are in FL.HIGHLIGHTS; the page shows them with screenplay.css and the PDF with screenplay.typ.
+// The colours are in FL.HIGHLIGHTS; the page shows them with screenplay.css and the PDF with
+// screenplay.typ.
 const SP_HL_HUE = { y: 52, g: 120, p: 330, b: 210 }, // for the dots in the colour menu
   SP_HL_OF_BG = {
     'rgb(255, 241, 118)': 'y',
@@ -638,7 +643,8 @@ const SP_HL_HUE = { y: 52, g: 120, p: 330, b: 210 }, // for the dots in the colo
     'rgb(255, 194, 223)': 'p',
     'rgb(181, 220, 255)': 'b',
   };
-/* colour the selected text r ({ a, ao, z, zo } from spRange) with highlight h; '' takes the colour away */
+/* colour the selected text r ({ a, ao, z, zo } from spRange) with highlight h; '' takes the colour
+   away */
 function spHighlight(r, h) {
   if (!r || r.collapsed || !spCan()) return;
   if (spUM) spUM.stopCapturing();

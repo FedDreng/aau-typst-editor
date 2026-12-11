@@ -16,7 +16,8 @@ const pvImgKey = (b) => {
     h = im ? im.getAttribute('href') || im.getAttribute('xlink:href') || '' : '';
   return h.length + ':' + h.slice(30, 70) + h.slice(-30);
 };
-// every block of one kind in reading order; a picture that sits at the same spot on several pages (a logo in the header, say) is page layout, not a figure
+// every block of one kind in reading order; a picture that sits at the same spot on several pages
+// (a logo in the header, say) is page layout, not a figure
 function pvBlocks(kind) {
   const host = $('view'),
     all = [];
@@ -39,7 +40,8 @@ function pvBlocks(kind) {
   for (const x of all) n.set(x.key, (n.get(x.key) || 0) + 1);
   return all.filter((x) => n.get(x.key) < 2).map((x) => x.b);
 }
-// the index after the bracket that closes the one at `open` (strings and [content] blocks skipped properly)
+// the index after the bracket that closes the one at `open` (strings and [content] blocks skipped
+// properly)
 function pvCallEnd(t, open) {
   let d = 0;
   for (let i = open; i < t.length; i++) {
@@ -101,8 +103,9 @@ function pvFileOrder() {
   for (const n of files.keys()) if (/\.typ$/i.test(n)) visit(n);
   return seen;
 }
-// Work out where block B comes from: find the text just before and just after it in the source, then look for the
-// matching image(...) / table(...) call in between, counting same-kind blocks so the right one of several is taken.
+// Work out where block B comes from: find the text just before and just after it in the source,
+// then look for the matching image(...) / table(...) call in between, counting same-kind blocks so
+// the right one of several is taken.
 function pvLocateByText(B, kind) {
   const host = $('view'),
     all = [...host.querySelectorAll('.typst-text')],
@@ -178,7 +181,8 @@ function pvLocateByText(B, kind) {
   return g >= 0 && g < list.length ? list[g] : null;
 }
 
-// Which project file is this picture? The preview carries the picture's own bytes, so compare them with the uploaded images.
+// Which project file is this picture? The preview carries the picture's own bytes, so compare them
+// with the uploaded images.
 const imgHref = (b) => {
   const im = b.querySelector('.typst-image');
   return im ? im.getAttribute('href') || im.getAttribute('xlink:href') || '' : '';
@@ -238,7 +242,8 @@ async function pvLocate(B, kind) {
       }
     }
   } else {
-    // the table whose cells' text is found in the source call: the one that shares the most of what the block shows
+    // the table whose cells' text is found in the source call: the one that shares the most of what
+    // the block shows
     const host = $('view'),
       runs = [...B.querySelectorAll('.typst-text')].map((t) => normRun(runText(t))).filter(Boolean);
     let best = null,

@@ -36,7 +36,12 @@ const spSavePrefs = () => {
 };
 function spSideSec(id, title, body, extra) {
   const shut = spSecShut.has(id);
-  return `<section class="sps-sec${shut ? ' shut' : ''}"><button type="button" class="sps-h" data-d="sec" data-sec="${id}" aria-expanded="${!shut}">${wsIc('chevr', 13)}<span>${title}</span>${extra || ''}</button>${shut ? '' : body}</section>`;
+  return (
+    `<section class="sps-sec${shut ? ' shut' : ''}">` +
+    `<button type="button" class="sps-h" data-d="sec" data-sec="${id}" aria-expanded="${!shut}">` +
+    `${wsIc('chevr', 13)}<span>${title}</span>${extra || ''}</button>` +
+    `${shut ? '' : body}</section>`
+  );
 }
 function spSideInner() {
   const finals = [...files.keys()].filter((n) => /\.final$/i.test(n)).sort(),
@@ -49,7 +54,8 @@ function spSideInner() {
       finals
         .map(
           (n) =>
-            `<button type="button" class="sps-f" data-file="${esc(n)}">${wsIc('sp', 16)}<span>${esc(n)}</span></button>`,
+            `<button type="button" class="sps-f" data-file="${esc(n)}">` +
+            `${wsIc('sp', 16)}<span>${esc(n)}</span></button>`,
         )
         .join('') +
       `</div>`;
@@ -64,12 +70,23 @@ function spSideInner() {
   let h =
     `<div class="fh"><h3>Screenplay</h3>` +
     (can
-      ? `<span class="fbtns"><button class="ib" data-d="new" title="New document" aria-label="New document">${wsIc('docadd', 19)}</button><button class="ib" data-d="fold" title="New folder" aria-label="New folder">${wsIc('foldadd', 19)}</button><button class="ib${spFocusMode ? ' on' : ''}" data-d="mode" title="Edit one document at a time" aria-label="Edit one document at a time" aria-pressed="${spFocusMode}">${wsIc('eye', 19)}</button><button class="ib" data-d="menu" title="More" aria-label="More">${wsIc('more', 19)}</button></span>`
-      : `<span class="fbtns"><button class="ib${spFocusMode ? ' on' : ''}" data-d="mode" title="Edit one document at a time" aria-label="Edit one document at a time">${wsIc('eye', 19)}</button></span>`) +
+      ? `<span class="fbtns">` +
+        `<button class="ib" data-d="new" title="New document" aria-label="New document">` +
+        `${wsIc('docadd', 19)}</button>` +
+        `<button class="ib" data-d="fold" title="New folder" aria-label="New folder">` +
+        `${wsIc('foldadd', 19)}</button><button class="ib${spFocusMode ? ' on' : ''}` +
+        `" data-d="mode" title="Edit one document at a time" aria-label="Edit one document at a time" ` +
+        `aria-pressed="${spFocusMode}">${wsIc('eye', 19)}</button>` +
+        `<button class="ib" data-d="menu" title="More" aria-label="More">` +
+        `${wsIc('more', 19)}</button></span>`
+      : `<span class="fbtns"><button class="ib${spFocusMode ? ' on' : ''}` +
+        `" data-d="mode" title="Edit one document at a time" aria-label="Edit one document at a time">` +
+        `${wsIc('eye', 19)}</button></span>`) +
     `</div>`;
   h +=
     finals.length > 1
-      ? `<button type="button" class="sps-file" data-d="file" title="Switch screenplay">${wsIc('sp', 15)}<span>${esc(spName)}</span>${wsIc('sel', 13)}</button>`
+      ? `<button type="button" class="sps-file" data-d="file" title="Switch screenplay">` +
+        `${wsIc('sp', 15)}<span>${esc(spName)}</span>${wsIc('sel', 13)}</button>`
       : `<div class="sps-file one">${wsIc('sp', 15)}<span>${esc(spName)}</span></div>`;
   // the binder
   let rows = '';
@@ -82,13 +99,21 @@ function spSideInner() {
       on = spView === 'write' && (spFocus ? spFocus === id : d === cur);
     if (shut) hideBelow = d.lv;
     rows +=
-      `<div class="spdoc${on ? ' on' : ''}${d.folder ? ' fold' : ''}" role="treeitem" tabindex="0" style="--lv:${d.lv + 0}" data-id="${esc(id)}" draggable="${can && !d.virtual}"${d.kids ? ` aria-expanded="${!shut}"` : ''}>` +
+      `<div class="spdoc${on ? ' on' : ''}${d.folder ? ' fold' : ''}" role="treeitem" tabindex="0" style="--lv:` +
+      `${d.lv + 0}" data-id="${esc(id)}" draggable="${can && !d.virtual}"` +
+      (d.kids ? ` aria-expanded="${!shut}"` : '') +
+      `>` +
       (d.kids
-        ? `<button type="button" class="sptw${shut ? ' shut' : ''}" data-d="tw" tabindex="-1" aria-label="${shut ? 'Expand' : 'Collapse'}">${wsIc('chevr', 12)}</button>`
+        ? `<button type="button" class="sptw${shut ? ' shut' : ''}" data-d="tw" tabindex="-1" aria-label="` +
+          `${shut ? 'Expand' : 'Collapse'}">${wsIc('chevr', 12)}</button>`
         : '<span class="sptw"></span>') +
-      `<span class="spic">${wsIc(d.folder ? 'folder' : d.virtual ? 'sp' : 'docs', 15)}</span><span class="spdt">${esc(d.title)}</span><span class="spw">${d.words || ''}</span>` +
+      `<span class="spic">` +
+      wsIc(d.folder ? 'folder' : d.virtual ? 'sp' : 'docs', 15) +
+      `</span><span class="spdt">${esc(d.title)}</span><span class="spw">` +
+      `${d.words || ''}</span>` +
       (can || true
-        ? `<button type="button" class="spmo" data-d="more" tabindex="-1" aria-label="More">${wsIc('more', 15)}</button>`
+        ? `<button type="button" class="spmo" data-d="more" tabindex="-1" aria-label="More">` +
+          `${wsIc('more', 15)}</button>`
         : '') +
       `</div>`;
   }
@@ -97,7 +122,9 @@ function spSideInner() {
     'Binder',
     (rows
       ? `<div class="spdocs" role="tree">${rows}</div>`
-      : `<p class="spdim sps-p">One document: the whole script. Add documents or folders with the buttons above, or press Split in a document's menu to cut the script into pieces.</p>`) +
+      : `<p class="spdim sps-p">One document: the whole script. Add documents or ` +
+        `folders with the buttons above, or press Split in a document's menu to cut ` +
+        `the script into pieces.</p>`) +
       (spFocus && spFocusMode
         ? `<button type="button" class="spmini wide" data-d="all">Show the whole script</button>`
         : ''),
@@ -107,7 +134,17 @@ function spSideInner() {
     ? sc
         .map(
           (s) =>
-            `<div class="spsc${s.i === curSc && spView === 'write' ? ' on' : ''}" tabindex="0" data-b="${s.i}" title="${esc(s.title)}"><span class="spn">${esc(s.n || s.num)}</span><span class="spt">${esc(s.title)}</span><span class="spp" title="Page, about">${est.pageOf(s.i)}</span>${can ? `<button type="button" class="spmo" data-d="smore" tabindex="-1" aria-label="More">${wsIc('more', 15)}</button>` : ''}</div>`,
+            `<div class="spsc` +
+            (s.i === curSc && spView === 'write' ? ' on' : '') +
+            `" tabindex="0" data-b="${s.i}" title="${esc(s.title)}">` +
+            `<span class="spn">${esc(s.n || s.num)}</span><span class="spt">` +
+            `${esc(s.title)}</span><span class="spp" title="Page, about">` +
+            `${est.pageOf(s.i)}</span>` +
+            (can
+              ? `<button type="button" class="spmo" data-d="smore" tabindex="-1" aria-label="More">` +
+                `${wsIc('more', 15)}</button>`
+              : '') +
+            `</div>`,
         )
         .join('')
     : '<p class="spdim sps-p">Scene headings appear here as you write them.</p>';
@@ -124,7 +161,8 @@ function spSideInner() {
     `<div class="sps-views">` +
       SP_VIEWS.map(
         ([k, l, ic]) =>
-          `<button type="button" class="spv${spView === k ? ' on' : ''}" data-v="${k}">${wsIc(ic, 16)}<span>${l}</span></button>`,
+          `<button type="button" class="spv${spView === k ? ' on' : ''}" data-v="${k}">` +
+          `${wsIc(ic, 16)}<span>${l}</span></button>`,
       ).join('') +
       `</div>`,
   );
@@ -154,7 +192,9 @@ function spViewLabel() {
   let h;
   if (spView !== 'write') {
     const nm = (SP_VIEWS.find((v) => v[0] === spView) || [0, 'Scene cards'])[1];
-    h = `<button class="spib" data-sp="toscript" title="Back to the script" aria-label="Back to the script">${wsIc('back', 18)}</button><b>${nm}</b>`;
+    h =
+      `<button class="spib" data-sp="toscript" title="Back to the script" aria-label="Back to the script">` +
+      `${wsIc('back', 18)}</button><b>${nm}</b>`;
   } else {
     const l = FL.docs(spDoc),
       c = spCurDoc(),
@@ -513,7 +553,11 @@ function spSideKey(e) {
 /* choices that open a menu inside the page instead of the browser's own drop-down */
 const spSelHtml = (attrs, opts, val, dis) => {
   const cur = opts.find((o) => String(o.v) === String(val)) || opts[0];
-  return `<button type="button" class="spsel" ${attrs} data-opts="${esc(JSON.stringify(opts))}" data-val="${esc(cur.v)}"${dis ? ' disabled' : ''}><span>${esc(cur.t)}</span>${wsIc('sel', 14)}</button>`;
+  return (
+    `<button type="button" class="spsel" ${attrs} data-opts="${esc(JSON.stringify(opts))}" data-val="${esc(cur.v)}"` +
+    `${dis ? ' disabled' : ''}><span>${esc(cur.t)}</span>${wsIc('sel', 14)}` +
+    `</button>`
+  );
 };
 async function spSelClick(b) {
   if (b.disabled) return;
@@ -567,7 +611,17 @@ function spShowError() {
   const p = spEl('sppanel');
   p.hidden = false;
   spEl('spinsp').hidden = true;
-  p.innerHTML = `<div class="spcard wide"><h2>This file can't be shown as a screenplay</h2><p>${esc(spErr || '')}</p><p class="spdim">Nothing has been changed. You can fix it in the text view${spFix ? ', or let the editor rewrite the file in its standard layout (the content is kept)' : ''}.</p><p><button class="primary" data-a="raw">Open the text view</button>${spFix && spCan() ? ' <button data-a="repair">Rewrite the file</button>' : ''}</p></div>`;
+  p.innerHTML =
+    `<div class="spcard wide">` +
+    `<h2>This file can't be shown as a screenplay</h2><p>${esc(spErr || '')}` +
+    `</p>` +
+    `<p class="spdim">Nothing has been changed. You can fix it in the text view` +
+    (spFix
+      ? ', or let the editor rewrite the file in its standard layout (the content ' + 'is kept)'
+      : '') +
+    `.</p><p><button class="primary" data-a="raw">Open the text view</button>` +
+    (spFix && spCan() ? ' <button data-a="repair">Rewrite the file</button>' : '') +
+    `</p></div>`;
 }
 function spHideError() {
   if (spView === 'write') {

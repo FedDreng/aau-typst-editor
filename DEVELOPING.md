@@ -88,6 +88,7 @@ There are no automated tests, so:
 - **One file per topic**, starting with a comment that says what it does. The READMEs list every file.
 - **The server** uses CommonJS (`require` at the top, `module.exports` at the bottom), and no file requires a file that requires it back.
 - **The page** is one script made of many files (see [page/README.md](page/README.md)), so files call each other's functions directly.
+- **Short lines.** Prettier wraps code at 100 characters, but it never breaks a string or a comment. Write long HTML as short pieces joined with `+` (about one element per line), and wrap long comments yourself. `collab.js` and `spell-worker.js` in the top folder are generated, not minified; their source is in [`src/`](src/README.md).
 - **Security**
   - The server sends a strict Content-Security-Policy. Write code in the script files, never in `onclick="..."` attributes or extra `<script>` tags.
   - Put anything a person typed through `esc()` before it goes into HTML.

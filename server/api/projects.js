@@ -330,7 +330,8 @@ async function importRoute({ req, res, raw, me, isMember }) {
   return send(res, 200, Object.assign(meta(nd, true), { import: r.summary }));
 }
 async function wsRoute({ res, key, me, isMember }) {
-  // the hidden workspace (Canvas, Tasks, Timeline, Calendar, Surveys) of the home page ("me") or of a team; made on first use
+  // the hidden workspace (Canvas, Tasks, Timeline, Calendar, Surveys) of the home page ("me") or of
+  // a team; made on first use
   const tc = String(key || '').toUpperCase(),
     team = tc && tc !== 'ME' ? tc : null;
   if (team) {

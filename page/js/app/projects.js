@@ -222,7 +222,11 @@ async function viewAsset(n) {
           : (data.length / 1048576).toFixed(1) + ' MB';
     const iv = $('imgview');
     if (/^image\//.test(mime || '')) {
-      iv.innerHTML = `<div class="stage"><img alt="${esc(n)}"></div><div class="meta"><span id="imeta">${esc(n)} · ${kb}</span><button data-iv="dl">Download</button><button data-iv="close">Back to editor</button></div>`;
+      iv.innerHTML =
+        `<div class="stage"><img alt="${esc(n)}"></div><div class="meta">` +
+        `<span id="imeta">${esc(n)} · ${kb}</span>` +
+        `<button data-iv="dl">Download</button>` +
+        `<button data-iv="close">Back to editor</button></div>`;
       const im = iv.querySelector('img');
       im.onload = () => {
         const m = $('imeta');
@@ -231,15 +235,26 @@ async function viewAsset(n) {
       };
       im.src = viewUrl;
     } else if (mime === 'application/pdf') {
-      iv.innerHTML = `<div class="stage" style="padding:0"><iframe title="${esc(n)}"></iframe></div><div class="meta"><span>${esc(n)} · ${kb}</span><button data-iv="dl">Download</button><button data-iv="close">Back to editor</button></div>`;
+      iv.innerHTML =
+        `<div class="stage" style="padding:0"><iframe title="${esc(n)}"></iframe>` +
+        `</div><div class="meta"><span>${esc(n)} · ${kb}</span>` +
+        `<button data-iv="dl">Download</button>` +
+        `<button data-iv="close">Back to editor</button></div>`;
       iv.querySelector('iframe').src = viewUrl;
     } else {
-      iv.innerHTML = `<div class="stage"><span style="color:var(--muted)">No preview for this file type.</span></div><div class="meta"><span>${esc(n)} · ${kb}</span><button data-iv="dl">Download</button><button data-iv="close">Back to editor</button></div>`;
+      iv.innerHTML =
+        `<div class="stage">` +
+        `<span style="color:var(--muted)">No preview for this file type.</span>` +
+        `</div><div class="meta"><span>${esc(n)} · ${kb}</span>` +
+        `<button data-iv="dl">Download</button>` +
+        `<button data-iv="close">Back to editor</button></div>`;
     }
   } catch (x) {
     if (viewing === n) {
       $('imgview').innerHTML =
-        `<div class="stage"><span style="color:var(--err)">${esc(x.message)}</span></div><div class="meta"><span></span><button data-iv="close">Back to editor</button></div>`;
+        `<div class="stage"><span style="color:var(--err)">${esc(x.message)}` +
+        `</span></div><div class="meta"><span></span>` +
+        `<button data-iv="close">Back to editor</button></div>`;
     }
   }
 }
@@ -315,7 +330,13 @@ function renderUsers() {
     if (seen.has(k)) continue;
     seen.add(k);
     h.push(
-      `<span class="chip" data-cid="${id}" role="button" tabindex="0" title="${id === provider.awareness.clientID ? 'You' : esc(s.file ? 'Jump to ' + s.file : 'Not in a file')}">${avatarHtml(s.user, 20)}${esc(s.user.name)}${id === provider.awareness.clientID ? ' (you)' : ''}</span>`,
+      `<span class="chip" data-cid="${id}" role="button" tabindex="0" title="` +
+        (id === provider.awareness.clientID
+          ? 'You'
+          : esc(s.file ? 'Jump to ' + s.file : 'Not in a file')) +
+        `">${avatarHtml(s.user, 20)}${esc(s.user.name)}` +
+        (id === provider.awareness.clientID ? ' (you)' : '') +
+        `</span>`,
     );
   }
   $('users').innerHTML = h.join('');

@@ -68,7 +68,8 @@ function startupNotes() {
     out.push(
       'WARNING: email verification is not set up. Anybody can create an account with any ' +
         (ALLOWED_DOMAIN ? '@' + ALLOWED_DOMAIN + ' ' : '') +
-        'address, even one that is not theirs, and the admin tools stay switched off. Set up SMTP before sharing the site widely (README, "Email verification").',
+        'address, even one that is not theirs, and the admin tools stay switched ' +
+        'off. Set up SMTP before sharing the site widely (README, "Email verification").',
     );
   if (ADMINS.length && ADMIN_BLOCKED())
     out.push('Admin tools are OFF because email verification is not set up (see above).');
@@ -96,7 +97,8 @@ function startupNotes() {
   }
   if (pub && process.env.HOST === undefined && process.env.BIND === undefined)
     out.push(
-      'Note: the server listens on every network interface. With a reverse proxy (Caddy, nginx) set HOST=127.0.0.1 so that only the proxy can reach it.',
+      'Note: the server listens on every network interface. With a reverse proxy ' +
+        '(Caddy, nginx) set HOST=127.0.0.1 so that only the proxy can reach it.',
     );
   return out;
 }
@@ -116,11 +118,16 @@ server.listen(PORT, HOST, () => {
   console.log(
     MAILNOTE +
       '\n' +
-      `AAU Typst Editor running at http://${HOST === '0.0.0.0' || HOST === '::' ? 'localhost' : HOST}:${PORT}  (allowed email domain: ${ALLOWED_DOMAIN || 'any'})` +
+      `AAU Typst Editor running at http://` +
+      (HOST === '0.0.0.0' || HOST === '::' ? 'localhost' : HOST) +
+      `:${PORT}  (allowed email domain: ${ALLOWED_DOMAIN || 'any'})` +
       (HOST === '127.0.0.1' || HOST === 'localhost' ? '  [only reachable from this machine]' : '') +
       (GITHUB.configured
-        ? `\nGitHub App "${GITHUB.slug}" is set up. Callback URL to put in the app settings: ${GITHUB.publicUrl}/api/github/callback`
-        : `\nGitHub App not set up yet. ${GITHUB_APP_NOTE}\n(See DEPLOY.md, "GitHub (optional)". Git history still works without it.)`),
+        ? `\nGitHub App "${GITHUB.slug}` +
+          `" is set up. Callback URL to put in the app settings: ` +
+          `${GITHUB.publicUrl}/api/github/callback`
+        : `\nGitHub App not set up yet. ${GITHUB_APP_NOTE}\n` +
+          `(See DEPLOY.md, "GitHub (optional)". Git history still works without it.)`),
   );
   for (const n of startupNotes()) console.log(n);
 });

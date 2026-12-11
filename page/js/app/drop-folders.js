@@ -18,7 +18,8 @@ const entryKids = async (en) => {
   }
   return all;
 };
-/* has to run inside the drop event: the browser empties the DataTransfer when the event ends. The entries it hands out stay usable afterwards. */
+/* has to run inside the drop event: the browser empties the DataTransfer when the event ends. The
+   entries it hands out stay usable afterwards. */
 function grabDrop(dt) {
   const ents = [];
   try {
@@ -30,7 +31,8 @@ function grabDrop(dt) {
   } catch {}
   return { ents, files: [...((dt && dt.files) || [])] };
 }
-/* what was dropped, with folders opened: [{path:'dir/sub/file.typ',file}] (hidden files, .git and node_modules are left out) */
+/* what was dropped, with folders opened: [{path:'dir/sub/file.typ',file}] (hidden files, .git and
+   node_modules are left out) */
 async function walkDrop(grab) {
   const out = [];
   let n = 0;
@@ -57,7 +59,8 @@ function pickedItems(fl, dir) {
     .map((f) => ({ path: (dir && f.webkitRelativePath) || f.name, file: f }))
     .filter((x) => !x.path.split('/').some(LOOSE_HIDE));
 }
-/* the one entry point for the dashboard: zips go to the zip importer, loose files and folders become projects */
+/* the one entry point for the dashboard: zips go to the zip importer, loose files and folders
+   become projects */
 async function importItems(items, ctx) {
   items = (items || []).filter((x) => x && x.file);
   if (!items.length) return;
@@ -176,7 +179,8 @@ async function importLoose(groups, ctx) {
       c.innerHTML =
         '<b>That is too large</b><p class="mm">One project would be over ' +
         ZIP_MAX / 1e6 +
-        ' MB. Leave out big files (for example videos or fonts) and try again.</p><div class="row"><button class="primary" data-r="x">OK</button></div>';
+        ' MB. Leave out big files (for example videos or fonts) and try again.</p>' +
+        '<div class="row"><button class="primary" data-r="x">OK</button></div>';
       c.querySelector('[data-r=x]').onclick = () => done(null);
     });
     return;
@@ -256,7 +260,8 @@ const cleanDirName = (s) =>
 function dirOf(path) {
   return String(path).split('/').slice(0, -1).map(cleanDirName).filter(Boolean).join('/');
 }
-/* dropped items -> plain File objects; files inside folders carry their folder in f._dir ("images/photos/") */
+/* dropped items -> plain File objects; files inside folders carry their folder in f._dir
+   ("images/photos/") */
 async function expandDrop(grab) {
   if (!grab.ents.some((e) => e.isDirectory)) return grab.files;
   const items = await walkDrop(grab),

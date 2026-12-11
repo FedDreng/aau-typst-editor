@@ -11,7 +11,8 @@ const { APP_DIR, UPLOADS_DIR } = require('./config.js');
 const { bump, cleanText, clientIp, code, count, httpErr } = require('./util.js');
 const { db, docFile, save } = require('./store.js');
 
-// ---- file names inside projects: never let a name reach the disk unless it is plainly inside the project folder
+// ---- file names inside projects: never let a name reach the disk unless it is plainly inside the
+// project folder
 function safeRel(n) {
   if (typeof n !== 'string' || !n || n.length > 200) return null;
   if (
@@ -77,7 +78,8 @@ const findDoc = (c, req, me) => {
   const hit = typeof c === 'string' && c.length <= 16 ? codeIdx.get(c.toUpperCase()) : null;
   if (hit && db.docs[hit[0].id] === hit[0]) {
     const d = hit[0];
-    // the hidden workspace of a home page or a team opens only for its owner / the team members, whatever code is used
+    // the hidden workspace of a home page or a team opens only for its owner / the team members,
+    // whatever code is used
     if (d.ws) {
       if (
         me &&
@@ -89,7 +91,8 @@ const findDoc = (c, req, me) => {
       probeMiss(req);
       return [];
     }
-    // the owner (and the members of the project's team) can always edit, even when they open the project through its view-only or comment code
+    // the owner (and the members of the project's team) can always edit, even when they open the
+    // project through its view-only or comment code
     if (
       me &&
       hit[1] !== 'edit' &&

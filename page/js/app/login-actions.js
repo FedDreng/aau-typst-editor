@@ -16,7 +16,16 @@ function discNotice() {
     c.className = 'card';
     o.appendChild(c);
     c.innerHTML =
-      '<b>Before you continue</b><p class="mm">This is an unofficial student project. It is <b>not affiliated with, endorsed by or run by Aalborg University (AAU)</b>. It is also <b>not affiliated with Typst (the Typst company)</b> or its official web app. Typst is the open-source typesetting system this editor is built around. Please do not use a password you use anywhere else, and keep a copy of your important work.</p><label><input type="checkbox" id="discck"><span>I have read this and understand that this project is not affiliated with AAU or with Typst.</span></label><div class="row"><button class="primary" id="discok" disabled>Continue</button></div>';
+      '<b>Before you continue</b>' +
+      '<p class="mm">This is an unofficial student project. It is <b>not affiliated ' +
+      'with, endorsed by or run by Aalborg University (AAU)</b>. It is also <b>not ' +
+      'affiliated with Typst (the Typst company)</b> or its official web app. Typst ' +
+      'is the open-source typesetting system this editor is built around. Please ' +
+      'do not use a password you use anywhere else, and keep a copy of your important ' +
+      'work.</p><label><input type="checkbox" id="discck">' +
+      '<span>I have read this and understand that this project is not affiliated ' +
+      'with AAU or with Typst.</span></label><div class="row">' +
+      '<button class="primary" id="discok" disabled>Continue</button></div>';
     document.body.appendChild(o);
     const ck = c.querySelector('#discck'),
       ok = c.querySelector('#discok');

@@ -29,9 +29,17 @@ function supPagesHtml() {
       sp ? 'range' : 'all',
     )}` +
     (sp
-      ? `<div class="suprange"><span>From page</span><input type="number" min="1" id="supf" value="${a}"><span>to</span><input type="number" min="1" id="supt" value="${b}"></div>`
+      ? `<div class="suprange"><span>From page</span>` +
+        `<input type="number" min="1" id="supf" value="${a}"><span>to</span>` +
+        `<input type="number" min="1" id="supt" value="${b}"></div>`
       : '') +
-    `<p class="hint">${sp ? 'Supervisors only see these pages in the preview and can only export these pages (no full PDF). The source files stay readable for anyone with the link, so use this to keep the view short, not to keep something secret.' : 'Supervisors can read the project and leave comments, but cannot change anything.'}${pc}</p></div>`
+    `<p class="hint">` +
+    (sp
+      ? 'Supervisors only see these pages in the preview and can only export these ' +
+        'pages (no full PDF). The source files stay readable for anyone with the ' +
+        'link, so use this to keep the view short, not to keep something secret.'
+      : 'Supervisors can read the project and leave comments, but cannot change anything.') +
+    `${pc}</p></div>`
   );
 }
 async function saveSupPages(v, quiet) {

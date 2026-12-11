@@ -127,7 +127,7 @@ These work on the home page and team pages.
 | <kbd>B</kbd> | New board |
 | <kbd>I</kbd> | Add a picture or file |
 | <kbd>D</kbd> | Add a document of the project |
-| <kbd>K</kbd> | Add a task, milestone or event |
+| <kbd>K</kbd> | Add a task, milestone or event, or several tasks at once |
 | <kbd>V</kbd> / <kbd>H</kbd> | Select tool / hand tool |
 | <kbd>Space</kbd> + drag, or scroll | Move around |
 | <kbd>Ctrl</kbd> + scroll, pinch, <kbd>+</kbd> / <kbd>-</kbd> | Zoom |

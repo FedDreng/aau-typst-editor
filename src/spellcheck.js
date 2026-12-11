@@ -53,19 +53,46 @@ export function dictFor(code) {
   return null; // Swedish and others: no reliable dictionary, so no checking rather than false alarms
 }
 const STOP = {
-  en: 'the and of to in is that it for with as on are this be by from or an which was were have has not you we they will can their there more about than into my your our what when how would should could been being these those also but if so do does did our his her its',
-  da: 'og af i at det en til er som på med for den har de ikke der om et vi jeg kan var fra men også eller blev være denne dette hvor meget sig hvad mod over efter hej mit min mig dig din dit vores jer hans hendes nogle noget alle ved skal vil bliver kunne havde fik fået bare nu her så når hvis fordi mange meget',
-  de: 'der die und in den von zu das mit sich des auf für ist im dem nicht ein eine als auch es an werden aus er hat dass sie nach bei um am sind noch wie einem ich du wir ihr mein dein sein hallo oder aber wenn weil kann wird wurde haben',
-  sv: 'och att det som en är av för på med har inte den till om ett de jag var från men också eller vara denna detta hur mycket sig vad mot över efter hej min mitt din vi ni deras',
-  nb: 'og i det som er til på en av for med at ikke har de om et vi jeg kan var fra men også eller bli være denne dette hvor mye seg hva mot over etter hei mitt min meg deg din ditt vår dere hans hennes noen noe alle ved skal vil blir kunne hadde fikk bare nå her så når hvis fordi mange',
-  fr: 'le la les de des et en un une du est que pour dans qui pas sur au avec ce il elle nous vous ils sont plus par ne se mais ou son sa ses je tu mon ma mes bonjour très aussi comme',
-  es: 'el la los las de y en que un una es por con para se del al lo como más pero sus le ya o este sí porque esta entre cuando muy sin sobre también me hasta yo tu mi hola nuestro',
+  en:
+    'the and of to in is that it for with as on are this be by from or an which ' +
+    'was were have has not you we they will can their there more about than into ' +
+    'my your our what when how would should could been being these those also ' +
+    'but if so do does did our his her its',
+  da:
+    'og af i at det en til er som på med for den har de ikke der om et vi jeg ' +
+    'kan var fra men også eller blev være denne dette hvor meget sig hvad mod ' +
+    'over efter hej mit min mig dig din dit vores jer hans hendes nogle noget ' +
+    'alle ved skal vil bliver kunne havde fik fået bare nu her så når hvis fordi ' +
+    'mange meget',
+  de:
+    'der die und in den von zu das mit sich des auf für ist im dem nicht ein ' +
+    'eine als auch es an werden aus er hat dass sie nach bei um am sind noch ' +
+    'wie einem ich du wir ihr mein dein sein hallo oder aber wenn weil kann wird ' +
+    'wurde haben',
+  sv:
+    'och att det som en är av för på med har inte den till om ett de jag var ' +
+    'från men också eller vara denna detta hur mycket sig vad mot över efter ' +
+    'hej min mitt din vi ni deras',
+  nb:
+    'og i det som er til på en av for med at ikke har de om et vi jeg kan var ' +
+    'fra men også eller bli være denne dette hvor mye seg hva mot over etter ' +
+    'hei mitt min meg deg din ditt vår dere hans hennes noen noe alle ved skal ' +
+    'vil blir kunne hadde fikk bare nå her så når hvis fordi mange',
+  fr:
+    'le la les de des et en un une du est que pour dans qui pas sur au avec ce ' +
+    'il elle nous vous ils sont plus par ne se mais ou son sa ses je tu mon ma ' +
+    'mes bonjour très aussi comme',
+  es:
+    'el la los las de y en que un una es por con para se del al lo como más pero ' +
+    'sus le ya o este sí porque esta entre cuando muy sin sobre también me hasta ' +
+    'yo tu mi hola nuestro',
 };
 const STOPSETS = Object.fromEntries(
   Object.entries(STOP).map(([k, v]) => [k, new Set(v.split(' '))]),
 );
-// Which dictionaries to use when the language is not set: one if the text is clearly in it, otherwise the best two
-// (a word is only flagged if it is wrong in all of them). Returns [] when there is no usable dictionary.
+// Which dictionaries to use when the language is not set: one if the text is clearly in it,
+// otherwise the best two (a word is only flagged if it is wrong in all of them). Returns [] when
+// there is no usable dictionary.
 export function guessLangs(text) {
   const r = guessLangs0(text);
   return r.includes('en') && !r.includes('en-gb') ? [...r, 'en-gb'] : r; // English with no region set: both US and UK spellings are fine
@@ -120,7 +147,8 @@ function tokens(text, ranges, allCaps) {
     if (nc === '.' && /\p{L}/u.test(text[to + 1] || '')) continue; // file.name, a.b
     if (nc === '(' || (nc === '’' && false)) continue;
     if (!(allCaps && allCaps(from)) && w[0] !== w[0].toLowerCase()) {
-      // names: only check at the start of a sentence (German capitalises every noun, so there they are all checked)
+      // names: only check at the start of a sentence (German capitalises every noun, so there they
+      // are all checked)
       let k = from - 1;
       while (k >= 0 && /[\s*_"'(\[=\-“„»«]/.test(text[k])) k--;
       const p = text[k];
@@ -330,7 +358,8 @@ export function spellExt(opts) {
         }
         const text = doc.toString(),
           base = langsFor(opts.lang && opts.lang(), text).join('+');
-        // #set text(lang: "xx") changes the language from that point on, so a stretch in another language is checked with its own dictionary
+        // #set text(lang: "xx") changes the language from that point on, so a stretch in another
+        // language is checked with its own dictionary
         const marks = [];
         {
           const re = /#set\s+text\s*\([^)]*?\blang\s*:\s*"([^"]+)"/g;

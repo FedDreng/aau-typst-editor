@@ -1,6 +1,8 @@
 'use strict';
-/* Shared by the browser (included into the page by page/js/workspace/wslib.js) and the server (the calendar feed):
-   dates as 'YYYY-MM-DD' / 'YYYY-MM-DDTHH:mm' strings in "wall clock" time, recurrence, and the .ics builder. */
+/* Shared by the browser (included into the page by page/js/workspace/wslib.js) and the server (the
+   calendar feed):
+   dates as 'YYYY-MM-DD' / 'YYYY-MM-DDTHH:mm' strings in "wall clock" time, recurrence, and the .ics
+   builder. */
 const p2 = (n) => String(n).padStart(2, '0');
 const num = (s) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');

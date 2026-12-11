@@ -11,7 +11,11 @@ function wsPalette() {
   o.innerHTML =
     '<div class="ws-palc" role="dialog" aria-modal="true" aria-label="Command palette"><div class="ws-palin">' +
     wsIc('search', 18) +
-    '<input type="text" placeholder="Search tasks, events, projects… or type a command" aria-label="Search" autocomplete="off" spellcheck="false"></div><div class="ws-pall" role="listbox"></div><div class="ws-palf"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div>';
+    '<input type="text" placeholder="Search tasks, events, projects… or type a command" aria-label="Search" ' +
+    'autocomplete="off" spellcheck="false"></div>' +
+    '<div class="ws-pall" role="listbox"></div><div class="ws-palf"><span>' +
+    '<kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span>' +
+    '<span><kbd>Esc</kbd> close</span></div></div>';
   document.body.appendChild(o);
   const inp = o.querySelector('input'),
     list = o.querySelector('.ws-pall');
@@ -106,7 +110,9 @@ function wsPalette() {
       ? res
           .map(
             (r, i) =>
-              `<button type="button" role="option" class="ws-pi${i === idx ? ' hl' : ''}" data-i="${i}">${wsIc(r.ic, 17)}<span class="ws-pt">${esc(r.t)}</span><small>${esc(r.sub)}</small>${r.k ? `<kbd>${esc(r.k)}</kbd>` : ''}</button>`,
+              `<button type="button" role="option" class="ws-pi${i === idx ? ' hl' : ''}" data-i="${i}">` +
+              `${wsIc(r.ic, 17)}<span class="ws-pt">${esc(r.t)}</span><small>` +
+              `${esc(r.sub)}</small>${r.k ? `<kbd>${esc(r.k)}</kbd>` : ''}</button>`,
           )
           .join('')
       : '<div class="ws-none" style="padding:18px">Nothing matches. Try another word.</div>';
@@ -174,9 +180,45 @@ function wsPalette() {
 function wsKeys() {
   const M = wsKbd,
     row = (k, t) =>
-      `<div class="ws-kr"><span>${t}</span><span>${k.map((x) => `<kbd>${esc(x)}</kbd>`).join('<i>or</i>')}</span></div>`;
+      `<div class="ws-kr"><span>${t}</span><span>` +
+      k.map((x) => `<kbd>${esc(x)}</kbd>`).join('<i>or</i>') +
+      `</span></div>`;
   wsDlg((c, done) => {
-    c.innerHTML = `<b>Keyboard shortcuts</b><div class="ws-kg"><h5>Switch view</h5>${WS_VIEWS.map(([id, t], i) => row([M('Ctrl') + '+' + (i + 1), M('Alt') + '+' + (i + 1), String(i + 1)], t)).join('')}${row([M('Ctrl') + '+Tab', M('Ctrl') + '+Shift+Tab'], 'Next / previous view')}${row(['Tab'], 'Next view (when nothing is selected)')}${row([M('Ctrl') + '+K'], 'Search and commands')}<h5>Anywhere in the workspace</h5>${row(['N'], 'New task, note or event')}${row([M('Ctrl') + '+Z', M('Ctrl') + '+Shift+Z'], 'Undo / redo')}${row(['?'], 'This list')}<h5>Canvas</h5>${row(['V', 'H'], 'Select / hand tool')}${row(['Space + drag', 'Scroll'], 'Move around')}${row([M('Ctrl') + '+scroll', 'Pinch', '+ / -'], 'Zoom')}${row(['F'], 'Zoom to fit (the selection, or everything)')}${row(['N', 'T', 'L', 'G'], 'New note / text / link / group')}${row(['B', 'C'], 'New board / column')}${row(['I', 'D', 'K'], 'Add a picture / document / task')}${row(['Double-click'], 'New note, or edit a card')}${row(['Enter'], 'Edit or open the selected card')}${row([M('Ctrl') + '+C', M('Ctrl') + '+X', M('Ctrl') + '+V'], 'Copy / cut / paste (also pictures, links, text)')}${row([M('Ctrl') + '+D', M('Ctrl') + '+G'], 'Duplicate / group')}${row(['Arrow keys'], 'Nudge (Shift: further)')}${row(['Delete'], 'Delete the selection')}${row(['Esc'], 'Clear the selection')}<h5>Calendar and Timeline</h5>${row(['T'], 'Jump to today')}${row(['←', '→'], 'Previous / next')}</div><p class="mm">Your browser keeps ${M('Ctrl')}+1–9 and ${M('Ctrl')}+Tab for its own tabs, so a page often can’t see them (installed web apps usually can). ${M('Alt')}+number, the plain number keys and ${M('Ctrl')}+K always work here.</p><div class="row"><button class="primary" data-r="x">Close</button></div>`;
+    c.innerHTML =
+      `<b>Keyboard shortcuts</b><div class="ws-kg"><h5>Switch view</h5>` +
+      WS_VIEWS.map(([id, t], i) =>
+        row([M('Ctrl') + '+' + (i + 1), M('Alt') + '+' + (i + 1), String(i + 1)], t),
+      ).join('') +
+      row([M('Ctrl') + '+Tab', M('Ctrl') + '+Shift+Tab'], 'Next / previous view') +
+      row(['Tab'], 'Next view (when nothing is selected)') +
+      row([M('Ctrl') + '+K'], 'Search and commands') +
+      `<h5>Anywhere in the workspace</h5>` +
+      `${row(['N'], 'New task, note or event')}` +
+      row([M('Ctrl') + '+Z', M('Ctrl') + '+Shift+Z'], 'Undo / redo') +
+      `${row(['?'], 'This list')}<h5>Canvas</h5>` +
+      `${row(['V', 'H'], 'Select / hand tool')}` +
+      row(['Space + drag', 'Scroll'], 'Move around') +
+      row([M('Ctrl') + '+scroll', 'Pinch', '+ / -'], 'Zoom') +
+      row(['F'], 'Zoom to fit (the selection, or everything)') +
+      row(['N', 'T', 'L', 'G'], 'New note / text / link / group') +
+      `${row(['B', 'C'], 'New board / column')}` +
+      row(['I', 'D', 'K'], 'Add a picture / document / task') +
+      row(['Double-click'], 'New note, or edit a card') +
+      row(['Enter'], 'Edit or open the selected card') +
+      row(
+        [M('Ctrl') + '+C', M('Ctrl') + '+X', M('Ctrl') + '+V'],
+        'Copy / cut / paste (also pictures, links, text)',
+      ) +
+      row([M('Ctrl') + '+D', M('Ctrl') + '+G'], 'Duplicate / group') +
+      row(['Arrow keys'], 'Nudge (Shift: further)') +
+      `${row(['Delete'], 'Delete the selection')}` +
+      `${row(['Esc'], 'Clear the selection')}<h5>Calendar and Timeline</h5>` +
+      `${row(['T'], 'Jump to today')}${row(['←', '→'], 'Previous / next')}` +
+      `</div><p class="mm">Your browser keeps ${M('Ctrl')}+1–9 and ${M('Ctrl')}` +
+      `+Tab for its own tabs, so a page often can’t see them (installed web apps ` +
+      `usually can). ${M('Alt')}+number, the plain number keys and ${M('Ctrl')}` +
+      `+K always work here.</p><div class="row">` +
+      `<button class="primary" data-r="x">Close</button></div>`;
     c.querySelector('[data-r=x]').onclick = () => done(null);
     c.querySelector('[data-r=x]').focus();
   }, 'ws-keysdlg');

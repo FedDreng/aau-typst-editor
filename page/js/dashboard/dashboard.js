@@ -106,11 +106,17 @@ const DI = {
   doc: '<path d="M7 3h6.5L19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM13.5 3v5.5H19M8.5 13.5h7M8.5 17h5"/>',
   star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>',
   inbox:
-    '<path d="M4 13.5 6.3 5.8A1.6 1.6 0 0 1 7.8 4.7h8.4a1.6 1.6 0 0 1 1.5 1.1l2.3 7.7v4a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.5zM4 13.5h4.6l1 2.4h4.8l1-2.4H20"/>',
-  team: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.2 14.3a4.6 4.6 0 0 1 4.8 4.4"/>',
+    '<path d="M4 13.5 6.3 5.8A1.6 1.6 0 0 1 7.8 4.7h8.4a1.6 1.6 0 0 1 1.5 1.1l2.3 7.7v4a1.6 1.6 0 ' +
+    '0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.5zM4 13.5h4.6l1 2.4h4.8l1-2.4H20"/>',
+  team:
+    '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/>' +
+    '<circle cx="17" cy="9.5" r="2.4"/>' +
+    '<path d="M16.2 14.3a4.6 4.6 0 0 1 4.8 4.4"/>',
   key: '<circle cx="8" cy="14.5" r="3.6"/><path d="m10.7 11.8 8.3-8.3M16 6.5l2.6 2.6M13.4 9.1l2 2"/>',
   go: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  fold: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM12 11v5M9.5 13.5h5"/>',
+  fold:
+    '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 ' +
+    '1.5h-15A1.5 1.5 0 0 1 3 17.5zM12 11v5M9.5 13.5h5"/>',
 };
 const ico = (k) => `<span class="dic"><svg viewBox="0 0 24 24">${DI[k]}</svg></span>`;
 function renderDash() {
@@ -133,28 +139,52 @@ function renderDash0() {
   $('dside').innerHTML =
     `<button class="primary big" data-d="newproj">${ico('plus')}New project</button>` +
     `<button class="big alt" data-d="newteam">${ico('team')}Create team</button><h3>Workspace</h3>` +
-    `<button class="nav ${favOpen && !inboxOpen && !updOpen ? 'on' : ''}" data-d="favs">${ico('star')}Favorites${dd.favIds && dd.favIds.length ? ` <span class="cnt">${dd.favIds.length}</span>` : ''}</button>` +
-    `<button class="nav ${!scope && !inboxOpen && !updOpen && !favOpen ? 'on' : ''}" data-d="scope" data-s="">${ico('doc')}My projects</button>` +
-    `<button class="nav ${inboxOpen ? 'on' : ''}" data-d="inbox">${ico('inbox')}Inbox${dd.inbox ? ` <span class="cnt">${dd.inbox}</span>` : ''}</button>` +
-    `<button class="nav ${updOpen ? 'on' : ''}" data-d="updates">${ico('doc')}Updates${dd.updates ? ` <span class="cnt">${dd.updates}</span>` : ''}</button>${wrappedSeason() ? `<button class="nav wr" data-d="wrapped">${ico('star')}Wrapped</button>` : ''}<h3>Teams</h3>` +
+    `<button class="nav ` +
+    (favOpen && !inboxOpen && !updOpen ? 'on' : '') +
+    `" data-d="favs">${ico('star')}Favorites` +
+    (dd.favIds && dd.favIds.length ? ` <span class="cnt">${dd.favIds.length}</span>` : '') +
+    `</button>` +
+    `<button class="nav ` +
+    (!scope && !inboxOpen && !updOpen && !favOpen ? 'on' : '') +
+    `" data-d="scope" data-s="">${ico('doc')}My projects</button>` +
+    `<button class="nav ${inboxOpen ? 'on' : ''}" data-d="inbox">` +
+    `${ico('inbox')}Inbox` +
+    (dd.inbox ? ` <span class="cnt">${dd.inbox}</span>` : '') +
+    `</button>` +
+    `<button class="nav ${updOpen ? 'on' : ''}" data-d="updates">` +
+    `${ico('doc')}Updates` +
+    (dd.updates ? ` <span class="cnt">${dd.updates}</span>` : '') +
+    `</button>` +
+    (wrappedSeason()
+      ? `<button class="nav wr" data-d="wrapped">${ico('star')}Wrapped</button>`
+      : '') +
+    `<h3>Teams</h3>` +
     dd.teams
       .map(
         (t) =>
-          `<button class="nav ${scope === t.code && !inboxOpen && !updOpen && !favOpen ? 'on' : ''}" data-d="scope" data-s="${t.code}" draggable="true" title="Drag to change the order of your teams">${teamAvatarHtml(t, 20)}${esc(t.name)}</button>`,
+          `<button class="nav ` +
+          (scope === t.code && !inboxOpen && !updOpen && !favOpen ? 'on' : '') +
+          `" data-d="scope" data-s="${t.code}" draggable="true" title="Drag to change the order of your teams">` +
+          `${teamAvatarHtml(t, 20)}${esc(t.name)}</button>`,
       )
       .join('') +
     (dd.teams.length
       ? ''
       : '<p class="dhint">No teams yet. A team lets you share projects with other people.</p>') +
     `<button class="nav sub" data-d="jointeam">${ico('key')}Join a team with a code</button>` +
-    `<h3>Open by code</h3><div class="row"><input id="dcode" placeholder="Project code"><button data-d="opencode" title="Open project">${ico('go')}</button></div>`;
+    `<h3>Open by code</h3><div class="row">` +
+    `<input id="dcode" placeholder="Project code">` +
+    `<button data-d="opencode" title="Open project">${ico('go')}</button>` +
+    `</div>`;
   const root = dd.team ? 'Projects' : 'My projects',
     byName = (x, y) => x.name.localeCompare(y.name);
   let h = '',
     crumbs = (() => {
       const path = pathOf(folder),
         tab = (f, name, last) =>
-          `<button class="crumb${last ? ' cur' : ''}" data-d="folder" data-f="${f}"${last ? ' aria-current="page"' : ''}>${ico('fold')}<span>${esc(name)}</span></button>`;
+          `<button class="crumb${last ? ' cur' : ''}" data-d="folder" data-f="${f}"` +
+          `${last ? ' aria-current="page"' : ''}>${ico('fold')}<span>${esc(name)}` +
+          `</span></button>`;
       return (
         `<div class="crumbs" role="navigation" aria-label="Folders">` +
         tab('', root, !path.length) +
@@ -171,11 +201,15 @@ function renderDash0() {
           updList
             .map(
               (u) =>
-                `<div class="inb nt un"><div class="who"><b>${esc(u.who)}</b> ${esc(u.text)}<small>${esc(u.title)} · ${new Date(u.time).toLocaleString()}</small></div><button data-d="opennote" data-c="${esc(u.code)}">Open</button></div>`,
+                `<div class="inb nt un"><div class="who"><b>${esc(u.who)}</b> ` +
+                `${esc(u.text)}<small>${esc(u.title)} · ` +
+                `${new Date(u.time).toLocaleString()}</small></div>` +
+                `<button data-d="opennote" data-c="${esc(u.code)}">Open</button></div>`,
             )
             .join('') +
           '</div><button class="primary" data-d="markseen">Mark all as read</button>'
-        : '<p class="empty">Nothing new since you last checked. Edits, comments and chat messages from your group show up here.</p>');
+        : '<p class="empty">Nothing new since you last checked. Edits, comments and ' +
+          'chat messages from your group show up here.</p>');
     return;
   }
   if (inboxOpen) {
@@ -186,7 +220,14 @@ function renderDash0() {
           notesList
             .map(
               (n) =>
-                `<div class="inb nt${n.read ? '' : ' un'}"><div class="who"><b>${esc(n.title)}</b><small>${esc(n.text || '')} · ${new Date(n.time).toLocaleString()}</small></div>${n.doc ? `<button data-d="opennote" data-c="${esc(n.doc)}">Open</button>` : ''}${n.kind === 'poke' && n.from ? `<button data-d="pokeback" data-e="${esc(n.from)}">Poke back</button>` : ''}</div>`,
+                `<div class="inb nt${n.read ? '' : ' un'}"><div class="who"><b>` +
+                `${esc(n.title)}</b><small>${esc(n.text || '')} · ` +
+                `${new Date(n.time).toLocaleString()}</small></div>` +
+                (n.doc ? `<button data-d="opennote" data-c="${esc(n.doc)}">Open</button>` : '') +
+                (n.kind === 'poke' && n.from
+                  ? `<button data-d="pokeback" data-e="${esc(n.from)}">Poke back</button>`
+                  : '') +
+                `</div>`,
             )
             .join('') +
           '</div><button class="link" data-d="clearnotes">Clear notifications</button>'
@@ -195,21 +236,56 @@ function renderDash0() {
         ? inboxList
             .map(
               (i) =>
-                `<div class="inb"><div class="who"><b>${esc(i.by)}</b> invited you to join the team <b>${esc(i.teamName)}</b><small>${new Date(i.time).toLocaleString()}</small></div><button class="primary" data-d="acceptinv" data-i="${i.id}">Accept</button><button data-d="declineinv" data-i="${i.id}">Decline</button></div>`,
+                `<div class="inb"><div class="who"><b>${esc(i.by)}` +
+                `</b> invited you to join the team <b>${esc(i.teamName)}</b><small>` +
+                `${new Date(i.time).toLocaleString()}</small></div>` +
+                `<button class="primary" data-d="acceptinv" data-i="${i.id}">Accept</button>` +
+                `<button data-d="declineinv" data-i="${i.id}">Decline</button></div>`,
             )
             .join('')
         : '<p class="empty">No invitations right now. When someone invites you to a team, it shows up here.</p>');
     return;
   }
   if (dd.team)
-    h += `<div class="thead">${teamAvatarHtml(dd.team, 56)}<div class="tmeta"><b class="tn">${esc(dd.team.name)}</b><small>Team code ${tcReveal(dd.team.code)} · <span class="mstack" title="${esc(dd.team.members.map((m) => m.name).join(', '))}">${dd.team.members
-      .slice(0, 5)
-      .map((m) => avatarHtml(m, 22))
-      .join(
-        '',
-      )}${dd.team.members.length > 5 ? `<span class="mmore">+${dd.team.members.length - 5}</span>` : ''}</span>${dd.team.members.length} member${dd.team.members.length === 1 ? '' : 's'}</small></div><span class="tbtns"><button data-d="teamact" data-t="${esc(dd.team.code)}" data-n="${esc(dd.team.name)}">${ico('star')}Contributions</button><button data-d="shareteam" data-t="${esc(dd.team.code)}" data-focus="1">Invite people</button><button data-d="shareteam" data-t="${esc(dd.team.code)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Team settings</button></span></div>`;
+    h +=
+      `<div class="thead">${teamAvatarHtml(dd.team, 56)}<div class="tmeta">` +
+      `<b class="tn">${esc(dd.team.name)}</b><small>Team code ` +
+      `${tcReveal(dd.team.code)} · <span class="mstack" title="` +
+      esc(dd.team.members.map((m) => m.name).join(', ')) +
+      `">` +
+      dd.team.members
+        .slice(0, 5)
+        .map((m) => avatarHtml(m, 22))
+        .join('') +
+      (dd.team.members.length > 5
+        ? `<span class="mmore">+${dd.team.members.length - 5}</span>`
+        : '') +
+      `</span>${dd.team.members.length} member` +
+      `${dd.team.members.length === 1 ? '' : 's'}</small></div>` +
+      `<span class="tbtns"><button data-d="teamact" data-t="${esc(dd.team.code)}" data-n="${esc(dd.team.name)}">` +
+      `${ico('star')}Contributions</button><button data-d="shareteam" data-t="${esc(dd.team.code)}` +
+      `" data-focus="1">Invite people</button>` +
+      `<button data-d="shareteam" data-t="${esc(dd.team.code)}">` +
+      `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/>` +
+      `<path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 ` +
+      `1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 ` +
+      `0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 ` +
+      `0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 ` +
+      `0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 ` +
+      `1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>` +
+      `</svg>Team settings</button></span></div>`;
   if (dd.team) h += crumbs;
-  h += `<div class="tools"><span class="dsearch"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="dq" type="text" placeholder="Search projects" value="${esc(dq)}" autocomplete="off" spellcheck="false"></span><button data-d="newfolder">${ico('fold')}New folder</button><button data-d="importzip" title="Start a project from a .zip, .typ files or a folder (you can also drop them here)"><span class="dic"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></span>Import</button><button class="primary" data-d="newproj">${ico('plus')}New project</button></div>`;
+  h +=
+    `<div class="tools"><span class="dsearch"><svg viewBox="0 0 24 24">` +
+    `<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>` +
+    `<input id="dq" type="text" placeholder="Search projects" value="${esc(dq)}` +
+    `" autocomplete="off" spellcheck="false"></span>` +
+    `<button data-d="newfolder">${ico('fold')}New folder</button>` +
+    `<button data-d="importzip" title="Start a project from a .zip, .typ files or a folder (you can ` +
+    `also drop them here)"><span class="dic"><svg viewBox="0 0 24 24">` +
+    `<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>` +
+    `</span>Import</button><button class="primary" data-d="newproj">` +
+    `${ico('plus')}New project</button></div>`;
   const qq = dq.trim().toLowerCase(),
     fs = dd.folders
       .filter((f) => (qq ? f.name.toLowerCase().includes(qq) : f.parent === folder))
@@ -223,14 +299,44 @@ function renderDash0() {
       .slice(0, 3)
       .toUpperCase() || '#';
   const FSVG =
-    '<svg class="fsvg" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 26Q0 0 26 0H78Q92 0 102 11L116 28Q124 36 136 36H184Q210 36 210 62V271Q210 297 184 297H26Q0 297 0 271Z"/><path class="b" d="M0 84Q0 62 22 62H188Q210 62 210 84V271Q210 297 184 297H26Q0 297 0 271Z"/></svg>';
+    '<svg class="fsvg" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">' +
+    '<path class="a" d="M0 26Q0 0 26 0H78Q92 0 102 11L116 28Q124 36 136 36H184Q210 36 210 62V271Q210 ' +
+    '297 184 297H26Q0 297 0 271Z"/>' +
+    '<path class="b" d="M0 84Q0 62 22 62H188Q210 62 210 84V271Q210 297 184 297H26Q0 297 0 271Z"/>' +
+    '</svg>';
   const fmt = (t) =>
     new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const folderCell = (f) =>
-    `<div class="cell"><div class="tile folder" tabindex="0" data-d="folder" data-f="${f.id}">${FSVG}<span class="fini">${esc(ini(f.name))}</span><span class="tact"><button class="tb" data-d="renfolder" data-f="${f.id}" title="Rename">${IC.pencil}</button><button class="tb" data-d="delfolder" data-f="${f.id}" title="Delete">${IC.x}</button></span></div><div class="tname" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
+    `<div class="cell">` +
+    `<div class="tile folder" tabindex="0" data-d="folder" data-f="${f.id}">` +
+    `${FSVG}<span class="fini">${esc(ini(f.name))}</span><span class="tact">` +
+    `<button class="tb" data-d="renfolder" data-f="${f.id}" title="Rename">` +
+    `${IC.pencil}</button><button class="tb" data-d="delfolder" data-f="${f.id}" title="Delete">` +
+    `${IC.x}</button></span></div><div class="tname" title="${esc(f.name)}">` +
+    `${esc(f.name)}</div></div>`;
   const fv = favSet(),
     docCell = (d) =>
-      `<div class="cell"><div class="tile doc" tabindex="0" data-d="openproj" data-c="${d.code}"><span class="blank"></span><img class="th" data-id="${d.id}" alt=""><span class="notch"></span><button class="favb${fv.has(d.id) ? ' on' : ''}" data-d="fav" data-c="${d.code}" data-id="${d.id}" title="${fv.has(d.id) ? 'Remove from favorites' : 'Add to favorites'}" aria-label="${fv.has(d.id) ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${fv.has(d.id)}"><svg viewBox="0 0 24 24">${DI.star}</svg></button><span class="tact"><button class="tb" data-d="renproj" data-c="${d.code}" title="Rename">${IC.pencil}</button><button class="tb" data-d="moveproj" data-c="${d.code}" title="Move">&#8644;</button><button class="tb" data-d="delproj" data-c="${d.code}" title="Delete">${IC.x}</button></span></div><div class="tname" title="${esc(d.title)}">${esc(d.title)}</div><div class="tsub">${d.team ? esc(d.team) + ' &middot; ' : dd.team && d.owner ? esc(d.owner) + ' &middot; ' : ''}${fmt(d.updated)}</div></div>`;
+      `<div class="cell">` +
+      `<div class="tile doc" tabindex="0" data-d="openproj" data-c="${d.code}">` +
+      `<span class="blank"></span><img class="th" data-id="${d.id}" alt="">` +
+      `<span class="notch"></span><button class="favb${fv.has(d.id) ? ' on' : ''}" data-d="fav" data-c="${d.code}` +
+      `" data-id="${d.id}" title="` +
+      (fv.has(d.id) ? 'Remove from favorites' : 'Add to favorites') +
+      `" aria-label="` +
+      (fv.has(d.id) ? 'Remove from favorites' : 'Add to favorites') +
+      `" aria-pressed="${fv.has(d.id)}"><svg viewBox="0 0 24 24">${DI.star}` +
+      `</svg></button><span class="tact">` +
+      `<button class="tb" data-d="renproj" data-c="${d.code}" title="Rename">` +
+      `${IC.pencil}</button><button class="tb" data-d="moveproj" data-c="${d.code}" title="Move">&#8644;</button>` +
+      `<button class="tb" data-d="delproj" data-c="${d.code}" title="Delete">` +
+      `${IC.x}</button></span></div><div class="tname" title="${esc(d.title)}">` +
+      `${esc(d.title)}</div><div class="tsub">` +
+      (d.team
+        ? esc(d.team) + ' &middot; '
+        : dd.team && d.owner
+          ? esc(d.owner) + ' &middot; '
+          : '') +
+      `${fmt(d.updated)}</div></div>`;
   if (favOpen) {
     const fl = dd.favs || [];
     $('dmain').innerHTML =
@@ -261,11 +367,18 @@ function renderDash0() {
       dqRes.r
         .map(
           (p) =>
-            `<div class="dqp"><div class="dqt" data-d="openproj" data-c="${esc(p.code)}"><b>${esc(p.title)}</b>${p.team ? `<small>${esc(p.team)}</small>` : ''}</div>` +
+            `<div class="dqp"><div class="dqt" data-d="openproj" data-c="${esc(p.code)}">` +
+            `<b>${esc(p.title)}</b>` +
+            (p.team ? `<small>${esc(p.team)}</small>` : '') +
+            `</div>` +
             p.hits
               .map(
                 (x) =>
-                  `<div class="dqh1" data-d="openproj" data-c="${esc(p.code)}" data-file="${esc(x.file)}" data-pos="${x.line}"><span class="dqf">${esc(x.file)}:${x.line}</span><span class="dqs">${esc(x.text.slice(0, x.at))}<mark>${esc(x.text.slice(x.at, x.at + x.len))}</mark>${esc(x.text.slice(x.at + x.len))}</span></div>`,
+                  `<div class="dqh1" data-d="openproj" data-c="${esc(p.code)}" data-file="${esc(x.file)}" data-pos="${x.line}">` +
+                  `<span class="dqf">${esc(x.file)}:${x.line}</span><span class="dqs">` +
+                  `${esc(x.text.slice(0, x.at))}<mark>` +
+                  `${esc(x.text.slice(x.at, x.at + x.len))}</mark>` +
+                  `${esc(x.text.slice(x.at + x.len))}</span></div>`,
               )
               .join('') +
             (p.more ? `<small class="dqm">+ ${p.more} more</small>` : '') +

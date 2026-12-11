@@ -104,7 +104,8 @@ const SVP = (function () {
       const x = items.find((y) => y.sid === v);
       if (x && !x.found)
         toast(
-          'That survey belongs to a home page or team workspace you are not part of, so it cannot be reloaded from here.',
+          'That survey belongs to a home page or team workspace you are not part of, ' +
+            'so it cannot be reloaded from here.',
         );
       else sync(v);
     }

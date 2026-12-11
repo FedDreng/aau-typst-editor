@@ -91,7 +91,14 @@ function runSearch() {
         r.hits
           .map(
             (h, hi) =>
-              `<div class="sh" data-sf="${fi}" data-sh="${hi}"><span class="sl">${h.line}</span><span class="st">${esc(h.pre)}<mark>${esc(h.mid)}</mark>${esc(h.post)}</span>${ed ? `<button class="ib" data-srep="1" title="Replace this match">${IC.check}</button>` : ''}</div>`,
+              `<div class="sh" data-sf="${fi}" data-sh="${hi}"><span class="sl">` +
+              `${h.line}</span><span class="st">${esc(h.pre)}<mark>${esc(h.mid)}</mark>` +
+              `${esc(h.post)}</span>` +
+              (ed
+                ? `<button class="ib" data-srep="1" title="Replace this match">${IC.check}` +
+                  `</button>`
+                : '') +
+              `</div>`,
           )
           .join(''),
     )
@@ -228,7 +235,13 @@ function chatSeenOthers() {
 function chatHtml() {
   if (proj && !proj.canComment)
     return '<div class="fh"><h3>Chat</h3></div><p class="hint">Chat is not available with the view-only link.</p>';
-  return `<div class="fh"><h3>Chat</h3></div><div id="chlist" class="chl"></div><div class="cmrep"><textarea id="chin" rows="1" placeholder="Message the group…">${esc(drafts.chat || '')}</textarea><button id="chsend">Send</button></div>`;
+  return (
+    `<div class="fh"><h3>Chat</h3></div><div id="chlist" class="chl"></div>` +
+    `<div class="cmrep">` +
+    `<textarea id="chin" rows="1" placeholder="Message the group…">` +
+    `${esc(drafts.chat || '')}</textarea><button id="chsend">Send</button>` +
+    `</div>`
+  );
 }
 function paintChat() {
   const l = $('chlist');
@@ -238,7 +251,10 @@ function paintChat() {
     ? chatMsgs
         .map(
           (m) =>
-            `<div class="chm${m.mine ? ' me' : ''}">${m.mine ? '' : avatarHtml(m, 22)}<div class="chb"><small>${m.mine ? 'You' : esc(m.name)} · ${fmtT(m.time)}</small><div>${esc(m.text).replace(/\n/g, '<br>')}</div></div></div>`,
+            `<div class="chm${m.mine ? ' me' : ''}">` +
+            `${m.mine ? '' : avatarHtml(m, 22)}<div class="chb"><small>` +
+            `${m.mine ? 'You' : esc(m.name)} · ${fmtT(m.time)}</small><div>` +
+            `${esc(m.text).replace(/\n/g, '<br>')}</div></div></div>`,
         )
         .join('')
     : '<p class="hint">No messages yet. Say hi to your group.</p>';
@@ -287,7 +303,15 @@ function bindChat() {
 /* ---- packages ---- */
 let pkgList = null;
 function pkgsHtml() {
-  return `<div class="fh"><h3>Packages</h3></div><p class="hint">These packages are bundled with the editor and work offline. Click one to insert its import at the cursor.</p><div id="pklist"><p class="hint">Loading…</p></div><p class="hint"><a href="https://typst.app/universe" target="_blank" rel="noopener">Browse Typst Universe</a> for more. Packages that are not bundled need to be added to the server's pkg folder.</p>`;
+  return (
+    `<div class="fh"><h3>Packages</h3></div>` +
+    `<p class="hint">These packages are bundled with the editor and work offline. ` +
+    `Click one to insert its import at the cursor.</p><div id="pklist">` +
+    `<p class="hint">Loading…</p></div><p class="hint">` +
+    `<a href="https://typst.app/universe" target="_blank" rel="noopener">Browse ` +
+    `Typst Universe</a> for more. Packages that are not bundled need to be added ` +
+    `to the server's pkg folder.</p>`
+  );
 }
 async function bindPkgs() {
   const l = $('pklist');
@@ -304,7 +328,8 @@ async function bindPkgs() {
     ? pkgList
         .map(
           (p) =>
-            `<button class="item nm pk" data-pk="${esc(p.name)}:${esc(p.version)}" style="display:block;width:100%"><b>${esc(p.name)}</b> <small>${esc(p.version)}</small></button>`,
+            `<button class="item nm pk" data-pk="${esc(p.name)}:${esc(p.version)}" style="display:block;width:100%">` +
+            `<b>${esc(p.name)}</b> <small>${esc(p.version)}</small></button>`,
         )
         .join('')
     : '<p class="hint">No bundled packages found.</p>';
@@ -386,11 +411,19 @@ async function exportPages(fmt) {
   if (!ready || !proj) return;
   const opt = await modal((c, done) => {
     c.innerHTML =
-      `<b>Export ${fmt.toUpperCase()}</b><p class="mm">Pages (empty means all, for example 1-3, 5)</p><input type="text" id="xr" placeholder="All pages">` +
+      `<b>Export ${fmt.toUpperCase()}</b>` +
+      `<p class="mm">Pages (empty means all, for example 1-3, 5)</p>` +
+      `<input type="text" id="xr" placeholder="All pages">` +
       (fmt === 'png'
-        ? `<p class="mm">Resolution</p><div class="seg">${[1, 2, 3].map((n) => `<button data-sc="${n}" class="${n === 2 ? 'on' : ''}">${n}×</button>`).join('')}</div>`
+        ? `<p class="mm">Resolution</p><div class="seg">` +
+          [1, 2, 3]
+            .map((n) => `<button data-sc="${n}" class="${n === 2 ? 'on' : ''}">${n}×</button>`)
+            .join('') +
+          `</div>`
         : '') +
-      `<div class="row" style="margin-top:14px"><button data-r="x">Cancel</button><button class="primary" data-r="ok">Export</button></div>`;
+      `<div class="row" style="margin-top:14px">` +
+      `<button data-r="x">Cancel</button>` +
+      `<button class="primary" data-r="ok">Export</button></div>`;
     let sc = 2;
     c.querySelectorAll('[data-sc]').forEach(
       (b) =>
@@ -499,7 +532,32 @@ async function adminTools() {
   }
   await modal((c, done) => {
     c.classList.add('wide');
-    c.innerHTML = `<b>Admin tools</b><p class="mm">${d.users.length} users · ${d.projects} projects · ${d.teams} teams · data ${(d.size / 1048576).toFixed(1)} MB · ${d.backups} daily backups kept</p><div class="adm">${d.users.map((u) => `<div class="inb"><div class="who"><b>${esc(u.name)}</b><small>${esc(u.email)} · ${u.projects} project${u.projects === 1 ? '' : 's'}${u.gh ? ' · GitHub' : ''}</small></div>${u.email === me.email ? '' : `<button data-rpw="${esc(u.email)}">Reset password</button><button data-del="${esc(u.email)}">Delete</button>`}</div>`).join('')}</div><div class="adal"><p class="mm"><b>Allowed emails</b></p><p class="mm" id="admad"></p><div class="adlist" id="admal"></div><form class="adadd" id="admaf"><input type="email" id="admae" placeholder="friend@example.com" autocomplete="off" aria-label="Email to allow"><button type="submit" class="primary">Allow</button></form></div><div class="row" style="margin-top:12px"><button id="admb">Download full backup</button><button id="admx">Overview (JSON)</button><button data-r="x">Close</button></div>`;
+    c.innerHTML =
+      `<b>Admin tools</b><p class="mm">${d.users.length} users · ${d.projects}` +
+      ` projects · ${d.teams} teams · data ${(d.size / 1048576).toFixed(1)}` +
+      ` MB · ${d.backups} daily backups kept</p><div class="adm">` +
+      d.users
+        .map(
+          (u) =>
+            `<div class="inb"><div class="who"><b>${esc(u.name)}</b><small>` +
+            `${esc(u.email)} · ${u.projects} project${u.projects === 1 ? '' : 's'}` +
+            `${u.gh ? ' · GitHub' : ''}</small></div>` +
+            (u.email === me.email
+              ? ''
+              : `<button data-rpw="${esc(u.email)}">Reset password</button>` +
+                `<button data-del="${esc(u.email)}">Delete</button>`) +
+            `</div>`,
+        )
+        .join('') +
+      `</div><div class="adal"><p class="mm"><b>Allowed emails</b></p>` +
+      `<p class="mm" id="admad"></p><div class="adlist" id="admal"></div>` +
+      `<form class="adadd" id="admaf">` +
+      `<input type="email" id="admae" placeholder="friend@example.com" autocomplete="off" aria-label="Email to allow">` +
+      `<button type="submit" class="primary">Allow</button></form></div>` +
+      `<div class="row" style="margin-top:12px">` +
+      `<button id="admb">Download full backup</button>` +
+      `<button id="admx">Overview (JSON)</button>` +
+      `<button data-r="x">Close</button></div>`;
     c.querySelector('[data-r=x]').onclick = () => done(null);
     {
       const lst = c.querySelector('#admal'),
@@ -520,7 +578,8 @@ async function adminTools() {
           r.list
             .map(
               (e) =>
-                `<div class="adr"><span>${esc(e)}</span><button type="button" data-ral="${esc(e)}" aria-label="Remove ${esc(e)}">Remove</button></div>`,
+                `<div class="adr"><span>${esc(e)}</span><button type="button" data-ral="${esc(e)}" aria-label="Remove ${esc(e)}` +
+                `">Remove</button></div>`,
             )
             .join('');
         lst.querySelectorAll('[data-ral]').forEach(
