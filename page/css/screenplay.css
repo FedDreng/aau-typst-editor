@@ -1190,6 +1190,26 @@
 .spav.loc {
   border-radius: 11px;
 }
+/* a character's picture covers the letter; the avatar is a button when you may edit */
+.spav {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+}
+button.spav {
+  cursor: pointer;
+}
+button.spav:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.spav img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .spav svg {
   width: 19px;
   height: 19px;

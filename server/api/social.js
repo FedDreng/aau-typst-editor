@@ -11,6 +11,15 @@ const { findDoc } = require('../projects.js');
 const { notify, present } = require('../updates.js');
 const { emailHash, pubUser } = require('../accounts.js');
 
+// The code a notification links to. Only the owner and the team members get the edit code; anyone
+// else in a comment thread (a supervisor, say) gets the comment code, so a notification never
+// hands out more access than that person already has.
+const codeFor = (email, d) => {
+  const t = d.team && db.teams[d.team];
+  if (email === d.owner || (t && (t.members || []).includes(email))) return d.editCode;
+  return d.supCode || d.viewCode;
+};
+
 async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
   const [d, edit, role] = findDoc(key, req, me);
   if (!d) return send(res, 404, { error: 'Project not found' });
@@ -106,7 +115,7 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
           kind: 'reply',
           title: me.name + ' replied in ' + d.title,
           text: text.slice(0, 120),
-          doc: d.editCode,
+          doc: codeFor(e, d),
         });
     });
     save();

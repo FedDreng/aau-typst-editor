@@ -22,6 +22,8 @@ Object.assign(WSI, {
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
 });
+// a board to open, or a group or column to show, once the canvas draws (from a script's notes)
+let cvWantBoard = null;
 const WCV = (function () {
   const SNAP = 8,
     HUES = { 1: 4, 2: 28, 3: 46, 4: 145, 5: 188, 6: 275 },
@@ -116,7 +118,11 @@ const WCV = (function () {
             ? 'item'
             : c.type === 'board'
               ? 'board'
-              : 'group';
+              : c.type === 'todo'
+                ? 'todo'
+                : c.type === 'char'
+                  ? 'char'
+                  : 'group';
   const hexHue = (h) => {
     const m = /^#?([0-9a-f]{6})$/i.exec(h || '');
     if (!m) return null;
@@ -394,6 +400,8 @@ const WCV = (function () {
         JSON.stringify(WSD.cfg().tags),
       );
     }
+    if (k === 'todo') base.push(JSON.stringify(todoList(c)));
+    if (k === 'char') base.push(charSig(c));
     if (k === 'doc') {
       base.push(
         docPreview(c.file),
@@ -468,6 +476,156 @@ const WCV = (function () {
       `</span></div></div>`
     );
   }
+  /* ---- to-do lists, like Milanote's: a title and items you tick off. Each item is { t: its text,
+     d: 1 when done }, kept in the card's `todos`; the title is its `label`. ---- */
+  const todoList = (c) =>
+    (Array.isArray(c.todos) ? c.todos : []).filter((x) => x && typeof x.t === 'string');
+  function todoHtml(c) {
+    const L = todoList(c),
+      done = L.filter((x) => x.d).length;
+    return (
+      `<div class="cv-tdh"><b class="${c.label ? '' : 'cv-ph'}">${esc(c.label || 'To-do')}</b>` +
+      (L.length ? `<span class="cv-tdn">${done}/${L.length}</span>` : '') +
+      `</div>` +
+      (L.length
+        ? `<ul class="cv-tdl">` +
+          L.map(
+            (x, i) =>
+              `<li class="${x.d ? 'done' : ''}">` +
+              `<button type="button" class="cv-tdc" data-a="tdck" data-i="${i}" role="checkbox" ` +
+              `aria-checked="${x.d ? 'true' : 'false'}" aria-label="Done">` +
+              `${x.d ? wsIc('check', 12) : ''}</button>` +
+              `<span class="cv-tdx">${esc(x.t)}</span></li>`,
+          ).join('') +
+          `</ul>`
+        : `<div class="cv-ph">No items yet</div>`)
+    );
+  }
+  /* ---- characters from a screenplay: a live view of a character in a .final file of another
+     project (`proj`: its code, `file`, `rid`: the character's record id, `name`: the name when it
+     was put here, shown while the script loads). Details and the picture are kept in the script,
+     and edits here are written there (see linked.js). ---- */
+  const charResync = () => {
+    if (world && host && host.isConnected) sync();
+  };
+  // → { L, rec, nm: the name, cast: speeches and words } or { L, wait } or { L, gone }
+  function charInfo(c) {
+    const L = lkOpen(c.proj);
+    if (!L.subs.has(charResync)) L.subs.add(charResync);
+    if (!L.synced) return { L, wait: true };
+    const r = lkFinal(L, c.file);
+    if (!r) return { L, gone: 'file' };
+    const rec = r.doc.characters.find((x) => x.id === c.rid);
+    if (!rec) return { L, gone: 'char' };
+    const nm = String(rec.name || '')
+      .trim()
+      .toUpperCase();
+    if (!r.cast) r.cast = FL.cast(r.doc);
+    return { L, rec, nm, cast: r.cast.find((x) => x.name === nm) };
+  }
+  function charSig(c) {
+    const i = charInfo(c);
+    return JSON.stringify([
+      i.wait,
+      i.gone,
+      i.rec,
+      i.cast && [i.cast.speeches, i.cast.words],
+      i.rec && i.rec.img ? i.L.assets.get(i.rec.img) : null,
+    ]);
+  }
+  function charHtml(c) {
+    const i = charInfo(c),
+      nm = i.nm || c.name || 'Character';
+    const av =
+      `<span class="cv-chav" style="--h:${spHue(nm)}">` +
+      esc((nm.match(/[A-Z0-9]/i) || ['?'])[0].toUpperCase()) +
+      `<img alt="" hidden></span>`;
+    const head = (meta) =>
+      `<div class="cv-chh">${av}<span class="cv-cht"><b>${esc(nm)}</b>` +
+      `<small>${meta}</small></span></div>`;
+    if (i.wait) return head('Loading the script…');
+    if (i.gone)
+      return (
+        head('Character') +
+        `<div class="cv-dm miss">` +
+        (i.gone === 'file' ? 'The script is no longer there' : 'No longer in the script') +
+        `</div>`
+      );
+    const r = i.rec,
+      meta = i.cast
+        ? `${i.cast.speeches} ${i.cast.speeches === 1 ? 'speech' : 'speeches'} · ` +
+          `${i.cast.words.toLocaleString()} words`
+        : 'Not in the script yet';
+    return (
+      head(meta) +
+      (r.desc ? `<div class="cv-chd">${esc(r.desc)}</div>` : '') +
+      (r.notes ? `<div class="cv-chn">${esc(r.notes)}</div>` : '') +
+      (r.desc || r.notes ? '' : `<div class="cv-ph">No details yet</div>`) +
+      `<div class="cv-df"><button type="button" class="cv-open" data-a="open">Open the script ` +
+      `${wsIc('arrow', 13)}</button></div>`
+    );
+  }
+  function loadCharPic(el, c) {
+    const i = charInfo(c);
+    if (!i.rec || !i.rec.img) return;
+    lkPicUrl(i.L, i.rec.img)
+      .then((u) => {
+        const im = el.querySelector('.cv-chav img');
+        if (!u || !im) return;
+        im.src = u;
+        im.hidden = false;
+      })
+      .catch(() => {});
+  }
+  // the details of a character card, edited in a dialog and saved in the script
+  async function editChar(id) {
+    const c = WSD.card(id),
+      i = c && charInfo(c);
+    if (!i || !i.rec) {
+      if (i && i.wait) toast('The script is still loading');
+      return;
+    }
+    const v = await modal((box, done) => {
+      box.innerHTML =
+        `<b>${esc(i.nm)}</b>` +
+        `<p class="mm">Saved in ${esc(c.file)}, so the script shows it too.</p>` +
+        `<label class="cv-chf"><span>Who they are</span><textarea rows="4" data-f="desc" ` +
+        `placeholder="Age, look, what they want, how they speak…"></textarea></label>` +
+        `<label class="cv-chf"><span>Notes</span><textarea rows="3" data-f="notes" ` +
+        `placeholder="Anything to remember"></textarea></label>` +
+        `<div class="row"><button data-r="pic">` +
+        `${i.rec.img ? 'Change the picture' : 'Add a picture'}</button>` +
+        (i.rec.img ? `<button data-r="nopic">Remove the picture</button>` : '') +
+        `<span style="flex:1"></span><button data-r="x">Cancel</button>` +
+        `<button class="primary" data-r="ok">Save</button></div>`;
+      const d = box.querySelector('[data-f=desc]'),
+        n = box.querySelector('[data-f=notes]');
+      d.value = i.rec.desc || '';
+      n.value = i.rec.notes || '';
+      d.focus();
+      box.querySelector('[data-r=ok]').onclick = () => done({ desc: d.value, notes: n.value });
+      box.querySelector('[data-r=x]').onclick = () => done(null);
+      box.querySelector('[data-r=pic]').onclick = () =>
+        done({ pic: 1, desc: d.value, notes: n.value });
+      const np = box.querySelector('[data-r=nopic]');
+      if (np) np.onclick = () => done({ img: null, desc: d.value, notes: n.value });
+    });
+    if (!v) return;
+    const patch = { desc: v.desc, notes: v.notes };
+    if (v.pic) {
+      const n = await lkPickPic(i.L);
+      if (n) patch.img = n;
+    } else if ('img' in v) patch.img = null;
+    if (!lkRecSet(i.L, c.file, 'characters', c.rid, patch))
+      toast('The script could not be changed');
+  }
+  // One line of a pasted list (or of a note made into a list) → { t, d }. Bullets, numbers and
+  // [ ] / [x] boxes in front are dropped; [x] means done.
+  const todoLine = (line) => {
+    const m = /^\s*(?:[-*•+]|\d+[.)])?\s*(?:\[([ xX])\]\s*)?(.*)$/.exec(line);
+    const t = m[2].replace(/\s+/g, ' ').trim();
+    return /x/i.test(m[1] || '') ? { t, d: 1 } : { t };
+  };
   function inner(c, k) {
     if (k === 'note' || k === 'card' || k === 'plain')
       return (
@@ -522,6 +680,8 @@ const WCV = (function () {
       );
     }
     if (k === 'item') return itemInner(c);
+    if (k === 'todo') return todoHtml(c);
+    if (k === 'char') return charHtml(c);
     if (k === 'board') {
       const ks = kids(c.id),
         n = ks.length;
@@ -571,9 +731,11 @@ const WCV = (function () {
                 ? 280
                 : k === 'item'
                   ? 280
-                  : k === 'board'
-                    ? BW
-                    : 220),
+                  : k === 'todo' || k === 'char'
+                    ? 260
+                    : k === 'board'
+                      ? BW
+                      : 220),
       h = c.height || (k === 'group' ? 320 : k === 'img' ? 200 : 60);
     if (k === 'board')
       return (
@@ -629,10 +791,21 @@ const WCV = (function () {
     el.style.cssText = cardCss(c, k);
     el.innerHTML = inner(c, k);
     if (k === 'img') loadImg(el, c);
+    if (k === 'char') loadCharPic(el, c);
   }
   /* ---- what is on the board ---- */
   function sync() {
     if (!world) return;
+    if (cvWantBoard && WSD.card(cvWantBoard)) {
+      const b = cvWantBoard;
+      cvWantBoard = null;
+      if (WSD.card(b).type === 'board') {
+        setBoard(b);
+        return;
+      }
+      setTimeout(() => focusCard(b), 0); // a group or column: once its board has drawn
+    }
+    treeMemo = null;
     if (cur && !WSD.card(cur)) {
       setBoard('');
       return;
@@ -922,7 +1095,21 @@ const WCV = (function () {
           : '') +
         `<i class="cv-sep"></i>`;
     if (one && (k === 'note' || k === 'card' || k === 'plain'))
-      h += `<button type="button" class="cv-b" data-a="edit" title="Edit text (Enter)">${wsIc('edit', 16)}</button>`;
+      h +=
+        `<button type="button" class="cv-b" data-a="edit" title="Edit text (Enter)">` +
+        `${wsIc('edit', 16)}</button>` +
+        `<button type="button" class="cv-b" data-a="totodo" ` +
+        `title="Make it a to-do list: one item per line">${wsIc('todo', 16)}</button>`;
+    if (one && k === 'char')
+      h +=
+        `<button type="button" class="cv-b" data-a="edit" title="Edit the details (Enter)">` +
+        `${wsIc('edit', 16)}</button>` +
+        `<button type="button" class="cv-b" data-a="open" title="Open the script">` +
+        `${wsIc('open', 16)}</button>`;
+    if (one && k === 'todo')
+      h +=
+        `<button type="button" class="cv-b" data-a="edit" title="Edit the list (Enter)">` +
+        `${wsIc('edit', 16)}</button>`;
     if (one)
       h +=
         `<button type="button" class="cv-b" data-a="connect" title="Connect to another card">` +
@@ -992,6 +1179,11 @@ const WCV = (function () {
       setBoard(c.id);
       return;
     }
+    if (k === 'char') {
+      openWant = c.file;
+      openProject(c.proj).catch((x) => toast(x.message || 'The script could not be opened'));
+      return;
+    }
     if (k === 'doc' || k === 'img') {
       if (c.file) WS.openFile(c.file);
     } else if (k === 'item') WS.openItem(c.ref);
@@ -1018,23 +1210,32 @@ const WCV = (function () {
     WSD.setCard(id, { url, text: t == null ? c.text || null : t.trim() || null });
     sync();
   }
-  async function editLabel(id) {
+  // Asks for the name of a board, column or group. `isNew`: it was just made, so the box starts
+  // empty and Cancel takes it away again, instead of leaving it there without a name.
+  async function editLabel(id, isNew) {
     const c = WSD.card(id);
     if (!c) return;
     const t = await askText(
       c.type === 'board' ? 'Name of the board' : c.col ? 'Name of the column' : 'Name of the group',
-      { value: c.label || '', ok: 'Save' },
+      { value: isNew ? '' : c.label || '', placeholder: c.label || '', ok: isNew ? 'Add' : 'Save' },
     );
-    if (t != null) {
-      WSD.setCard(id, { label: t.trim().slice(0, 80) });
-      sync();
+    if (t == null) {
+      if (isNew && WSD.card(id)) {
+        WSD.delCards([id]);
+        sync();
+      }
+      return;
     }
+    WSD.setCard(id, { label: t.trim().slice(0, 80) });
+    sync();
   }
-  function startEdit(id, isNew) {
+  function startEdit(id, isNew, at) {
     const c = WSD.card(id),
       el = els.get(id);
     if (!c || !el || !WS.canEdit()) return;
     const k = kindOf(c);
+    if (k === 'todo') return editTodo(id, isNew, at);
+    if (k === 'char') return editChar(id);
     if (k === 'group') return editLabel(id);
     if (k === 'link') return editLink(id);
     if (k === 'item' || k === 'doc' || k === 'img') return openCard(c);
@@ -1093,6 +1294,216 @@ const WCV = (function () {
     ta.setSelectionRange(ta.value.length, ta.value.length);
     grow();
   }
+  // Edits a to-do list in place: Enter starts the next item (Enter on an empty last item finishes),
+  // Backspace at the start of an item joins it to the one above, Delete at the end joins the next
+  // one, the arrow keys move between items, and a pasted list becomes one item per line. Escape,
+  // Ctrl+Enter or clicking elsewhere finishes. `at`: the number of the item to put the cursor in.
+  function editTodo(id, isNew, at) {
+    const c = WSD.card(id),
+      el = els.get(id);
+    commitEdit();
+    editId = id;
+    editNew = !!isNew;
+    el.classList.add('editing');
+    const ed = document.createElement('div');
+    ed.className = 'cv-tde';
+    ed.innerHTML =
+      `<input class="cv-tdti" type="text" placeholder="To-do" maxlength="80" ` +
+      `aria-label="Title of the list"><div class="cv-tdl"></div>` +
+      `<div class="cv-tdhelp">Enter: next item · Esc: done</div>`;
+    const ti = ed.querySelector('.cv-tdti'),
+      list = ed.querySelector('.cv-tdl');
+    ti.value = c.label || '';
+    el.innerHTML = '';
+    el.appendChild(ed);
+    const rows = () => [...list.children],
+      taOf = (r) => r.querySelector('textarea');
+    const grow = (ta) => {
+      ta.style.height = 'auto';
+      ta.style.height = ta.scrollHeight + 'px';
+      later();
+    };
+    const setDone = (r, d) => {
+      r.classList.toggle('done', !!d);
+      const b = r.firstChild;
+      b.setAttribute('aria-checked', d ? 'true' : 'false');
+      b.innerHTML = d ? wsIc('check', 12) : '';
+    };
+    const addRow = (after, t = '', d = false) => {
+      const r = document.createElement('div');
+      r.className = 'cv-tdr';
+      r.innerHTML =
+        `<button type="button" class="cv-tdc" data-a="tdeck" role="checkbox" aria-label="Done">` +
+        `</button><textarea class="cv-tdta" rows="1" aria-label="Item"></textarea>`;
+      taOf(r).value = t;
+      setDone(r, d);
+      if (after) after.after(r);
+      else list.appendChild(r);
+      grow(taOf(r));
+      return r;
+    };
+    const focusAt = (r, pos) => {
+      const ta = taOf(r),
+        p = pos == null ? ta.value.length : pos;
+      ta.focus();
+      ta.setSelectionRange(p, p);
+    };
+    for (const x of todoList(c)) addRow(null, x.t, x.d);
+    if (!list.children.length) addRow(null);
+    ed._read = () => ({
+      label: ti.value.replace(/\s+/g, ' ').trim().slice(0, 80),
+      todos: rows()
+        .map((r) => ({
+          t: taOf(r).value.replace(/\s+/g, ' ').trim(),
+          d: r.classList.contains('done'),
+        }))
+        .filter((x) => x.t)
+        .map((x) => (x.d ? { t: x.t, d: 1 } : { t: x.t })),
+    });
+    // saved while typing too, so others see it, like a note
+    let st = 0;
+    const soon = () => {
+      clearTimeout(st);
+      st = setTimeout(() => {
+        if (editId !== id || !ed.isConnected) return;
+        const v = ed._read();
+        if (v.todos.length || v.label) WSD.setCard(id, { label: v.label || null, todos: v.todos });
+      }, 900);
+    };
+    ed._stop = () => clearTimeout(st);
+    const finish = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      commitEdit();
+    };
+    ed.addEventListener('input', (e) => {
+      if (e.target.matches('textarea')) grow(e.target);
+      soon();
+    });
+    ed.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-a="tdeck"]');
+      if (!b) return;
+      const r = b.closest('.cv-tdr');
+      setDone(r, !r.classList.contains('done'));
+      soon();
+      focusAt(r);
+    });
+    // clicks inside the list are for the list, not for moving the card
+    ed.addEventListener('pointerdown', (e) => e.stopPropagation());
+    ti.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) finish(e);
+      else if (e.key === 'Enter' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        focusAt(rows()[0], 0);
+      }
+    });
+    list.addEventListener('keydown', (e) => {
+      const ta = e.target.closest('textarea');
+      if (!ta) return;
+      const r = ta.parentNode,
+        v = ta.value,
+        a = ta.selectionStart,
+        b = ta.selectionEnd,
+        prev = r.previousElementSibling,
+        next = r.nextElementSibling;
+      if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) finish(e);
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!v.trim() && !next && prev) {
+          r.remove();
+          finish(e);
+          return;
+        }
+        const nr = addRow(r, v.slice(b).trimStart());
+        ta.value = v.slice(0, a).trimEnd();
+        grow(ta);
+        focusAt(nr, 0);
+        soon();
+      } else if (e.key === 'Backspace' && a === 0 && b === 0 && prev) {
+        e.preventDefault();
+        const pt = taOf(prev),
+          pos = pt.value.length;
+        pt.value += v;
+        r.remove();
+        grow(pt);
+        focusAt(prev, pos);
+        soon();
+      } else if (e.key === 'Delete' && a === v.length && b === a && next) {
+        e.preventDefault();
+        ta.value += taOf(next).value;
+        next.remove();
+        grow(ta);
+        focusAt(r, a);
+        soon();
+      } else if (e.key === 'ArrowUp' && a === 0 && b === 0) {
+        e.preventDefault();
+        if (prev) focusAt(prev);
+        else ti.focus();
+      } else if (e.key === 'ArrowDown' && a === v.length && b === a && next) {
+        e.preventDefault();
+        focusAt(next, 0);
+      }
+    });
+    list.addEventListener('paste', (e) => {
+      const ta = e.target.closest('textarea'),
+        txt = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (!ta || !txt || !/\n/.test(txt.trim())) return;
+      e.preventDefault();
+      const items = txt
+        .split(/\r?\n/)
+        .map(todoLine)
+        .filter((x) => x.t);
+      if (!items.length) return;
+      const v = ta.value,
+        before = v.slice(0, ta.selectionStart),
+        rest = v.slice(ta.selectionEnd);
+      let r = ta.parentNode;
+      // at the end of an item that has text, the list goes in after it; else its first line goes
+      // where the cursor is
+      if (before.trim() && !rest.trim()) {
+        ta.value = before;
+        for (const x of items) r = addRow(r, x.t, x.d);
+      } else {
+        ta.value = before + items[0].t;
+        if (items[0].d) setDone(r, true);
+        grow(ta);
+        for (const x of items.slice(1)) r = addRow(r, x.t, x.d);
+      }
+      taOf(r).value += rest;
+      focusAt(r, taOf(r).value.length - rest.length);
+      soon();
+    });
+    ed.addEventListener('focusout', () =>
+      setTimeout(() => {
+        if (editId === id && ed.isConnected && !ed.contains(document.activeElement)) commitEdit();
+      }, 80),
+    );
+    if (!isNew) WSD.stopUndo();
+    WSD.hold(120000);
+    paintSel();
+    const rs = rows();
+    focusAt(rs[at != null && rs[at] ? at : rs.length - 1]);
+  }
+  // Makes the selected note a to-do list: one item per line.
+  function noteToTodo(id) {
+    const c = WSD.card(id);
+    if (!c || c.type !== 'text') return;
+    const todos = String(c.text || '')
+      .split(/\r?\n/)
+      .map(todoLine)
+      .filter((x) => x.t);
+    WSD.setCard(id, {
+      type: 'todo',
+      todos,
+      style: null,
+      text: null,
+      fs: null,
+      width: Math.max(c.width || 0, 240),
+    });
+    const el = els.get(id);
+    if (el) el._sig = '';
+    sync();
+  }
   function commitEdit() {
     if (!editId) return;
     const id = editId,
@@ -1101,7 +1512,23 @@ const WCV = (function () {
     editNew = false;
     const c = WSD.card(id),
       el = els.get(id),
-      ta = el && el.querySelector('.cv-ta');
+      ta = el && el.querySelector('.cv-ta'),
+      ed = el && el.querySelector('.cv-tde');
+    if (ed) {
+      ed._stop();
+      const v = ed._read();
+      if (c && isNew && !v.todos.length && !v.label) WSD.delCards([id]);
+      else if (c) {
+        const p = {};
+        if (v.label !== (c.label || '')) p.label = v.label || null;
+        if (JSON.stringify(v.todos) !== JSON.stringify(todoList(c))) p.todos = v.todos;
+        if (Object.keys(p).length) WSD.setCard(id, p);
+      }
+      WSD.hold(500);
+      el._sig = '';
+      sync();
+      return;
+    }
     if (ta && ta._stop) ta._stop();
     if (c && ta) {
       const v = ta.value,
@@ -1190,6 +1617,10 @@ const WCV = (function () {
       { edit: true },
     );
   }
+  function newTodo(pos) {
+    const p = pos ? { x: snap(pos.x - 130), y: snap(pos.y - 24) } : spot(260, 120);
+    return add({ type: 'todo', todos: [], x: p.x, y: p.y, width: 260, height: 60 }, { edit: true });
+  }
   function newGroup(pos) {
     const p = pos ? { x: snap(pos.x - 240), y: snap(pos.y - 30) } : spot(480, 320);
     const id = add({
@@ -1201,7 +1632,7 @@ const WCV = (function () {
       height: 320,
       color: '5',
     });
-    if (id) setTimeout(() => editLabel(id), 60);
+    if (id) setTimeout(() => editLabel(id, true), 60);
     return id;
   }
   /* a column: cards dropped into it stack up under its title, in the order they were dropped, and
@@ -1221,23 +1652,48 @@ const WCV = (function () {
       height: 320,
       color: '5',
     });
-    if (id) setTimeout(() => editLabel(id), 60);
+    if (id) setTimeout(() => editLabel(id, true), 60);
     return id;
   }
-  function colMembers(g) {
-    const r = rectOf(g.id);
-    if (!r) return [];
-    const out = [];
+  // Which column each card is in. A card belongs to the narrowest column its middle is over; a
+  // column belongs to the narrowest wider column its title bar is over, so columns can sit inside
+  // columns, and one can never end up inside itself (each one in is narrower). Plain groups are
+  // never put in a column.
+  // → Map: column id → [{ c: card, q: its rectangle }], top to bottom
+  let treeMemo = null;
+  function colTree() {
+    if (treeMemo) return treeMemo;
+    const cols = [],
+      others = [];
     for (const c of CARDS()) {
-      if (c.type === 'group' || c.id === g.id) continue;
       const q = rectOf(c.id);
       if (!q) continue;
-      const cx = q.x + q.w / 2,
-        cy = q.y + q.h / 2;
-      if (cx >= r.x && cx <= r.x + r.w && cy >= r.y + 8 && cy <= r.y + r.h + 40) out.push({ c, q });
+      if (c.type === 'group' && c.col) cols.push({ c, q });
+      else if (c.type !== 'group') others.push({ c, q });
     }
-    return out.sort((a, b) => a.q.y + a.q.h / 2 - (b.q.y + b.q.h / 2));
+    const out = new Map(cols.map((g) => [g.c.id, []]));
+    const over = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y + 8 && y <= r.y + r.h + 40;
+    const parentOf = (m, x, y, wider) => {
+      let best = null;
+      for (const g of cols)
+        if (g !== m && (!wider || g.q.w > m.q.w) && over(g.q, x, y) && (!best || g.q.w < best.q.w))
+          best = g;
+      return best;
+    };
+    for (const m of others) {
+      const g = parentOf(m, m.q.x + m.q.w / 2, m.q.y + m.q.h / 2, false);
+      if (g) out.get(g.c.id).push(Object.assign({ at: m.q.y + m.q.h / 2 }, m));
+    }
+    for (const m of cols) {
+      const g = parentOf(m, m.q.x + m.q.w / 2, m.q.y + COLH / 2, true);
+      if (g) out.get(g.c.id).push(Object.assign({ at: m.q.y + COLH / 2 }, m));
+    }
+    for (const list of out.values()) list.sort((a, b) => a.at - b.at);
+    treeMemo = out;
+    queueMicrotask(() => (treeMemo = null));
+    return out;
   }
+  const colMembers = (g) => colTree().get(g.id) || [];
   let colT = 0;
   const colSoon = () => {
     if (colT) return;
@@ -1246,53 +1702,111 @@ const WCV = (function () {
       colArrange();
     });
   };
+  // Lays out column `g` with its top left corner at x, y and width w: the cards in it stack under
+  // its title, a column in it the same way (with its own cards laid out inside it), and the column
+  // grows to fit. The changes go into `ops` as [id, fields]. → { h: its height, again }
+  function colLay(g, x, y, w, tree, ops, nested) {
+    const near = (a, b, t) => Math.abs((a || 0) - b) <= t;
+    const p0 = {};
+    if (nested) {
+      if (!near(g.x, x, 2)) p0.x = x;
+      if (!near(g.y, y, 2)) p0.y = y;
+      if (!near(g.width, w, 2)) p0.width = w;
+    }
+    let yy = y + COLH,
+      again = false;
+    for (const m of tree.get(g.id) || []) {
+      if (m.c.type === 'group') {
+        // a column inside: one step narrower, and drawn above the column it is in
+        if ((m.c.z | 0) <= (g.z | 0)) ops.push([m.c.id, { z: (g.z | 0) + 1 }]);
+        const r = colLay(m.c, x + COLP, yy, w - 2 * COLP, tree, ops, true);
+        again = again || r.again;
+        yy += r.h + COLG;
+        continue;
+      }
+      const k = kindOf(m.c),
+        isB = k === 'board',
+        cw = isB ? BW : w - 2 * COLP,
+        cx = x + COLP, // boards sit at the left edge like the other cards
+        p = {};
+      if (!near(m.c.x, cx, 2)) p.x = cx;
+      if (!near(m.c.y, yy, 2)) p.y = yy;
+      if (!isB && !near(m.c.width || m.q.w, cw, 2)) {
+        p.width = cw;
+        again = true;
+        if (k === 'img') {
+          const ow = m.c.width || m.q.w || cw;
+          p.height = Math.round(((m.c.height || m.q.h) * cw) / ow);
+        }
+      }
+      if (Object.keys(p).length) ops.push([m.c.id, p]);
+      const el = els.get(m.c.id);
+      yy +=
+        (isB
+          ? BH
+          : k === 'img'
+            ? p.height || m.c.height || m.q.h
+            : (el && el.offsetHeight) || m.q.h) + COLG;
+    }
+    const h = Math.max(nested ? 96 : 200, Math.round(yy - y - COLG + COLP));
+    if (!near(g.height, h, 3)) p0.height = h;
+    if (Object.keys(p0).length) ops.push([g.id, p0]);
+    return { h, again };
+  }
   function colArrange() {
     if (!world || !WS.canEdit() || (drag && drag.go) || editId) return;
-    const gs = CARDS().filter((c) => c.type === 'group' && c.col);
-    if (!gs.length) return;
-    const taken = new Set(),
-      ops = [];
+    treeMemo = null;
+    const tree = colTree();
+    if (!tree.size) return;
+    const inside = new Set();
+    for (const list of tree.values()) for (const m of list) inside.add(m.c.id);
+    const ops = [];
     let again = false;
-    const near = (a, b, t) => Math.abs((a || 0) - b) <= t;
-    for (const g of gs) {
-      const r = rectOf(g.id);
-      if (!r) continue;
-      let y = r.y + COLH;
-      for (const m of colMembers(g)) {
-        if (taken.has(m.c.id)) continue;
-        taken.add(m.c.id);
-        const k = kindOf(m.c),
-          isB = k === 'board',
-          w = isB ? BW : r.w - 2 * COLP,
-          x = isB ? r.x + Math.round((r.w - BW) / 2) : r.x + COLP,
-          p = {};
-        if (!near(m.c.x, x, 2)) p.x = x;
-        if (!near(m.c.y, y, 2)) p.y = y;
-        if (!isB && !near(m.c.width || m.q.w, w, 2)) {
-          p.width = w;
-          again = true;
-          if (k === 'img') {
-            const cw = m.c.width || m.q.w || w;
-            p.height = Math.round(((m.c.height || m.q.h) * w) / cw);
-          }
-        }
-        if (Object.keys(p).length) ops.push([m.c.id, p]);
-        const el = els.get(m.c.id);
-        y +=
-          (isB
-            ? BH
-            : k === 'img'
-              ? p.height || m.c.height || m.q.h
-              : (el && el.offsetHeight) || m.q.h) + COLG;
-      }
-      const H = Math.max(200, Math.round(y - r.y - COLG + COLP));
-      if (!near(g.height, H, 3)) ops.push([g.id, { height: H }]);
+    for (const id of tree.keys()) {
+      if (inside.has(id)) continue; // laid out by the column it is in
+      const g = WSD.card(id),
+        r = rectOf(id);
+      if (g && r) again = colLay(g, r.x, r.y, r.w, tree, ops, false).again || again;
     }
     if (ops.length)
       WSD.batch(() => {
         for (const [id, p] of ops) WSD.setCard(id, p);
       });
     if (again) colSoon();
+  }
+  // Columns dropped on column `target` (with the pointer at world point pw): each is made narrow
+  // enough to fit in it, with its title where the pointer is, so it goes into the stack there.
+  // Cards dropped on it need nothing: colArrange takes them in.
+  function colAdopt(target, ids, pw) {
+    const t = rectOf(target),
+      tc = WSD.card(target);
+    if (!t || !tc) return;
+    treeMemo = null;
+    const tree = colTree(),
+      inDragged = new Set(),
+      walk = (id) => {
+        for (const m of tree.get(id) || []) {
+          inDragged.add(m.c.id);
+          walk(m.c.id);
+        }
+      };
+    for (const id of ids) walk(id);
+    const roots = ids
+      .map((id) => WSD.card(id))
+      .filter((c) => c && c.type === 'group' && c.col && c.id !== target && !inDragged.has(c.id))
+      .sort((a, b) => (a.y || 0) - (b.y || 0));
+    if (!roots.length) return;
+    const ops = [],
+      y0 = roots[0].y || 0;
+    for (const c of roots) {
+      if ((c.z | 0) <= (tc.z | 0)) ops.push([c.id, { z: (tc.z | 0) + 1 }]);
+      const y = pw.y - COLH / 2 + ((c.y || 0) - y0);
+      colLay(c, t.x + COLP, y, t.w - 2 * COLP, tree, ops, true);
+    }
+    WSD.batch(() => {
+      for (const [id, p] of ops) WSD.setCard(id, p);
+    });
+    treeMemo = null;
   }
   async function newLink(pos) {
     const u = await askText('Add a link', { placeholder: 'https://…', ok: 'Add' });
@@ -1728,7 +2242,7 @@ const WCV = (function () {
       height: BH,
       color: '6',
     });
-    if (id) setTimeout(() => editLabel(id), 60);
+    if (id) setTimeout(() => editLabel(id, true), 60);
     return id;
   }
   /* move cards (and what is inside groups) to another board; where they land is the free space to
@@ -2025,12 +2539,23 @@ const WCV = (function () {
       }
       {
         const pw = toWorld(e.clientX, e.clientY);
-        let cid = '';
+        // the innermost column under the pointer lights up
+        let cid = '',
+          cw = Infinity;
         for (const g of CARDS())
           if (g.type === 'group' && g.col && !d.ids.includes(g.id)) {
             const r = rectOf(g.id);
-            if (r && pw.x >= r.x && pw.x <= r.x + r.w && pw.y >= r.y && pw.y <= r.y + r.h + 40)
+            if (
+              r &&
+              r.w < cw &&
+              pw.x >= r.x &&
+              pw.x <= r.x + r.w &&
+              pw.y >= r.y &&
+              pw.y <= r.y + r.h + 40
+            ) {
               cid = g.id;
+              cw = r.w;
+            }
           }
         if (d.ck !== cid) {
           if (d.ck && els.get(d.ck)) els.get(d.ck).classList.remove('cv-coldrop');
@@ -2205,6 +2730,7 @@ const WCV = (function () {
           for (const [id, o] of d.orig) WSD.setCard(id, { x: o.x + d.dx, y: o.y + d.dy });
         });
       pre = null;
+      if (d.ck && (d.dx || d.dy)) colAdopt(d.ck, d.ids, toWorld(e.clientX, e.clientY));
       sync();
     } else if (d.kind === 'resize') {
       if (d.res) WSD.setCard(d.id, d.res);
@@ -2255,7 +2781,7 @@ const WCV = (function () {
     }
     const card = t.closest('.cv-card');
     if (card) {
-      if (t.closest('a,button')) return;
+      if (t.closest('a,button,.cv-ta,.cv-tde')) return;
       const id = card.dataset.id,
         c = WSD.card(id);
       sel = new Set([id]);
@@ -2265,7 +2791,8 @@ const WCV = (function () {
         openCard(c);
         return;
       }
-      startEdit(id);
+      const li = t.closest('.cv-tdl li');
+      startEdit(id, false, li ? [...li.parentNode.children].indexOf(li) : null);
       return;
     }
     if (t.closest('.cv-ctx,.cv-tools,.cv-zoom,.cv-mini,.cv-empty button')) return;
@@ -2330,6 +2857,7 @@ const WCV = (function () {
     else if (a === 'back') order(false);
     else if (a === 'group') groupSel();
     else if (a === 'edit') startEdit(one);
+    else if (a === 'totodo') noteToTodo(one);
     else if (a === 'editlabel') editLabel(one);
     else if (a === 'coltasks') newTasks(null, one);
     else if (a === 'editlink') editLink(one);
@@ -2363,6 +2891,17 @@ const WCV = (function () {
     const card = e.target.closest('.cv-card');
     if (!card || performance.now() < suppress) return;
     WSD.stopUndo();
+    const tk = e.target.closest('[data-a="tdck"]');
+    if (tk && WS.canEdit()) {
+      const c = WSD.card(card.dataset.id),
+        L = c ? todoList(c).map((x) => ({ ...x })) : [],
+        x = L[+tk.dataset.i];
+      if (!x) return;
+      if (x.d) delete x.d;
+      else x.d = 1;
+      WSD.setCard(c.id, { todos: L });
+      return;
+    }
     const ck = e.target.closest('[data-a="ck"]');
     if (ck && WS.canEdit()) {
       const c = WSD.card(card.dataset.id),
@@ -2406,6 +2945,7 @@ const WCV = (function () {
     else if (a === 't-hand') setTool('hand');
     else if (a === 't-note') newNote();
     else if (a === 't-text') newNote(null, 'text');
+    else if (a === 't-todo') newTodo();
     else if (a === 't-group') newGroup();
     else if (a === 't-col') newColumn();
     else if (a === 't-board') newBoard();
@@ -2457,7 +2997,15 @@ const WCV = (function () {
       L = [];
     if (!multi) {
       if (can && (k === 'note' || k === 'card' || k === 'plain'))
-        L.push({ v: 'edit', t: 'Edit text', ic: 'edit', k: 'Enter' });
+        L.push(
+          { v: 'edit', t: 'Edit text', ic: 'edit', k: 'Enter' },
+          { v: 'totodo', t: 'Make it a to-do list', ic: 'todo' },
+        );
+      if (can && k === 'todo') L.push({ v: 'edit', t: 'Edit the list', ic: 'edit', k: 'Enter' });
+      if (k === 'char') {
+        if (can) L.push({ v: 'edit', t: 'Edit the details', ic: 'edit', k: 'Enter' });
+        L.push({ v: 'open', t: 'Open the script', ic: 'open' });
+      }
       if (k === 'link') {
         L.push({ v: 'open', t: 'Open the link', ic: 'open' });
         if (can) L.push({ v: 'editlink', t: 'Edit link…', ic: 'edit' });
@@ -2517,6 +3065,7 @@ const WCV = (function () {
     WSD.stopUndo();
     const one = [...sel][0];
     if (v === 'edit') startEdit(one);
+    else if (v === 'totodo') noteToTodo(one);
     else if (v === 'open' || v === 'openitem') {
       const q = WSD.card(one);
       if (q) openCard(q);
@@ -2663,6 +3212,16 @@ const WCV = (function () {
   }
   /* ---- clipboard: cards copied here paste back as cards; plain text and pictures from elsewhere
      become notes and pictures ---- */
+  // a to-do list as Markdown: its title, then "- [ ] item" / "- [x] item"
+  const todoMd = (c) =>
+    (c.label ? c.label + '\n' : '') +
+    todoList(c)
+      .map((x) => (x.d ? '- [x] ' : '- [ ] ') + x.t)
+      .join('\n');
+  const charText = (c) => {
+    const i = charInfo(c);
+    return [i.nm || c.name, i.rec && i.rec.desc, i.rec && i.rec.notes].filter(Boolean).join('\n\n');
+  };
   const textOf = (c) =>
     c.type === 'board'
       ? c.label || ''
@@ -2676,7 +3235,11 @@ const WCV = (function () {
               ? c.label || ''
               : c.type === 'item'
                 ? (WSD.item(c.ref) || {}).title || ''
-                : '';
+                : c.type === 'todo'
+                  ? todoMd(c)
+                  : c.type === 'char'
+                    ? charText(c)
+                    : '';
   function copySel() {
     const ids = descend(withContents([...sel].filter((id) => WSD.card(id))));
     if (!ids.size) return null;
@@ -3051,6 +3614,13 @@ const WCV = (function () {
       } else if (c.type === 'group') {
         n.type = 'group';
         n.label = c.label || '';
+      } else if (c.type === 'todo') {
+        n.type = 'text';
+        n.text = todoMd(c);
+      } else if (c.type === 'char') {
+        n.type = 'text';
+        const t = charText(c).split('\n');
+        n.text = ['**' + t[0] + '** (character)', ...t.slice(1)].join('\n');
       } else if (c.type === 'board') {
         n.type = 'text';
         n.text = '**' + (c.label || 'Board') + '** (board, ' + kids(c.id).length + ' cards)';
@@ -3260,7 +3830,7 @@ const WCV = (function () {
       if (sel.size === 1) {
         const c = WSD.card([...sel][0]);
         if (c) {
-          if (can && (c.type === 'text' || c.type === 'group')) startEdit(c.id);
+          if (can && ['text', 'group', 'todo', 'char'].includes(c.type)) startEdit(c.id);
           else openCard(c);
           return true;
         }
@@ -3305,6 +3875,10 @@ const WCV = (function () {
         }
         if (lk === 'l') {
           newLink();
+          return true;
+        }
+        if (lk === 'o') {
+          newTodo();
           return true;
         }
         if (lk === 'g') {
@@ -3423,6 +3997,8 @@ const WCV = (function () {
           `${wsIc('note', 18)}</button>` +
           `<button type="button" class="cv-tb" data-a="t-text" title="Text (T)" aria-label="Add text">` +
           `${wsIc('text', 18)}</button>` +
+          `<button type="button" class="cv-tb" data-a="t-todo" title="To-do list (O)" ` +
+          `aria-label="Add a to-do list">${wsIc('todo', 18)}</button>` +
           `<button type="button" class="cv-tb" data-a="t-link" title="Link (L)" aria-label="Add a link">` +
           `${wsIc('link', 18)}</button>` +
           `<button type="button" class="cv-tb" data-a="t-board" title="Board: a card that opens into its ` +

@@ -342,7 +342,26 @@ function buildIcs(o) {
   return L.join('\r\n') + '\r\n';
 }
 
+/* How long a text is, the way the editor's word count and the Stats tab count it: comments, set and
+   show rules and markup are left out. chars counts spaces too (one between words), as AAU's normal
+   page of 2400 characters does. */
+function countText(src) {
+  const t = String(src || '')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1')
+    .replace(
+      /^\s*#(import|set|show|let|include|pagebreak|bibliography|outline|counter|context)\b.*$/gm,
+      ' ',
+    )
+    .replace(/#[A-Za-z_][\w.-]*/g, ' ')
+    .replace(/[=*_`$#\\\[\]]/g, ' ');
+  const words = (t.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || []).length,
+    flat = t.replace(/\s+/g, ' ').trim();
+  return { words, chars: flat.length, nospace: flat.replace(/\s/g, '').length };
+}
+
 module.exports = {
+  countText,
   WD,
   spanOf,
   expandEvent,

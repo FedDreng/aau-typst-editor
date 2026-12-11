@@ -29,6 +29,16 @@ function spPanelPaint() {
   }[spView]();
   p.scrollTop = keep;
   if (spEntQ && p.querySelector('.spent')) spEntFilter(spEntQ);
+  p.querySelectorAll('img[data-pic]').forEach((im) =>
+    lkPicUrl(lkOpen(proj.code), im.dataset.pic)
+      .then((u) => {
+        if (u) {
+          im.src = u;
+          im.hidden = false;
+        }
+      })
+      .catch(() => {}),
+  );
 }
 function spScenesHtml() {
   const sc = FL.scenes(spDoc),
@@ -115,11 +125,22 @@ function spEntCard(kind, name, meta, share, rec, can, more) {
     lab = ch
       ? ['Who they are', 'Age, look, what they want, how they speak…']
       : ['What it is like', 'Look, mood, sounds, practical notes…'];
+  // a character's picture (or first letter); clicking it lets you choose a picture
+  const ini = esc((name.match(/[A-Z0-9]/i) || ['?'])[0].toUpperCase()),
+    pic = rec && rec.img ? `<img alt="" data-pic="${esc(rec.img)}" hidden>` : '';
   const av = ch
-    ? `<span class="spav" style="--h:${spHue(name)}">${esc((name.match(/[A-Z0-9]/i) || ['?'])[0].toUpperCase())}</span>`
+    ? can
+      ? `<button type="button" class="spav" style="--h:${spHue(name)}" data-a="pic" ` +
+        `data-name="${esc(name)}" title="Choose a picture" aria-label="Choose a picture">` +
+        `${ini}${pic}</button>`
+      : `<span class="spav" style="--h:${spHue(name)}">${ini}${pic}</span>`
     : `<span class="spav loc" style="--h:${spHue(name)}">${wsIc('pin', 17)}</span>`;
   const acts = can
     ? `<span class="spacts">` +
+      (ch
+        ? `<button type="button" class="spibx" data-a="tocanvas" data-name="${esc(name)}" ` +
+          `title="Put on the canvas" aria-label="Put on the canvas">${wsIc('board', 15)}</button>`
+        : '') +
       `<button type="button" class="spibx" data-a="rename" data-k="${kind}" data-name="${esc(name)}" title="Rename` +
       `${ch ? ' (changes every cue)' : ''}" aria-label="Rename">` +
       `${wsIc('pencil', 15)}</button>` +
@@ -280,13 +301,15 @@ function spPlacesHtml() {
 }
 function spNotesHtml() {
   const can = spCan();
+  if (spDoc.settings.notesBoard) return spLinkedNotesHtml();
   return (
     `<h2>Notes</h2>` +
     `<p class="spdim">Research, ideas, themes, to-dos: anything that should stay ` +
     `next to the script.</p>` +
     (can
-      ? '<p>' +
+      ? '<p class="sprow">' +
         '<button class="primary" data-a="newrec" data-k="notes">+ New note</button>' +
+        `<button data-a="lklink">${wsIc('board', 15)} Link to the canvas…</button>` +
         '</p>'
       : '') +
     `<div class="spcards">` +
@@ -448,12 +471,197 @@ function spInspPaint() {
     <div class="spdim">${s.place ? esc(s.place) + (s.time ? ' · ' + esc(s.time) : '') + '<br>' : ''}${s.words} words</div>
     <div>${s.chars.map(spChip).join('')}</div>`;
 }
+/* ---- notes linked to a canvas board: the board's notes are the script's notes, so a note
+   added in either place shows in both. The link is the script's settings.notesBoard: { ws: the
+   workspace's code, b: the board's id }. ---- */
+let spCnT = 0;
+const spNotesWatch = () => {
+  if (spOn && spView === 'notes') spPanelSoon();
+};
+function spLinkedNotesHtml() {
+  const lk = spDoc.settings.notesBoard,
+    can = spCan(),
+    L = lkOpen(lk.ws);
+  L.subs.add(spNotesWatch);
+  const head = (t) =>
+    `<h2>Notes</h2><p class="spdim">${t}</p>` +
+    `<p class="sprow">` +
+    (can && t.startsWith('Linked')
+      ? `<button class="primary" data-a="lknew">+ New note</button>`
+      : '') +
+    `<button data-a="lkopen">${wsIc('board', 15)} Open on the canvas</button>` +
+    (can ? `<button data-a="lkunlink">Unlink</button>` : '') +
+    `</p>`;
+  if (!L.synced) {
+    L.ready.then(spNotesWatch);
+    return head('Loading the notes from the canvas…');
+  }
+  const t = lkCard(L, lk.b);
+  if (!t) return head('The linked board is no longer on the canvas.');
+  const kind = lkKind(t),
+    notes = lkNotesIn(L, lk.b);
+  return (
+    head(
+      `Linked to the canvas ${kind} <b>${esc(t.label || kind[0].toUpperCase() + kind.slice(1))}` +
+        `</b>: a note added here or in the ${kind} shows in both places.`,
+    ) +
+    `<div class="spcards">` +
+    (notes
+      .map(
+        (n) =>
+          `<article class="spcard"><textarea class="tall" data-cn="${esc(n.id)}" ` +
+          `placeholder="Write here" ${can ? '' : 'readonly'}>${esc(n.text || '')}</textarea>` +
+          (can
+            ? `<div class="sprow"><button class="danger" data-a="lkdel" data-id="${esc(n.id)}">` +
+              `Delete</button></div>`
+            : '') +
+          `</article>`,
+      )
+      .join('') || `<p class="spdim">No notes on the board yet.</p>`) +
+    `</div>`
+  );
+}
+// Links the notes to a board of the canvas (a new one, or one that is there). Notes already in the
+// script move onto the board.
+async function spLinkBoard(anchor) {
+  let L;
+  try {
+    L = lkOpen(await lkWsCode());
+  } catch (x) {
+    toast(x.message || 'The canvas could not be reached');
+    return;
+  }
+  if (!(await lkReady(L))) {
+    toast('The canvas could not be reached');
+    return;
+  }
+  const boards = [...lkCards(L).entries()]
+    .filter(([, m]) => m.get('type') === 'board')
+    .map(([id, m]) => ({ id, label: m.get('label') || 'Board' }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  // groups and columns, with the board they are on
+  const all = lkAll(L),
+    where = (c) =>
+      c.bd ? 'On ' + ((all.find((b) => b.id === c.bd) || {}).label || 'a board') : '',
+    groups = all
+      .filter((c) => c.type === 'group')
+      .map((c) => ({ id: c.id, label: c.label || (c.col ? 'Column' : 'Group'), c }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  const title = 'Notes: ' + (spDoc.title || spName.replace(/\.final$/i, ''));
+  const v = await wsMenu(
+    anchor,
+    [
+      { v: '__new', t: 'A new board', sub: title, ic: 'plus' },
+      ...(boards.length ? [{ sep: 1 }, { hdr: 1, t: 'Boards on the canvas' }] : []),
+      ...boards.map((b) => ({ v: b.id, t: b.label, ic: 'board' })),
+      ...(groups.length ? [{ sep: 1 }, { hdr: 1, t: 'Groups and columns' }] : []),
+      ...groups.map((g) => ({
+        v: g.id,
+        t: g.label,
+        sub: [g.c.col ? 'Column' : 'Group', where(g.c)].filter(Boolean).join(' · '),
+        ic: 'group',
+      })),
+    ],
+    { w: 300, search: boards.length + groups.length > 8 },
+  );
+  if (!v) return;
+  const n = spDoc.notes.length;
+  if (
+    n &&
+    !(await askConfirm(
+      'Link the notes to the canvas?',
+      `The script's ${n === 1 ? 'note moves' : n + ' notes move'} onto the canvas, and from ` +
+        `then on the notes are the ones there.`,
+      { ok: 'Move and link' },
+    ))
+  )
+    return;
+  const bid =
+    v === '__new'
+      ? lkCardAdd(
+          L,
+          Object.assign(lkTopSpot(L), {
+            type: 'board',
+            label: title.slice(0, 80),
+            color: '6',
+            width: 84,
+            height: 124,
+            z: Date.now() % 1e9,
+          }),
+        )
+      : v;
+  spDoc.notes.forEach((nt, i) =>
+    lkPutNote(
+      L,
+      bid,
+      (nt.title ? '# ' + nt.title + '\n' : '') +
+        (nt.cat ? '_' + nt.cat + '_\n' : '') +
+        (nt.body || ''),
+      i,
+    ),
+  );
+  spTx(() => {
+    for (let i = spDoc.notes.length - 1; i >= 0; i--) spRDel('notes', i);
+    spTopSet('settings', Object.assign({}, spDoc.settings, { notesBoard: { ws: L.code, b: bid } }));
+  });
+  spPanelPaint();
+  toast('The notes are linked to the canvas');
+}
+async function spLinkAct(a, b) {
+  const lk = spDoc.settings.notesBoard;
+  if (a === 'lklink') return spLinkBoard(b);
+  if (!lk) return;
+  const L = lkOpen(lk.ws);
+  if (a === 'lkopen') {
+    cvWantBoard = lk.b;
+    wsWant = 'canvas';
+    openProject(lk.ws).catch((x) => toast(x.message || 'The canvas could not be opened'));
+  } else if (a === 'lknew') {
+    const id = lkPutNote(L, lk.b, '');
+    spPanelPaint();
+    const ta = spEl('sppanel').querySelector(`[data-cn="${id}"]`);
+    if (ta) ta.focus();
+  } else if (a === 'lkdel') {
+    if (
+      await askConfirm('Delete this note?', 'It is taken off the canvas too.', {
+        ok: 'Delete',
+        danger: true,
+      })
+    ) {
+      lkCardDel(L, b.dataset.id);
+      spPanelPaint();
+    }
+  } else if (a === 'lkunlink') {
+    if (
+      !(await askConfirm(
+        'Unlink the notes?',
+        'The notes stay on the canvas. The script starts with no notes of its own.',
+        { ok: 'Unlink' },
+      ))
+    )
+      return;
+    const s = Object.assign({}, spDoc.settings);
+    delete s.notesBoard;
+    spTx(() => spTopSet('settings', s));
+    spPanelPaint();
+  }
+}
 function spPanelInput(t, commit) {
   if (t.dataset && t.dataset.q != null) {
     spEntFilter(t.value);
     return;
   }
   if (!spCan() || !spDoc) return;
+  if (t.dataset && t.dataset.cn && spDoc.settings.notesBoard) {
+    // a linked note: saved on the board shortly after typing stops
+    const L = lkOpen(spDoc.settings.notesBoard.ws),
+      id = t.dataset.cn,
+      val = t.value;
+    clearTimeout(spCnT);
+    if (commit) lkCardSet(L, id, { text: val });
+    else spCnT = setTimeout(() => lkCardSet(L, id, { text: val }), 400);
+    return;
+  }
   const f = t.dataset.f;
   if (!f) return;
   const val = t.type === 'checkbox' ? t.checked : t.value;
@@ -555,6 +763,10 @@ async function spPanelAct(b) {
     return;
   }
   if (!spDoc) return;
+  if (/^lk/.test(a)) {
+    if (a === 'lkopen' || spCan()) spLinkAct(a, b);
+    return;
+  }
   if (a === 'open') {
     spGoto(+b.dataset.b, 0);
     return;
@@ -611,6 +823,8 @@ async function spPanelAct(b) {
     return;
   }
   if (!spCan()) return;
+  if (a === 'pic') return spCharPic(b);
+  if (a === 'tocanvas') return spToCanvas(b.dataset.name);
   const k = b.dataset.k;
   if (a === 'newrec') {
     const nm = await askText(
@@ -666,6 +880,83 @@ async function spPanelAct(b) {
     spRename(k, old, nm.trim().toUpperCase());
     spPanelPaint();
   }
+}
+// The record of character `name`, made when it has none yet (a character only in the script).
+function spCharRec(name) {
+  const nm = String(name).trim().toUpperCase();
+  let rec = spDoc.characters.find(
+    (r) =>
+      String(r.name || '')
+        .trim()
+        .toUpperCase() === nm,
+  );
+  if (!rec) {
+    rec = { id: FL.uid(), name: nm, desc: '', notes: '' };
+    spTx(() => spRIns('characters', spDoc.characters.length, rec));
+  }
+  return rec;
+}
+// the menu on a character's picture: choose one, or take it away
+async function spCharPic(b) {
+  const name = b.dataset.name,
+    has = spDoc.characters.find(
+      (r) =>
+        String(r.name || '')
+          .trim()
+          .toUpperCase() === name,
+    );
+  const v = await wsMenu(b, [
+    { v: 'pick', t: has && has.img ? 'Change the picture…' : 'Choose a picture…', ic: 'image' },
+    ...(has && has.img ? [{ v: 'rm', t: 'Remove the picture', ic: 'trash', danger: true }] : []),
+  ]);
+  if (!v) return;
+  const img = v === 'rm' ? null : await lkPickPic(lkOpen(proj.code));
+  if (v === 'pick' && !img) return;
+  const rec = spCharRec(name),
+    i = spDoc.characters.findIndex((r) => r.id === rec.id),
+    nu = Object.assign({}, spDoc.characters[i]);
+  if (img) nu.img = img;
+  else delete nu.img;
+  spTx(() => spRSet('characters', i, nu));
+  spPanelPaint();
+}
+// Puts character `name` on the canvas of this project's team (or your own), to the right of what
+// is there. The card shows the character live from this script.
+async function spToCanvas(name) {
+  const file = spName,
+    rec = spCharRec(name);
+  let L;
+  try {
+    L = lkOpen(await lkWsCode());
+  } catch (x) {
+    toast(x.message || 'The canvas could not be reached');
+    return;
+  }
+  if (!(await lkReady(L))) {
+    toast('The canvas could not be reached');
+    return;
+  }
+  const cards = L.doc.getMap('wsCards'),
+    all = [...cards.values()].map((m) => m.toJSON());
+  if (
+    all.some(
+      (c) => c.type === 'char' && c.proj === proj.code && c.file === file && c.rid === rec.id,
+    )
+  ) {
+    toast(name + ' is already on the canvas');
+    return;
+  }
+  const top = all.filter((c) => !c.bd),
+    x = top.length ? Math.max(...top.map((c) => (c.x || 0) + (c.width || 240))) + 48 : 0,
+    y = top.length ? Math.min(...top.map((c) => c.y || 0)) : 0,
+    m = new Y.Map();
+  const f = { type: 'char', proj: proj.code, file, rid: rec.id, name, x: Math.round(x / 8) * 8, y };
+  Object.assign(f, { width: 260, height: 150, z: Date.now() % 1e9 });
+  L.doc.transact(() => {
+    for (const k in f) m.set(k, f[k]);
+    cards.set(wsId(), m);
+  });
+  toast(name + ' is on the canvas');
 }
 function spRename(k, old, nu) {
   const re = new RegExp(spReEsc(old), 'gi'),

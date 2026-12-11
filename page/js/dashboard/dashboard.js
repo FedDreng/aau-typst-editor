@@ -63,6 +63,7 @@ async function loadDash(quiet) {
   if (quiet && dd && JSON.stringify(nd) === JSON.stringify(dd) && !inboxOpen && !updOpen) return;
   dd = nd;
   setTimeout(wsPrefetch, 0);
+  qnConnect().catch(() => {}); // for the Quick notes tab and its count
   if (updOpen) {
     try {
       updList = await api('GET', 'activity');
@@ -112,6 +113,8 @@ const DI = {
     '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/>' +
     '<circle cx="17" cy="9.5" r="2.4"/>' +
     '<path d="M16.2 14.3a4.6 4.6 0 0 1 4.8 4.4"/>',
+  // a sticky note with a folded corner (Quick notes)
+  note: '<path d="M5 4h14v10l-6 6H5zM13 20v-6h6"/>',
   key: '<circle cx="8" cy="14.5" r="3.6"/><path d="m10.7 11.8 8.3-8.3M16 6.5l2.6 2.6M13.4 9.1l2 2"/>',
   go: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   fold:
@@ -140,16 +143,20 @@ function renderDash0() {
     `<button class="primary big" data-d="newproj">${ico('plus')}New project</button>` +
     `<button class="big alt" data-d="newteam">${ico('team')}Create team</button><h3>Workspace</h3>` +
     `<button class="nav ` +
-    (favOpen && !inboxOpen && !updOpen ? 'on' : '') +
+    (favOpen && !inboxOpen && !updOpen && !qnTab ? 'on' : '') +
     `" data-d="favs">${ico('star')}Favorites` +
     (dd.favIds && dd.favIds.length ? ` <span class="cnt">${dd.favIds.length}</span>` : '') +
     `</button>` +
     `<button class="nav ` +
-    (!scope && !inboxOpen && !updOpen && !favOpen ? 'on' : '') +
+    (!scope && !inboxOpen && !updOpen && !favOpen && !qnTab ? 'on' : '') +
     `" data-d="scope" data-s="">${ico('doc')}My projects</button>` +
     `<button class="nav ${inboxOpen ? 'on' : ''}" data-d="inbox">` +
     `${ico('inbox')}Inbox` +
     (dd.inbox ? ` <span class="cnt">${dd.inbox}</span>` : '') +
+    `</button>` +
+    `<button class="nav ${qnTab ? 'on' : ''}" data-d="quicknotes">` +
+    `${ico('note')}Quick notes` +
+    (qnCount() ? ` <span class="cnt">${qnCount()}</span>` : '') +
     `</button>` +
     `<button class="nav ${updOpen ? 'on' : ''}" data-d="updates">` +
     `${ico('doc')}Updates` +
@@ -163,7 +170,7 @@ function renderDash0() {
       .map(
         (t) =>
           `<button class="nav ` +
-          (scope === t.code && !inboxOpen && !updOpen && !favOpen ? 'on' : '') +
+          (scope === t.code && !inboxOpen && !updOpen && !favOpen && !qnTab ? 'on' : '') +
           `" data-d="scope" data-s="${t.code}" draggable="true" title="Drag to change the order of your teams">` +
           `${teamAvatarHtml(t, 20)}${esc(t.name)}</button>`,
       )
@@ -193,6 +200,10 @@ function renderDash0() {
       );
     })();
   if (!dd.team) h = crumbs;
+  if (qnTab) {
+    $('dmain').innerHTML = qnTabHtml();
+    return;
+  }
   if (updOpen) {
     $('dmain').innerHTML =
       '<h3>While you were away</h3>' +
@@ -422,6 +433,7 @@ $('dmain').addEventListener('input', (e) => {
 const setScope = (c) => {
   dq = '';
   updOpen = false;
+  qnTab = false;
   scope = c;
   store.set('aau:scope', c);
   folder = null;
@@ -432,6 +444,7 @@ const dact = {
   pokeback: (el) => doPoke(el.dataset.e),
   scope: (el) => {
     inboxOpen = false;
+    qnTab = false;
     updOpen = false;
     favOpen = false;
     setScope(el.dataset.s);
@@ -439,6 +452,7 @@ const dact = {
   },
   favs: () => {
     favOpen = true;
+    qnTab = false;
     inboxOpen = false;
     updOpen = false;
     return loadDash();
@@ -461,12 +475,24 @@ const dact = {
   },
   async inbox() {
     inboxOpen = true;
+    qnTab = false;
     updOpen = false;
     favOpen = false;
     await loadDash();
   },
+  quicknotes() {
+    qnTab = true;
+    inboxOpen = false;
+    updOpen = false;
+    favOpen = false;
+    renderDash();
+    qnConnect()
+      .then(() => qnTabPaint())
+      .catch(() => {});
+  },
   async updates() {
     updOpen = true;
+    qnTab = false;
     inboxOpen = false;
     favOpen = false;
     await loadDash();

@@ -6,6 +6,8 @@
 
 function teardown() {
   WS.onClose();
+  qnClose();
+  lkCloseAll();
   SVP.close();
   SP.close();
   closeAssetView();
@@ -47,6 +49,7 @@ function teardown() {
   $('fname').textContent = 'No file';
   $('users').innerHTML = '';
 }
+let openWant = null; // a file to open once the next project has loaded, instead of its main file
 async function openProject(c) {
   c = String(c || '').trim();
   if (!/^[A-Za-z0-9]{4,16}$/.test(c)) throw new Error('That project link is not valid');
@@ -123,6 +126,9 @@ async function openProject(c) {
       )
         sideTab = 'script';
     }
+    const want = openWant;
+    if (s) openWant = null;
+    if (s && !active && want && files.has(want)) openFile(want);
     if (s && !active)
       openFile(
         files.has('script.final') &&

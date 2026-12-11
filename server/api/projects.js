@@ -28,6 +28,7 @@ function removeDoc(d) {
   }
   svForget(d);
   delete db.docs[d.id];
+  delete db.sizes[d.id];
   const rm = rooms.get(d.id);
   if (rm) {
     rooms.delete(d.id);

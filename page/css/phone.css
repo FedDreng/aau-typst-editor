@@ -149,3 +149,104 @@ body:has(> #wrap) #mvtoggle {
     max-width: 96vw;
   }
 }
+
+/* ---- Quick notes (phones): the start page, and the + button on the Projects page ---- */
+#qnfab {
+  display: none;
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  body.qnOk:not(.inEd):not(.qnOn) #qnfab {
+    display: flex;
+    position: fixed;
+    right: 18px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    color: var(--accent-t);
+    background: var(--accent);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  }
+}
+.qn {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px
+    calc(14px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--text);
+}
+.qnh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.qnh b {
+  font-size: 22px;
+}
+.qnd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+#qnt {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 120px;
+  padding: 12px;
+  font: inherit;
+  font-size: 17px; /* 16px or more, so phones don't zoom in on it */
+  border-radius: 12px;
+  resize: vertical;
+}
+.qnrow .primary {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+}
+.qnl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.qni {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff8c5;
+  color: #222;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+.qnx {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.qndel {
+  flex: none;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: #6b6b6b;
+}
+.qnf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}

@@ -944,11 +944,22 @@ kbd {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.ws-scope {
-  cursor: default;
+/* the workspace's name at the top of the side bar: a button for switching to another team */
+.ws-scope .ws-ptxt {
+  flex: 1;
+  min-width: 0;
 }
-.ws-scope:hover {
-  background: transparent;
+.ws-scv {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.ws-scope:hover .ws-scv {
+  color: var(--text);
+}
+.ws-mi > .av {
+  flex: none;
 }
 @media (min-width: 761px) {
   header {

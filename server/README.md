@@ -24,6 +24,7 @@ The server is one Node.js program with no database and no `npm install`. The lib
 | [`api/files.js`](api/files.js) | Uploading, downloading, moving and deleting the uploaded files of a project (pictures, data files) |
 | [`api/teams.js`](api/teams.js) | Teams: creating them, inviting, members, settings |
 | [`api/social.js`](api/social.js) | Comments, chat, poke, Wrapped |
+| [`api/stats.js`](api/stats.js) | The Stats tab: how long each project is, its figures, sources, comments and versions, and who typed how much per day |
 | [`api/tools.js`](api/tools.js) | The package list, DOI lookup, calendar feed settings |
 | [`api/admin.js`](api/admin.js) | Admin tools (only for `ADMIN_EMAILS`) |
 

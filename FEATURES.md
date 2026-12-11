@@ -29,7 +29,7 @@ On a Mac, use <kbd>Cmd</kbd> wherever this page says <kbd>Ctrl</kbd>, and <kbd>O
 
 ### Planning: the workspace
 
-Your home page and every team page have a workspace that the whole team edits live. [More](GUIDE.md#workspace-canvas-tasks-timeline-calendar-and-surveys)
+Your home page and every team page have a workspace that the whole team edits live. [More](GUIDE.md#workspace-canvas-tasks-timeline-calendar-surveys-and-stats)
 
 - **Canvas:** an endless board for notes, links, pictures, documents, tasks, groups, columns and boards inside boards. [More](GUIDE.md#canvas)
 - **Tasks:** a Kanban board with priorities, tags, people, dates, checklists and dependencies. [More](GUIDE.md#tasks)
@@ -37,6 +37,7 @@ Your home page and every team page have a workspace that the whole team edits li
 - **Calendar:** lectures, exams and meetings with deadlines, and a feed you can subscribe to in Google, Apple or Outlook calendar. [More](GUIDE.md#calendar)
 - **Stand-up:** a slideshow for the daily meeting: today's calendar, what is late or stuck, and per person what they finished, are working on and have coming up. [More](GUIDE.md#stand-up)
 - **Surveys:** build a questionnaire, share a link, and put the answers straight into your report. [More](GUIDE.md#surveys-like-google-forms-with-the-results-inside-your-report)
+- **Stats:** the time left until the deadline, the report's length in normal pages and how it grew, tasks done and to do, who wrote how much and when, milestones and every project's figures, sources, comments and versions, with charts. [More](GUIDE.md#stats)
 
 ### More
 
@@ -107,10 +108,10 @@ These work on the home page and team pages.
 | Shortcut | What it does |
 | --- | --- |
 | <kbd>Ctrl</kbd> + <kbd>K</kbd> | Search and commands |
-| <kbd>Alt</kbd> + <kbd>1</kbd> … <kbd>6</kbd> | Projects, Canvas, Tasks, Timeline, Calendar, Surveys |
-| <kbd>1</kbd> … <kbd>6</kbd> | The same, when you are not typing |
-| <kbd>Ctrl</kbd> + <kbd>1</kbd> … <kbd>6</kbd> | The same, where the browser allows it (an installed web app) |
-| <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Next / previous view, when nothing is selected |
+| <kbd>Alt</kbd> + <kbd>1</kbd> … <kbd>7</kbd> | Projects, Canvas, Tasks, Timeline, Calendar, Surveys, Stats |
+| <kbd>1</kbd> … <kbd>7</kbd> | The same, when you are not typing |
+| <kbd>Ctrl</kbd> + <kbd>1</kbd> … <kbd>7</kbd> | The same, where the browser allows it (an installed web app) |
+| <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Next / previous view (Projects included), when nothing is selected |
 | <kbd>Ctrl</kbd> + <kbd>Tab</kbd>, <kbd>Ctrl</kbd> + <kbd>PageDown</kbd> / <kbd>PageUp</kbd> | Next / previous view, where the browser allows it |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | Undo / redo, across all views |
 | <kbd>?</kbd> | Show the shortcuts for the view you are in |
@@ -122,6 +123,7 @@ These work on the home page and team pages.
 | <kbd>N</kbd> | New note (or double-click the board) |
 | <kbd>T</kbd> | New text |
 | <kbd>L</kbd> | New link |
+| <kbd>O</kbd> | New to-do list |
 | <kbd>G</kbd> | New group |
 | <kbd>C</kbd> | New column |
 | <kbd>B</kbd> | New board |

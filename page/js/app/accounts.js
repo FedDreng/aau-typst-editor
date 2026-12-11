@@ -4,6 +4,9 @@
  */
 
 const avCache = new Map();
+// a colour sent by somebody else's browser, if it really is just a colour (else '')
+const safeColor = (c) =>
+  typeof c === 'string' && /^(#[0-9a-f]{3,8}|hsla?\([\d.\s%,\/]+\))$/i.test(c) ? c : '';
 function avatarHtml(u, size) {
   const ini =
     (u.name || u.email || '?')
@@ -13,10 +16,7 @@ function avatarHtml(u, size) {
       .map((w) => Array.from(w)[0] || '')
       .join('')
       .toUpperCase() || '?';
-  const col =
-    typeof u.color === 'string' && /^(#[0-9a-f]{3,8}|hsla?\([\d.\s%,\/]+\))$/i.test(u.color)
-      ? u.color
-      : colorOf(u.email || u.name || 'x').color;
+  const col = safeColor(u.color) || colorOf(u.email || u.name || 'x').color;
   return (
     `<span class="av" style="--s:${size}px;background:${col}" ` +
     (u.av ? `data-ah="${esc(u.ah)}" data-av="${esc(u.av)}"` : '') +

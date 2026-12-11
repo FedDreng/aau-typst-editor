@@ -45,6 +45,7 @@ const {
 } = require('./api/projects.js');
 const { teamavatarRoute, teamorderRoute, teamRoute } = require('./api/teams.js');
 const { chatRoute, commentsRoute, pokeRoute, wrappedRoute } = require('./api/social.js');
+const { statsRoute } = require('./api/stats.js');
 const { calRoute, citeRoute, packagesRoute } = require('./api/tools.js');
 const { adminRoute } = require('./api/admin.js');
 const { svEditor, svSyncRoute } = require('./survey-data.js');
@@ -320,6 +321,7 @@ async function route(req, res, p, raw) {
 
   if (kind === 'poke' && m === 'POST') return pokeRoute(ctx);
   if (kind === 'wrapped' && m === 'GET') return wrappedRoute(ctx);
+  if (kind === 'stats' && m === 'GET') return statsRoute(ctx);
   if (kind === 'notes') return notesRoute(ctx);
   if (kind === 'chat') return chatRoute(ctx);
   if (kind === 'packages' && m === 'GET') return packagesRoute(ctx);

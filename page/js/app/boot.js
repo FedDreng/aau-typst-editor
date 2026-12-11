@@ -10,6 +10,7 @@ async function start(u) {
   } catch {}
   $('auth').style.display = 'none';
   renderAcct();
+  document.body.classList.add('qnOk');
   const c = location.hash.slice(1);
   if (c) {
     try {
@@ -20,6 +21,8 @@ async function start(u) {
     }
   }
   await showDash();
+  // on a phone the site opens on Quick notes (the Projects page is under it)
+  if (qnStartsHere()) qnOpen();
 }
 setInterval(() => {
   if (document.hidden) return;

@@ -22,7 +22,7 @@ function presenceDots(name) {
     .filter((s) => s.user && s.file === name)
     .map(
       (s) =>
-        `<span class="dot" title="${esc(s.user.name)}" style="background:${s.user.color}"></span>`,
+        `<span class="dot" title="${esc(s.user.name)}" style="background:${safeColor(s.user.color) || '#2563eb'}"></span>`,
     )
     .join('');
 }

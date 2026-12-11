@@ -17,7 +17,15 @@ function wsFloat(anchor, node, o = {}) {
   box.className = 'ws-pop' + (o.cls ? ' ' + o.cls : '');
   box.appendChild(node);
   document.body.appendChild(box);
-  const rect = () => (anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor);
+  // Where the anchor is. A view that redraws (a task dialog after a tag is picked) replaces the
+  // anchor with a copy, and a detached element measures 0,0, so the panel would jump to the top
+  // left corner: then it stays where the anchor last was.
+  let last = null;
+  const rect = () => {
+    if (!anchor.getBoundingClientRect) return anchor;
+    if (anchor.isConnected || !last) last = anchor.getBoundingClientRect();
+    return last;
+  };
   const place = () => {
     const r = rect();
     box.style.minWidth = Math.max(o.minW || 180, Math.min(r.width || 0, o.maxW || 360)) + 'px';
@@ -138,13 +146,14 @@ function wsMenu(anchor, items, o = {}) {
                   (it.dot != null
                     ? `<i class="ws-dot ws-tone" style="${wsTone(it.dot)}"></i>`
                     : '') +
-                  `${it.ic ? wsIc(it.ic) : ''}<span class="ws-mt">${esc(it.t)}` +
+                  `${it.lead || (it.ic ? wsIc(it.ic) : '')}<span class="ws-mt">${esc(it.t)}` +
                   (it.sub ? `<small>${esc(it.sub)}</small>` : '') +
                   `</span>` +
                   ((o.multi || it.on) && it.on ? wsIc('check', 15, 'ws-ck') : '') +
                   `${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}</button>`,
           ).join('')
         : '<div class="ws-mh">Nothing found</div>';
+      if (typeof fillAvatars === 'function') fillAvatars(ul);
       const h = ul.querySelector('.hl');
       if (h) h.scrollIntoView({ block: 'nearest' });
     }

@@ -43,6 +43,10 @@ const WSI = {
     '<path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   group:
     '<rect x="3.5" y="4.5" width="17" height="15" rx="2.2" stroke-dasharray="3 3"/><path d="M3.5 9.5h7"/>',
+  todo:
+    '<rect x="3.5" y="4.5" width="6" height="6" rx="1.5"/>' +
+    '<path d="m4.9 7.6 1.3 1.3 2.3-2.5M13 7.5h7.5"/>' +
+    '<rect x="3.5" y="13.5" width="6" height="6" rx="1.5"/><path d="M13 16.5h7.5"/>',
   task: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.3 2.4 2.4 4.6-5"/>',
   ms: '<path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/>',
   event:
@@ -92,6 +96,8 @@ const WSI = {
     '<path d="M8.5 3.5V2.5h7v1M8.5 9.5h.01M8.5 13.5h.01M8.5 17.5h.01M11.5 9.5h4M11.5 13.5h4M11.5 17.5h2.5"/>',
   dep: '<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a3 3 0 0 1 3 3v6.8"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  stats: '<path d="M4 20h16M6.5 20v-6M11 20V8M15.5 20v-9M20 20V4"/>',
+  alert: '<path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17h.01"/>',
 };
 const wsIc = (n, s, cls) =>
   `<svg class="wsi${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true"` +
@@ -104,6 +110,7 @@ const WS_VIEWS = [
   ['timeline', 'Timeline'],
   ['calendar', 'Calendar'],
   ['surveys', 'Surveys'],
+  ['stats', 'Stats'],
 ];
 /* the views that need the hidden workspace of the home page / a team (Projects is the dashboard
    itself) */
@@ -340,6 +347,7 @@ const WSD = (function () {
       tz: c.tz || '',
       guests: !!c.guests,
       wip: c.wip || {},
+      stats: c.stats && typeof c.stats === 'object' ? c.stats : {}, // see stats.js
     };
   };
   const sortTasks = () => {

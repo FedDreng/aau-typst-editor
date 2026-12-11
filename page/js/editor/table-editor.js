@@ -4,20 +4,8 @@
  */
 
 const fmtI = (n) => Number(n || 0).toLocaleString();
-function countText(src) {
-  const t = String(src || '')
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/(^|[^:])\/\/.*$/gm, '$1')
-    .replace(
-      /^\s*#(import|set|show|let|include|pagebreak|bibliography|outline|counter|context)\b.*$/gm,
-      ' ',
-    )
-    .replace(/#[A-Za-z_][\w.-]*/g, ' ')
-    .replace(/[=*_`$#\\\[\]]/g, ' ');
-  const words = (t.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || []).length,
-    flat = t.replace(/\s+/g, ' ').trim();
-  return { words, chars: flat.length, nospace: flat.replace(/\s/g, '').length };
-}
+// counted the same way as on the server (src/wslib.js), for the Stats tab
+const countText = (src) => WSLIB.countText(src);
 let wcLast = null,
   wcT;
 const wcSoon = () => {

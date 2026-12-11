@@ -159,6 +159,8 @@ for (const k of ['users', 'sessions', 'teams', 'docs', 'folders'])
   db[k] = Object.assign(Object.create(null), db[k]);
 if (!Array.isArray(db.invites)) db.invites = [];
 if (!db.act || typeof db.act !== 'object' || Array.isArray(db.act)) db.act = {};
+// each project's length per day (characters, words), for the Stats tab: project id → day → [c, w]
+if (!db.sizes || typeof db.sizes !== 'object' || Array.isArray(db.sizes)) db.sizes = {};
 // the language of a project and the packages it uses, found by reading its files (done when the
 // project is saved)
 const DA_WORDS = new Set(

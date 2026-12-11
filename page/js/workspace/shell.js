@@ -214,10 +214,12 @@ const WS = {
         WS.views[id].onShow();
       } catch {}
   },
+  // the next or previous view; Projects (the dashboard) is part of the loop
   cycle(d) {
-    const v = WS.real();
+    const v = WS.real().length ? ['projects', ...WS.real()] : [];
+    if (!v.length) return;
     const i = Math.max(0, v.indexOf(WS.tab));
-    WS.show(v[(i + d + v.length) % v.length]);
+    wsGo(v[(i + d + v.length) % v.length]);
   },
   changed(ch) {
     WS.ver++;
@@ -359,7 +361,7 @@ document.addEventListener(
       return;
     }
     if (pal) return;
-    const dm = /^(?:Digit|Numpad)([1-6])$/.exec(code);
+    const dm = /^(?:Digit|Numpad)([1-7])$/.exec(code);
     if (dm) {
       const n = +dm[1],
         id = WS_VIEWS[n - 1][0],
@@ -457,6 +459,7 @@ const wsRecent = () => {
 /* ---------- the projects of the home page / team (for links from tasks and the canvas, and the
    sidebar) ---------- */
 let wsWant = null,
+  wsTeams = null, // the teams you are in, from the last dashboard load
   wsDash = null,
   wsDashFor = null,
   wsDashBusy = false;
@@ -475,6 +478,7 @@ async function wsDashLoad() {
   try {
     const r = await api('GET', 'dash' + (k ? '?team=' + encodeURIComponent(k) : ''));
     wsDash = (r.docs || []).slice().sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    if (Array.isArray(r.teams)) wsTeams = r.teams;
     wsDashFor = k;
     wsDashLoad.at = Date.now();
     if (WS.on) {
@@ -511,6 +515,7 @@ function wsGo(id) {
   if (mode === 'dash') {
     if (id === 'projects') {
       inboxOpen = false;
+      qnTab = false;
       updOpen = false;
       loadDash();
       return;
@@ -527,7 +532,18 @@ function wsGo(id) {
 }
 function wsDashKey(e) {
   if (document.querySelector('.modal') || wsTyping(e.target)) return;
-  const dm = /^(?:Digit|Numpad)([1-6])$/.exec(e.code || '');
+  // Tab / Shift+Tab with nothing focused (or Ctrl+Tab) go on from Projects to Canvas / Surveys,
+  // like they move between the views of the workspace
+  if (e.key === 'Tab' && !e.altKey && !e.metaKey && typeof dd !== 'undefined' && dd) {
+    const a = document.activeElement;
+    if (e.ctrlKey || !a || a === document.body) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) wsGo(e.shiftKey ? WS_REAL[WS_REAL.length - 1] : WS_REAL[0]);
+      return;
+    }
+  }
+  const dm = /^(?:Digit|Numpad)([1-7])$/.exec(e.code || '');
   if (!dm) return;
   const mods = (e.ctrlKey ? 1 : 0) + (e.metaKey ? 1 : 0) + (e.altKey ? 1 : 0),
     mod = WS_MAC ? e.metaKey : e.ctrlKey;
@@ -538,6 +554,41 @@ function wsDashKey(e) {
   if (!e.repeat) wsGo(WS_VIEWS[+dm[1] - 1][0]);
 }
 /* ---------- sidebar (Canvas, Tasks, Timeline, Calendar, Surveys) ---------- */
+// The menu under the workspace's name: My workspace and each of your teams. Picking one opens
+// that workspace on the same tab (Canvas stays Canvas, Tasks stays Tasks).
+async function wsScopeMenu(anchor) {
+  let teams = typeof dd !== 'undefined' && dd && Array.isArray(dd.teams) ? dd.teams : wsTeams;
+  if (!teams) {
+    try {
+      teams = (await api('GET', 'dash')).teams || [];
+      wsTeams = teams;
+    } catch {
+      teams = [];
+    }
+  }
+  const here = proj.team || '';
+  const v = await wsMenu(
+    anchor,
+    [
+      { v: 'me', t: 'My workspace', sub: 'Only you can see it', ic: 'user', on: !here },
+      { sep: 1 },
+      { hdr: 1, t: 'Teams' },
+      ...teams.map((t) => ({
+        v: 't:' + t.code,
+        t: t.name,
+        lead: teamAvatarHtml(t, 22),
+        on: t.code === here,
+      })),
+      ...(teams.length ? [] : [{ t: 'You are not in a team yet', disabled: true }]),
+    ],
+    { w: 280, search: teams.length > 8 },
+  );
+  if (!v) return;
+  const code = v === 'me' ? '' : v.slice(2);
+  if (code === here) return;
+  setScope(code);
+  openWorkspace(WS.tab || 'canvas');
+}
 function wsRenderSide() {
   const el = $('wside');
   if (!el || !proj || !proj.ws || $('wsroot').hidden) return;
@@ -567,19 +618,23 @@ function wsRenderSide() {
       ? dd.team
       : wsTeamInfo && wsTeamInfo.code === proj.team
         ? wsTeamInfo
-        : null
+        : (wsTeams || []).find((t) => t.code === proj.team) || null
     : null;
-  const head = tm
-    ? `<div class="ws-proj ws-scope">${teamAvatarHtml(tm, 32)}` +
-      `<span class="ws-ptxt"><b>${esc(tm.name)}</b>` +
-      `<small>Team workspace</small></span></div>`
-    : `<div class="ws-proj ws-scope"><span class="ws-pico">` +
-      esc(((me && me.name) || '?').trim().slice(0, 1).toUpperCase()) +
-      `</span><span class="ws-ptxt"><b>` +
-      (proj.team ? 'Team workspace' : 'My workspace') +
-      `</b><small>` +
-      (proj.team ? 'Shared with the team' : 'Only you can see this') +
-      `</small></span></div>`;
+  // the workspace you are in; a click opens the list of your other workspaces (wsScopeMenu)
+  const head =
+    `<button type="button" class="ws-proj ws-scope" data-wsa="scope" aria-haspopup="menu" ` +
+    `title="Switch to another team's workspace">` +
+    (tm
+      ? `${teamAvatarHtml(tm, 32)}` +
+        `<span class="ws-ptxt"><b>${esc(tm.name)}</b><small>Team workspace</small></span>`
+      : `<span class="ws-pico">` +
+        esc(((me && me.name) || '?').trim().slice(0, 1).toUpperCase()) +
+        `</span><span class="ws-ptxt"><b>` +
+        (proj.team ? 'Team workspace' : 'My workspace') +
+        `</b><small>` +
+        (proj.team ? 'Shared with the team' : 'Only you can see this') +
+        `</small></span>`) +
+    `${wsIc('chev', 16, 'ws-scv')}</button>`;
   const pl =
     projs === null
       ? '<p class="ws-none">Loading…</p>'
@@ -635,7 +690,8 @@ $('wside').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-wsa]');
   if (!b) return;
   const a = b.dataset.wsa;
-  if (a === 'open-proj') openProject(b.dataset.c).catch((x) => toast(x.message));
+  if (a === 'scope') wsScopeMenu(b);
+  else if (a === 'open-proj') openProject(b.dataset.c).catch((x) => toast(x.message));
   else if (a === 'all-proj') showDash();
   else if (a === 'open-item') WS.openItem(b.dataset.id);
   else if (a === 'new-task') wsNew('task');

@@ -75,17 +75,23 @@ function wsPalette() {
       w: (it.title || '') + ' ' + (it.desc || ''),
     }));
     const docs = [];
+    // notes and to-do lists on the canvas, found by any of their text
+    const listText = (c) => (Array.isArray(c.todos) ? c.todos : []).map((x) => x && x.t).join('\n');
     const cards = WSD.cards()
-      .filter((c) => c.type === 'text' && c.text)
+      .filter(
+        (c) => (c.type === 'text' && c.text) || (c.type === 'todo' && (c.label || listText(c))),
+      )
       .map((c) => ({
-        t: String(c.text).split('\n')[0].slice(0, 80),
-        sub: 'Note on the canvas',
-        ic: 'note',
+        t: (c.type === 'todo' ? c.label || listText(c) : String(c.text))
+          .split('\n')[0]
+          .slice(0, 80),
+        sub: c.type === 'todo' ? 'To-do list on the canvas' : 'Note on the canvas',
+        ic: c.type === 'todo' ? 'todo' : 'note',
         run: () => {
           WS.show('canvas');
           setTimeout(() => WCV && WCV.focusCard(c.id), 60);
         },
-        w: c.text,
+        w: c.type === 'todo' ? (c.label || '') + '\n' + listText(c) : c.text,
       }));
     const projs = (wsProjects() || []).map((r) => ({
       t: r.title || 'Untitled',
@@ -190,7 +196,7 @@ function wsKeys() {
         row([M('Ctrl') + '+' + (i + 1), M('Alt') + '+' + (i + 1), String(i + 1)], t),
       ).join('') +
       row([M('Ctrl') + '+Tab', M('Ctrl') + '+Shift+Tab'], 'Next / previous view') +
-      row(['Tab'], 'Next view (when nothing is selected)') +
+      row(['Tab'], 'Next view, Projects included (when nothing is selected)') +
       row([M('Ctrl') + '+K'], 'Search and commands') +
       `<h5>Anywhere in the workspace</h5>` +
       `${row(['N'], 'New task, note or event')}` +
