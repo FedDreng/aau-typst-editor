@@ -61,16 +61,52 @@ function niceDiag(d) {
       if (x === '..') o.pop();
       else if (x && x !== '.') o.push(x);
     }
-    const full = o.join('/');
-    if (files.has(full) || assets.has(full)) return d;
+    const full = o.join('/'),
+      has = (n) => files.has(n) || assets.has(n);
+    if (has(full))
+      // it is there, but this browser could not download it
+      return Object.assign({}, d, {
+        message: 'The file "' + ref + '" is in the project, but it could not be loaded',
+        hints: ['Check your internet connection and reload the page'],
+      });
     return Object.assign({}, d, {
-      message: 'Cannot find the file "' + ref + '" in this project',
-      hints: [
-        'Upload it with the upload button in the file list, or check the spelling, ' +
-          'capital letters and folder of the name',
-      ].concat(Array.isArray(d.hints) ? d.hints : []),
+      message:
+        'Cannot find the file "' +
+        ref +
+        '"' +
+        (dir && !ref.startsWith('/') ? ' in ' + dir + '/' : ''),
+      hints: [lookElsewhere(ref, full, dir, has)].concat(Array.isArray(d.hints) ? d.hints : []),
     });
   } catch {
     return d;
   }
+}
+
+// why a file that is "in the project" is not found, and what to write instead
+function lookElsewhere(ref, full, dir, has) {
+  const all = [...files.keys(), ...assets.keys()],
+    base = (n) => n.slice(n.lastIndexOf('/') + 1).toLowerCase(),
+    stem = (n) => n.replace(/\.[^./]+$/, '').toLowerCase();
+  // Typst looks for files next to the file that uses them, not from the top of the project
+  const top = ref.replace(/^\/+/, '');
+  if (dir && !ref.startsWith('/') && has(top))
+    return (
+      'Paths start from the folder of this file (' +
+      dir +
+      '/). The file is at the top of the ' +
+      'project, so write "/' +
+      top +
+      '" (with a / in front)'
+    );
+  const same = all.find((n) => n.toLowerCase() === full.toLowerCase());
+  if (same) return 'Capital letters must match: the file is called "/' + same + '"';
+  const moved = all.filter((n) => base(n) === base(full));
+  if (moved.length === 1)
+    return 'There is a file with that name at "/' + moved[0] + '": write that';
+  const other = all.find((n) => stem(n) === stem(full));
+  if (other) return 'The file ends differently: it is "/' + other + '"';
+  return (
+    'Upload it with the upload button in the file list, or check the spelling, ' +
+    'capital letters and folder of the name'
+  );
 }

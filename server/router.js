@@ -14,7 +14,7 @@ const { db, save } = require('./store.js');
 const { fileVer, IMMUTABLE, isHttps, MIME, SEC, sendStaticFile } = require('./static.js');
 const { listTemplates } = require('./projects.js');
 const { bearer, sha, userOf } = require('./accounts.js');
-const { serveSurveyPage, svPublic } = require('./surveys.js');
+const { serveSurveyPage, svConsentPublic, svPublic } = require('./surveys.js');
 const { serveHelpPage, serveHtml } = require('./page.js');
 const { serveCal } = require('./calendar.js');
 const { servePkg } = require('./packages.js');
@@ -48,7 +48,7 @@ const { chatRoute, commentsRoute, pokeRoute, wrappedRoute } = require('./api/soc
 const { statsRoute } = require('./api/stats.js');
 const { calRoute, citeRoute, packagesRoute } = require('./api/tools.js');
 const { adminRoute } = require('./api/admin.js');
-const { svEditor, svSyncRoute } = require('./survey-data.js');
+const { svConsentRoute, svEditor, svSyncRoute } = require('./survey-data.js');
 const { assetRoute } = require('./api/files.js');
 
 function serveStatic(req, res, p, u) {
@@ -135,6 +135,7 @@ const BODY_LIMIT = {
   thumb: 5e5,
   s: 64e3,
   sv: 2e5,
+  svconsent: 12e6,
 };
 let importsActive = 0;
 function readBody(req, res, limit) {
@@ -261,7 +262,12 @@ async function route(req, res, p, raw) {
     m = req.method;
   const isAsset = kind === 'asset';
   const rawBody =
-    isAsset || kind === 'import' || kind === 'thumb' || kind === 'avatar' || kind === 'teamavatar';
+    isAsset ||
+    kind === 'import' ||
+    kind === 'thumb' ||
+    kind === 'avatar' ||
+    kind === 'teamavatar' ||
+    kind === 'svconsent';
   let j = {};
   if (!rawBody && raw.length) {
     try {
@@ -273,6 +279,8 @@ async function route(req, res, p, raw) {
   }
   const ctx = { req, res, p, raw, parts, kind, key, m, j, isAsset, rawBody }; // what every handler below gets
   if (kind === 'github' && key === 'callback' && m === 'GET') return ghCallback(req, res);
+  if (kind === 's' && key && parts[4] === 'consent' && m === 'GET')
+    return svConsentPublic(req, res, key);
   if (kind === 's' && key && (m === 'GET' || m === 'POST')) return svPublic(req, res, key, j);
   if (
     (kind === 'register' || kind === 'reset' || kind === 'verify') &&
@@ -338,6 +346,7 @@ async function route(req, res, p, raw) {
   if (kind === 'thumb') return thumbRoute(ctx);
   if (kind === 'import' && m === 'POST') return importRoute(ctx);
   if (kind === 'sv') return svEditor(req, res, parts, j, me);
+  if (kind === 'svconsent') return svConsentRoute(ctx);
   if (kind === 'svsync') return svSyncRoute(req, res, parts, j, me);
   if (kind === 'cal') return calRoute(ctx);
   if (kind === 'ws' && m === 'GET') return wsRoute(ctx);

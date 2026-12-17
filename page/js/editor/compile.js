@@ -146,17 +146,6 @@ function schedule() {
   if (proj && proj.ws) return;
   ctimer = setTimeout(compile, cdelay);
 }
-async function getAsset(n) {
-  const meta = assets.get(n) || {},
-    key = n;
-  const c = assetCache.get(key);
-  if (c && c.size === meta.size && c.v === meta.v) return c.data;
-  const data = new Uint8Array(
-    await api('GET', `asset/${proj.code}/${encodeURIComponent(n)}`, null, 'bin'),
-  );
-  assetCache.set(key, { size: meta.size, v: meta.v, data });
-  return data;
-}
 let warmP = Promise.resolve();
 async function prepare() {
   try {
@@ -166,11 +155,14 @@ async function prepare() {
   }
   await $typst.resetShadow();
   for (const [n, t] of files.entries()) await $typst.addSource('/' + n, t.toString());
-  for (const n of assets.keys()) {
-    try {
-      $typst.mapShadow('/' + n, await getAsset(n));
-    } catch {}
-  }
+  const names = [...assets.keys()],
+    datas = await getAssets(names);
+  for (let i = 0; i < names.length; i++)
+    if (datas[i]) {
+      try {
+        await $typst.mapShadow('/' + names[i], datas[i]);
+      } catch {}
+    }
 }
 async function diagnose() {
   try {
@@ -185,6 +177,7 @@ async function diagnose() {
   }
 }
 async function compile() {
+  if (pvFastP) await pvFastP; // the kept preview is being shown
   if (
     ready &&
     proj &&
@@ -224,8 +217,10 @@ async function compile() {
       const rp = renderPreview(svg);
       if (rp && rp.then) await rp;
       lastSvg = svg;
+      pvCacheSave(svg);
     }
     pvShown = pk;
+    pvFollowRendered(); // a follow that waited for this edit to show
     cdelay = Math.max(400, Math.min(1500, Math.round((performance.now() - t0) * 0.6) + 200));
     clearErr();
     statusEl.textContent = 'Compiled';

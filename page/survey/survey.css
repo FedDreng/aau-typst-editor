@@ -388,3 +388,19 @@ button:disabled {
     transition: none !important;
   }
 }
+
+/* an itch.io embed in the author's text: its own line, never wider than the card */
+iframe.embed {
+  display: block;
+  max-width: 100%;
+  margin: 10px 0;
+  border: 0;
+}
+
+/* "Takes about 5 minutes", under the survey's title */
+.time {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}

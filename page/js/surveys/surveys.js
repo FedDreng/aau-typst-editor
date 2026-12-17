@@ -215,6 +215,86 @@ const WSV = (function () {
     await reloadLink(sid, v);
   }
 
+  /* ---------- the consent form: a PDF of one of your projects, made here in the browser with the
+     same compiler as the editor, and kept on the server with the survey ---------- */
+  const setConsent = (sid, c) => {
+    const i = info(sid);
+    if (i)
+      list.surveys = Object.assign({}, list.surveys, {
+        [sid]: Object.assign({}, i, { consent: c }),
+      });
+    if (sel === sid) paintBody();
+  };
+  async function consentPdf(code) {
+    if (!ready || !window.$typst)
+      throw new Error('The compiler is still loading. Try again in a moment.');
+    const src = await svApi('POST', '', { action: 'consentsrc', sid: sel, project: code });
+    const names = Object.keys(src.files || {}),
+      typ = names.filter((n) => /\.typ$/i.test(n));
+    const main = typ.includes(src.main) ? src.main : typ.includes('main.typ') ? 'main.typ' : typ[0];
+    if (!main) throw new Error('That project has no .typ file');
+    await warmP.catch(() => {});
+    try {
+      await $typst.resetShadow();
+      for (const n of names) await $typst.addSource('/' + n, src.files[n]);
+      for (const n of src.assets || []) {
+        try {
+          const b = await api('GET', `asset/${enc(code)}/${encodeURIComponent(n)}`, null, 'bin');
+          await $typst.mapShadow('/' + n, new Uint8Array(b));
+        } catch {}
+      }
+      let pdf = null;
+      try {
+        pdf = await $typst.pdf({ mainFilePath: '/' + main });
+      } catch {}
+      if (!pdf || !pdf.length)
+        throw new Error(
+          'That project has errors, so no PDF could be made. Open it and fix them first.',
+        );
+      return pdf;
+    } finally {
+      // leave the compiler empty: the next project you open loads its own files
+      await $typst.resetShadow().catch(() => {});
+    }
+  }
+  async function addConsent(sid, anchor) {
+    wsDashLoad();
+    const pl = (wsProjects() || []).filter((p) => !p.ws);
+    if (!pl.length) return toast('There are no projects here yet. Make the consent form first.');
+    const code = await wsMenu(
+      anchor,
+      pl.map((p) => ({ v: p.code, t: p.title || 'Untitled', ic: 'docs' })),
+      { w: 280, search: pl.length > 7 },
+    );
+    if (!code) return;
+    toast('Making the PDF…');
+    try {
+      const pdf = await consentPdf(code);
+      const x = await api('PUT', `svconsent/${enc(proj.code)}/${enc(sid)}/${enc(code)}`, pdf, true);
+      setConsent(sid, x.consent);
+      toast('The consent form is attached');
+    } catch (e) {
+      toast(e.message || 'Could not attach the consent form');
+    }
+  }
+  async function delConsent(sid) {
+    if (
+      !(await askConfirm(
+        'Remove the consent form?',
+        'People will no longer see it or have to agree to it. The project itself stays.',
+        { ok: 'Remove' },
+      ))
+    )
+      return;
+    try {
+      await api('DELETE', `svconsent/${enc(proj.code)}/${enc(sid)}`);
+      setConsent(sid, null);
+      toast('The consent form is removed');
+    } catch (e) {
+      toast(e.message || 'Could not remove the consent form');
+    }
+  }
+
   /* ---------- screens ---------- */
   const statusOf = (sid) => {
     const sv = svOf(sid),
@@ -1217,6 +1297,9 @@ const WSV = (function () {
       `<label class="sv-lab">Message after sending<textarea data-sf="thanks" data-k="s:thanks" rows="2" ` +
       `maxlength="${LIM.thanks}" placeholder="Thank you! Your answer has been saved.">` +
       `${esc(sv.thanks || '')}</textarea></label>` +
+      `<label class="sv-num">Takes about <input type="number" min="1" max="${LIM.mins}" ` +
+      `data-sf="mins" data-k="s:mins" value="${sv.mins || ''}" placeholder="–"> minutes ` +
+      `to answer</label>` +
       `<div class="sv-lab">Colour of the form<div class="sv-hues">` +
       WS_HUES.map(
         (h) =>
@@ -1232,7 +1315,27 @@ const WSV = (function () {
       `every answer for good.</p>` +
       `<button type="button" class="wsbtn dg" data-a="delsurvey">` +
       `${wsIc('trash', 15)}Delete this survey</button></div>`;
-    return link + taking + look + danger;
+    const c = i && i.consent;
+    const consent =
+      `<div class="sv-card"><h4>Consent form</h4>` +
+      (c
+        ? `<p class="sv-p"><b>${esc(c.title)}</b>, made ${esc(ago(c.at))}. People see a link to ` +
+          `it at the top of the form and must tick that they agree before they can send.</p>` +
+          `<div class="sv-row">` +
+          (on
+            ? `<a class="wsbtn" href="${esc(urlOf(sid).replace('/s/', '/api/s/'))}/consent" ` +
+              `target="_blank" rel="noopener">${wsIc('open', 15)}Open</a>`
+            : '') +
+          `<button type="button" class="wsbtn" data-a="consentadd">${wsIc('docs', 15)}` +
+          `Update or change</button>` +
+          `<button type="button" class="wsbtn" data-a="consentdel">${wsIc('trash', 15)}` +
+          `Remove</button></div>`
+        : `<p class="sv-p">Attach a consent form made in one of your projects. People see a link ` +
+          `to it at the top of the form and must tick that they agree before they can send.</p>` +
+          `<button type="button" class="wsbtn" data-a="consentadd"${list ? '' : ' disabled'}>` +
+          `${wsIc('docs', 15)}Add a consent form</button>`) +
+      `</div>`;
+    return link + taking + consent + look + danger;
   }
   async function linkAct(action) {
     const sid = sel;
@@ -1587,6 +1690,10 @@ const WSV = (function () {
       const n = Math.floor(+v);
       return n > 0 ? Math.min(n, LIM.maxResp) : null;
     }
+    if (f === 'mins') {
+      const n = Math.floor(+v);
+      return n > 0 ? Math.min(n, LIM.mins) : 0;
+    }
     if (f === 'until') return SVL.validDate(v) ? v : null;
     return v;
   }
@@ -1742,6 +1849,10 @@ const WSV = (function () {
         return reloadLink(sel, el.dataset.c);
       case 'reloadall':
         return reloadEverywhere(sel);
+      case 'consentadd':
+        return addConsent(sel, el);
+      case 'consentdel':
+        return delConsent(sel);
       case 'openproj':
         return openProject(el.dataset.c).catch((x) =>
           toast(x.message || 'That project could not be opened'),

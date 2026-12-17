@@ -184,6 +184,7 @@ The **Surveys** tab (Ctrl+6) lets you build a questionnaire, share a link, colle
 ### Share it
 - **Share and settings → Link** switches on a public link (`/s/<random>`). Anybody with the link can answer without an account; the page is plain, works on phones and never shows your project. **Regenerate** gives a new link and stops the old one; **Off** removes it.
 - Settings: open/closed, close after a number of answers or on a date, one answer per browser, require an AAU sign-in (the answer is still stored without a name), a "thank you" text, colour, shuffle options and allowing another answer.
+- **Consent form:** under Share and settings, pick one of your projects and the site attaches a PDF of it. People see a link to it at the top of the form and must tick that they agree before they can send. Change the project later? Click **Update or change** to make a new PDF.
 - Answers are stored on the server (the `surveys/` folder), not in the workspace, so they are not in git or in exports. They reach a project only when you add the data file to it. Spam is limited by a hidden field and a rate limit.
 
 ### Look at the answers

@@ -68,9 +68,9 @@ The ones you will meet most often:
 | [`app/supervisor-pages.js`](js/app/supervisor-pages.js) | 74 | The range of pages a supervisor's link may see. |
 | [`app/drop-folders.js`](js/app/drop-folders.js) | 366 | .typ files and folders dropped (or chosen) on the dashboard become projects; inside an open project, dropped folders keep their structure. |
 | [`app/dropdowns.js`](js/app/dropdowns.js) | 88 | Drop-downs (&lt;select>) open as a menu inside the page, never as the browser's own pop-up. |
-| [`app/login-actions.js`](js/app/login-actions.js) | 146 | What the login buttons do (log in, sign up, send a new code, forgot password), the notice that this is an unofficial student project, and logging out. |
+| [`app/login-actions.js`](js/app/login-actions.js) | 147 | What the login buttons do (log in, sign up, send a new code, forgot password), the notice that this is an unofficial student project, and logging out. |
 | [`app/accounts.js`](js/app/accounts.js) | 243 | Pictures of people and teams, the account menu (with the Change password dialog), and who you are to the people editing with you. |
-| [`app/projects.js`](js/app/projects.js) | 351 | Opening a project (and closing the one before): joining its live document, showing uploaded files (pictures, PDFs), opening a file in the editor, and the people in the header. |
+| [`app/projects.js`](js/app/projects.js) | 357 | Opening a project (and closing the one before): joining its live document, showing uploaded files (pictures, PDFs), opening a file in the editor, and the people in the header. |
 | [`app/dialogs.js`](js/app/dialogs.js) | 519 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes (also one you type), a new project from a template, team settings and sharing. |
 | [`app/theme.js`](js/app/theme.js) | 153 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
 | [`app/boot.js`](js/app/boot.js) | 135 | Starting up: start() runs after the login check and opens the dashboard, or the project in the address. |
@@ -85,14 +85,15 @@ The ones you will meet most often:
 | [`editor/bookmarks.js`](js/editor/bookmarks.js) | 226 | Bookmarks: places in a file you want to come back to, private to you and kept on the server. Also favourite projects on the dashboard. |
 | [`editor/main-document.js`](js/editor/main-document.js) | 365 | Which file is the main document, previewing another file on its own, the outline from the main document, jumping to where a collaborator is writing, and poke pop-ups. Also the home logo, the main-document button in the editor bar, the menu on a collaborator's picture, the spelling language and auto-correct. |
 | [`editor/paste-picture.js`](js/editor/paste-picture.js) | 55 | Ctrl+V / Cmd+V with a picture on the clipboard (a screenshot, or "copy image" in a browser) uploads it and puts it in at the cursor. |
-| [`editor/compiler-errors.js`](js/editor/compiler-errors.js) | 76 | Compiler errors shown in the editor itself: a wavy underline, a coloured line, and the message when you hover over it. |
+| [`editor/compiler-errors.js`](js/editor/compiler-errors.js) | 112 | Compiler errors shown in the editor itself: a wavy underline, a coloured line, and the message when you hover over it. |
 | [`editor/preview-to-source.js`](js/editor/preview-to-source.js) | 339 | Clicking a picture or table in the preview jumps to the matching place in the source. |
 | [`editor/long-documents.js`](js/editor/long-documents.js) | 118 | Long documents: the preview is built page by page in small steps, and only the pages that changed are rebuilt. |
-| [`editor/move-files.js`](js/editor/move-files.js) | 278 | Moving and renaming files and folders: dragging them in the file list, and the Rename button. The paths in the .typ files, the main document, comments and bookmarks follow. |
-| [`editor/font-and-follow.js`](js/editor/font-and-follow.js) | 123 | The editor font for Typst markup (including one made for dyslexia), and a preview that follows the cursor. |
-| [`editor/sidebar.js`](js/editor/sidebar.js) | 1082 | The editor's side bar: the file tree, version control and GitHub (push, pull, choosing a repository), and the panel behind each button of the rail. |
+| [`editor/move-files.js`](js/editor/move-files.js) | 279 | Moving and renaming files and folders: dragging them in the file list, and the Rename button. The paths in the .typ files, the main document, comments and bookmarks follow. |
+| [`editor/font-and-follow.js`](js/editor/font-and-follow.js) | 221 | The editor font for Typst markup (including one made for dyslexia), and a preview that follows the cursor. |
+| [`editor/sidebar.js`](js/editor/sidebar.js) | 1096 | The editor's side bar: the file tree, version control and GitHub (push, pull, choosing a repository), and the panel behind each button of the rail. |
 | [`editor/history.js`](js/editor/history.js) | 97 | History: the saved versions of a project, and what changed in each. |
-| [`editor/compile.js`](js/editor/compile.js) | 411 | Compiling: Typst runs in the browser and makes the preview. Errors and hints on how to fix them, and downloads: PDF, PDF/A, and the project as a .zip. |
+| [`editor/preview-cache.js`](js/editor/preview-cache.js) | 122 | Opening a project quickly: the last preview and the uploaded pictures are kept in the browser, so the preview shows at once. |
+| [`editor/compile.js`](js/editor/compile.js) | 406 | Compiling: Typst runs in the browser and makes the preview. Errors and hints on how to fix them, and downloads: PDF, PDF/A, and the project as a .zip. |
 | [`editor/uploads.js`](js/editor/uploads.js) | 238 | Uploading files by dragging them in or choosing them, and putting a picture in where it is dropped in the editor. |
 | [`editor/preview.js`](js/editor/preview.js) | 86 | The preview: separate pages with gaps between them; double-click text to jump to the source. |
 | [`editor/comments.js`](js/editor/comments.js) | 249 | Comments on the text: they stay attached to their words when the text around them changes. Writing, replying, resolving and jumping to a comment. |
@@ -136,7 +137,7 @@ The ones you will meet most often:
 | File | Lines | What it does |
 | --- | ---: | --- |
 | [`surveys/svlib.js`](js/surveys/svlib.js) | 11 | SVLIB: survey questions, checking answers, summaries, CSV and the Typst data file. The code is in src/svlib.js, which the server uses too; the include line puts it here. |
-| [`surveys/surveys.js`](js/surveys/surveys.js) | 2125 | Surveys (WSV): build a form, share one link, watch the answers arrive, and drop the numbers into the report. |
+| [`surveys/surveys.js`](js/surveys/surveys.js) | 2236 | Surveys (WSV): build a form, share one link, watch the answers arrive, and drop the numbers into the report. |
 | [`surveys/survey-data.js`](js/surveys/survey-data.js) | 161 | Survey data inside a project (SVP): the button above the preview that brings the newest survey answers into the report. |
 
 **Screenplays (.final files)**

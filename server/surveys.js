@@ -15,6 +15,7 @@ const { db } = require('./store.js');
 const { svDefCache, withDoc } = require('./rooms.js');
 const { probeBlocked, probeMiss } = require('./projects.js');
 const { bearer, userOf } = require('./accounts.js');
+const { streamPlain } = require('./static.js');
 
 // ---- surveys: the questions live inside the project (so the team edits them together); the
 // answers of respondents are kept here, one file per survey.
@@ -49,6 +50,9 @@ function svForget(d) {
   fs.rm(path.join(SURVEYS_DIR, d.id), { recursive: true, force: true }, () => {});
 }
 const svFile = (pid, sid) => path.join(SURVEYS_DIR, pid, sid + '.jsonl');
+// a survey's consent form: a PDF made from one of the owner's projects (see survey-data.js)
+const svConsentFile = (pid, sid) => path.join(SURVEYS_DIR, pid, sid + '.consent.pdf');
+const svConsentOf = (d, sid) => (d.svConsent && d.svConsent[sid]) || null;
 function svRead(pid, sid) {
   let txt = '';
   try {
@@ -211,6 +215,8 @@ function svPublic(req, res, token, j) {
         title: sv.title,
         desc: sv.desc,
         thanks: sv.thanks,
+        mins: sv.mins,
+        consent: !!svConsentOf(ent.d, ent.sid),
         hue: sv.hue,
         again: sv.again && !sv.once,
         once: sv.once,
@@ -238,6 +244,11 @@ function svPublic(req, res, token, j) {
       if (st.users.has(who))
         return send(res, 409, { error: 'You have already answered this survey.', done: true });
     }
+    if (svConsentOf(ent.d, ent.sid) && j.consent !== true)
+      return send(res, 400, {
+        error: 'Please tick that you have read the consent form and agree.',
+        consent: true,
+      });
     const chk = SVLIB.checkAnswers(def.qs, j.a);
     if (!chk.ok) return send(res, 400, { error: chk.error, qid: chk.qid });
     if (!Object.keys(chk.a).length)
@@ -252,6 +263,25 @@ function svPublic(req, res, token, j) {
     return send(res, 500, { error: 'Something went wrong. Try again in a moment.' });
   }
 }
+/* GET /api/s/<token>/consent: the consent form, for anyone with the survey's link */
+function svConsentPublic(req, res, token) {
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(token) || limited('svget:' + clientIp(req), 3000, 3600e3))
+    return send(res, 404, { error: 'No consent form here.' });
+  let ent;
+  try {
+    ent = svFind(req, token);
+  } catch (e) {
+    return send(res, (e && e.http) || 500, { error: (e && e.message) || 'Something went wrong' });
+  }
+  if (!ent || !svConsentOf(ent.d, ent.sid))
+    return send(res, 404, { error: 'No consent form here.' });
+  // shown by the browser's own PDF viewer; sandboxed, so it can never act as part of this site
+  res.setHeader('Content-Disposition', 'inline; filename="consent-form.pdf"');
+  res.setHeader('Content-Security-Policy', 'sandbox');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  streamPlain(req, res, svConsentFile(ent.d.id, ent.sid), 'application/pdf', 'private, no-cache');
+}
 const SV_PAGE = Buffer.from(
   '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -264,7 +294,7 @@ const SV_PAGE = Buffer.from(
 const SV_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' " +
   "data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors " +
-  "'none'";
+  "'none'; frame-src https://itch.io"; // itch.io embeds in the author's text
 function serveSurveyPage(req, res) {
   res.writeHead(200, {
     'Content-Type': 'text/html; charset=utf-8',
@@ -279,6 +309,9 @@ function serveSurveyPage(req, res) {
 module.exports = {
   serveSurveyPage,
   SV_CSP,
+  svConsentFile,
+  svConsentOf,
+  svConsentPublic,
   svDefinition,
   svExists,
   svForget,

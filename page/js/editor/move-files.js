@@ -164,6 +164,7 @@ async function moveFiles(moves, folders = new Map()) {
         closedDirs.delete(d);
         closedDirs.add(to + d.slice(from.length));
       }
+  if (folders.size) saveClosedDirs();
   fixRefs(done);
   if (wasActive) openFile(wasActive);
   return true;

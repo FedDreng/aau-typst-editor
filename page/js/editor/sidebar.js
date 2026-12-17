@@ -653,6 +653,7 @@ const acts = {
   toggledir(el) {
     const p = el.dataset.p;
     closedDirs.has(p) ? closedDirs.delete(p) : closedDirs.add(p);
+    saveClosedDirs();
     render(true);
   },
   dirup(el) {
@@ -1080,3 +1081,16 @@ addEventListener('hashchange', () => {
     if (!proj || proj.code !== c) openProject(c).catch((x) => toast(x.message));
   } else if (mode === 'editor') showDash();
 });
+
+// Which folders are closed in the file tree is kept in this browser, per project,
+// so they stay closed after a reload or when you come back to the project.
+const closedDirsKey = () => 'aau:dirs:' + proj.id;
+function loadClosedDirs() {
+  try {
+    const a = JSON.parse(store.get(closedDirsKey()) || '[]');
+    return new Set(Array.isArray(a) ? a.filter((d) => typeof d === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+const saveClosedDirs = () => store.set(closedDirsKey(), JSON.stringify([...closedDirs]));

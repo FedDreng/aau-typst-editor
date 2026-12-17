@@ -4,14 +4,18 @@
  */
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const Y = require('../vendor/libs.js').yjs;
 const SVLIB = require('../src/svlib.js');
 
 const { httpErr, limited, send } = require('./util.js');
-const { db, save } = require('./store.js');
+const { db, save, writeAtomic } = require('./store.js');
 const { room, svDefCache, withDoc } = require('./rooms.js');
 const { findDoc } = require('./projects.js');
 const {
+  svConsentFile,
+  svConsentOf,
   svDefinition,
   svExists,
   svIds,
@@ -20,6 +24,11 @@ const {
   svRewrite,
   svState,
 } = require('./surveys.js');
+
+/* can this person put this project's content somewhere else (their own or their team's)? */
+const svMine = (t, me) =>
+  t.owner === me.email ||
+  !!(t.team && db.teams[t.team] && (db.teams[t.team].members || []).includes(me.email));
 
 /* for people who can edit the project: the survey list with links and counts, answers, and
    switching links on and off */
@@ -236,7 +245,14 @@ function svEditor(req, res, parts, j, me) {
   const info = (sid) => {
     const t = (d.svTokens || {})[sid],
       s = svState(d.id, sid);
-    return { on: !!t, path: t ? '/s/' + t : null, n: s.n, last: s.last };
+    const c = svConsentOf(d, sid);
+    return {
+      on: !!t,
+      path: t ? '/s/' + t : null,
+      n: s.n,
+      last: s.last,
+      consent: c ? { title: c.title, at: c.at, size: c.size } : null,
+    };
   };
   const sid = parts[4] ? String(parts[4]) : '';
   if (sid && !SVLIB.isId(sid)) return send(res, 400, { error: 'Unknown survey' });
@@ -307,6 +323,25 @@ function svEditor(req, res, parts, j, me) {
       links: svLinksOf(d, id, me),
     });
   }
+  if (a === 'consentsrc') {
+    // the files of a project, so the editor can make the consent form's PDF from them
+    const [t, te] = findDoc(String(j.project || ''), req, me);
+    if (!t || t.ws) return send(res, 404, { error: 'Project not found' });
+    if (!te || !svMine(t, me))
+      return send(res, 403, {
+        error: "You can only use your own projects and your teams' projects",
+      });
+    return withDoc(t, (doc) => {
+      const files = {};
+      doc.getMap('files').forEach((txt, n) => (files[n] = txt.toString()));
+      return send(res, 200, {
+        title: t.title || 'Untitled',
+        main: doc.getMap('meta').get('main') || '',
+        files,
+        assets: [...doc.getMap('assets').keys()],
+      });
+    });
+  }
   if (a === 'reloadall') {
     const out = [];
     for (const l of svLinksOf(d, id, me)) {
@@ -340,6 +375,7 @@ function svEditor(req, res, parts, j, me) {
       save();
     }
     svRewrite(d.id, id, []);
+    svConsentDrop(d, id);
     svDefCache.delete(d.id + '/' + id);
     if (d.svLinks && d.svLinks[id]) {
       delete d.svLinks[id];
@@ -350,4 +386,46 @@ function svEditor(req, res, parts, j, me) {
   return send(res, 400, { error: 'Unknown action' });
 }
 
-module.exports = { svEditor, svSyncRoute };
+function svConsentDrop(d, sid) {
+  fs.rm(svConsentFile(d.id, sid), { force: true }, () => {});
+  if (d.svConsent && d.svConsent[sid]) {
+    delete d.svConsent[sid];
+    if (!Object.keys(d.svConsent).length) delete d.svConsent;
+    save();
+  }
+}
+/* /api/svconsent/<workspace>/<survey>[/<project>]: PUT the consent form's PDF (made in the
+   browser from <project>), DELETE to take it away */
+async function svConsentRoute({ req, res, raw, parts, m, me }) {
+  const [d, edit] = findDoc(parts[3], req, me);
+  if (!d) return send(res, 404, { error: 'Project not found' });
+  if (!edit)
+    return send(res, 403, { error: 'Only people who can edit the project can manage its surveys' });
+  const sid = String(parts[4] || '');
+  if (!SVLIB.isId(sid) || !svExists(d, sid))
+    return send(res, 404, { error: 'That survey is not in this project' });
+  if (m === 'DELETE') {
+    svConsentDrop(d, sid);
+    return send(res, 200, { ok: true });
+  }
+  if (m !== 'PUT') return send(res, 405, { error: 'Method not allowed' });
+  if (limited('svmk:' + me.email, 300, 3600e3))
+    return send(res, 429, { error: 'Too many changes. Try again later.' });
+  const [t, te] = findDoc(String(parts[5] || ''), req, me);
+  if (!t || t.ws || !te || !svMine(t, me)) return send(res, 404, { error: 'Project not found' });
+  if (!raw || raw.length < 8 || raw.subarray(0, 5).toString('latin1') !== '%PDF-')
+    return send(res, 400, { error: 'That is not a PDF' });
+  const f = svConsentFile(d.id, sid);
+  await fs.promises.mkdir(path.dirname(f), { recursive: true, mode: 0o700 });
+  await writeAtomic(f, raw);
+  d.svConsent = d.svConsent || {};
+  d.svConsent[sid] = {
+    title: String(t.title || 'Untitled').slice(0, 200),
+    at: Date.now(),
+    size: raw.length,
+  };
+  save();
+  return send(res, 200, { ok: true, consent: d.svConsent[sid] });
+}
+
+module.exports = { svConsentRoute, svEditor, svSyncRoute };

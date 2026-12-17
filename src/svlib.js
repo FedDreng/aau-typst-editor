@@ -29,6 +29,7 @@ const LIM = {
   svDesc: 3000,
   thanks: 600,
   maxResp: 10000,
+  mins: 600, // the longest estimated time, in minutes
   perProject: 20,
 };
 const clip = (s, n) =>
@@ -746,6 +747,8 @@ function cleanSv(o, id) {
     again: o.again !== false,
     max: Math.max(0, Math.min(LIM.maxResp, Math.floor(+o.max) || 0)),
     until: validDate(o.until) ? o.until : '',
+    // about how many minutes answering takes, shown at the top of the form (0: not shown)
+    mins: Math.max(0, Math.min(LIM.mins, Math.floor(+o.mins) || 0)),
     hue: Number.isFinite(+o.hue) && +o.hue >= 0 && +o.hue < 360 ? Math.round(+o.hue) : -1,
     slug: clip1(o.slug, 40),
     raw: o.raw !== false,

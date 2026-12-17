@@ -48,8 +48,52 @@
     }
     return j;
   }
-  /* web addresses in the author's text become links (https and http only) */
+  /* An itch.io embed pasted into the author's text, like
+     <iframe src="https://itch.io/embed/123" width="552" height="167">…</iframe>,
+     becomes a real embed. Only itch.io embed addresses are allowed; any other
+     HTML stays plain text. */
+  const EMBED = /<iframe\b[^>]*>(?:[\s\S]*?<\/iframe>)?/gi;
+  const ITCH = /^https:\/\/itch\.io\/embed(?:-upload)?\/\d+(?:\?[\w=&%.-]*)?$/;
+  const attr = (tag, name) => {
+    const m = tag.match(
+      new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i'),
+    );
+    return m ? (m[1] ?? m[2] ?? m[3]).replace(/&amp;/g, '&') : '';
+  };
+  const size = (v, lo, hi, d) => {
+    const n = parseInt(v, 10);
+    return n >= lo ? Math.min(n, hi) : d;
+  };
+  function embed(tag) {
+    const src = attr(tag, 'src');
+    if (!ITCH.test(src)) return null;
+    const f = el('iframe', 'embed');
+    f.src = src;
+    f.width = size(attr(tag, 'width'), 50, 1200, 552);
+    f.height = size(attr(tag, 'height'), 50, 1000, 167);
+    f.title = 'itch.io';
+    f.loading = 'lazy';
+    f.referrerPolicy = 'no-referrer';
+    f.setAttribute('allowfullscreen', '');
+    return f;
+  }
   function text(s) {
+    const f = document.createDocumentFragment();
+    let last = 0,
+      m;
+    s = String(s || '');
+    EMBED.lastIndex = 0;
+    while ((m = EMBED.exec(s))) {
+      const e = embed(m[0]);
+      if (!e) continue;
+      f.append(links(s.slice(last, m.index)), e);
+      last = m.index + m[0].length;
+    }
+    f.append(links(s.slice(last)));
+    return f;
+  }
+  /* web addresses in the author's text become links (https and http only) */
+  function links(s) {
     const f = document.createDocumentFragment(),
       re = /https?:\/\/[^\s<>"']+/g;
     let last = 0,
@@ -86,6 +130,10 @@
     app.textContent = '';
     const head = el('div', 'card head');
     head.append(el('h1', null, d.title || 'Survey'));
+    if (d.mins > 0)
+      head.append(
+        el('p', 'time', 'Takes about ' + d.mins + (d.mins === 1 ? ' minute' : ' minutes')),
+      );
     if (d.desc) {
       const p = el('p', 'desc');
       p.append(text(d.desc));
@@ -166,6 +214,35 @@
       s.setAttribute('aria-hidden', 'true');
       return s;
     };
+
+    // the consent form: a link to the PDF, and a box to tick before the answers can be sent
+    const CQ = { id: '\u0000consent', title: 'Consent form' };
+    let agree = null;
+    if (d.consent) {
+      const c = el('div', 'card q-card consent');
+      cards.set(CQ.id, c);
+      c.append(el('h2', null, 'Consent form'));
+      const p = el('p', 'desc', 'Please read the consent form before you answer. ');
+      const a = el('a', null, 'Read the consent form (PDF)');
+      a.href = '/api/s/' + encodeURIComponent(token) + '/consent';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      p.append(a);
+      const lb = el('label', 'opt');
+      agree = el('input');
+      agree.type = 'checkbox';
+      const err = el('p', 'err');
+      err.id = nid('r');
+      err.hidden = true;
+      errs.set(CQ.id, err);
+      agree.setAttribute('aria-describedby', err.id);
+      const t = el('span', null, 'I have read the consent form and agree to take part.');
+      t.append(reqMark());
+      lb.append(agree, t);
+      c.append(p, lb, err);
+      form.append(c);
+      CQ._focus = () => agree.focus();
+    }
 
     for (const q of d.questions || []) {
       if (q.type === 'section') {
@@ -397,7 +474,7 @@
     actions.append(send);
     const hint = el('span', 'help', '* Required');
     hint.style.margin = '0';
-    if ((d.questions || []).some((q) => q.req)) actions.append(hint);
+    if (d.consent || (d.questions || []).some((q) => q.req)) actions.append(hint);
     form.append(actions);
     app.append(form);
     foot();
@@ -418,6 +495,10 @@
     function collect() {
       const a = {},
         bad = [];
+      if (agree) {
+        setErr(CQ.id, '');
+        if (!agree.checked) bad.push([CQ, 'Tick this box to agree before you send your answers.']);
+      }
       for (const q of d.questions || []) {
         if (q.type === 'section') continue;
         const v = getters.get(q.id)();
@@ -504,13 +585,15 @@
       send.disabled = true;
       send.textContent = 'Sending…';
       try {
-        await call('POST', { a, w: hpi.value });
+        await call('POST', { a, w: hpi.value, consent: !!(agree && agree.checked) });
         if (d.once) LS.set('aau:sv:' + token, String(Date.now()));
         thanks(d);
       } catch (e) {
         send.disabled = false;
         send.textContent = 'Submit';
-        if (e.data && e.data.qid && cards.has(e.data.qid)) {
+        if (e.data && e.data.consent && agree) {
+          showBad([[CQ, e.message]]);
+        } else if (e.data && e.data.qid && cards.has(e.data.qid)) {
           const q = (d.questions || []).find((x) => x.id === e.data.qid);
           showBad([[q, e.message]]);
         } else {

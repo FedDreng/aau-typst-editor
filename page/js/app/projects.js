@@ -75,7 +75,7 @@ async function openProject(c) {
   files = ydoc.getMap('files');
   assets = ydoc.getMap('assets');
   dirs = ydoc.getMap('dirs');
-  closedDirs = new Set();
+  closedDirs = loadClosedDirs();
   provider = new C.WebsocketProvider(
     (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/ws',
     m.code,
@@ -117,6 +117,7 @@ async function openProject(c) {
     loadChat();
     loadComments();
   }
+  let shownFast = false;
   provider.on('sync', (s) => {
     if (s && !active) {
       if (
@@ -140,6 +141,11 @@ async function openProject(c) {
             : [...files.keys()][0],
       );
     if (s) applyMarks();
+    // the first time the text is here: the kept preview, and the first compile without a pause
+    if (s && !shownFast) {
+      shownFast = true;
+      pvOpenFast();
+    }
   });
   files.observe(() => {
     if (!files) return;

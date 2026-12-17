@@ -138,6 +138,7 @@ function logout() {
   token = null;
   store.set('aau:token', '');
   teardown();
+  pvcClear(); // the previews and pictures kept in this browser
   me = null;
   $('acct').style.display = 'none';
   $('acctmenu').hidden = true;
