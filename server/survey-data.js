@@ -13,11 +13,14 @@ const { httpErr, limited, send } = require('./util.js');
 const { db, save, writeAtomic } = require('./store.js');
 const { room, svDefCache, withDoc } = require('./rooms.js');
 const { findDoc } = require('./projects.js');
+const { streamPlain } = require('./static.js');
 const {
   svConsentFile,
   svConsentOf,
   svDefinition,
   svExists,
+  svFileAnswers,
+  svFilesDir,
   svIds,
   svIdx,
   svRead,
@@ -65,7 +68,7 @@ const svClock = (ms, tz) => {
   const d = new Date(ms - (Number.isFinite(tz) ? tz : 0) * 60000);
   return d.toISOString().replace('T', ' ').slice(0, 16);
 };
-function svDataText(w, sid, tz) {
+function svDataText(w, sid, tz, file) {
   svDefCache.delete(w.id + '/' + sid);
   const def = svDefinition(w, sid);
   if (!def) return null;
@@ -79,6 +82,7 @@ function svDataText(w, sid, tz) {
       when: clock(now),
       raw: sv.raw,
       fmtTime: clock,
+      file,
     }),
     n: rs.length,
     sv,
@@ -109,7 +113,7 @@ function svOwnerOf(me, sid) {
 }
 /* writes (or creates) the data file of one survey in a project */
 function svWriteInto(target, w, sid, tz, mayCreate) {
-  const gen = svDataText(w, sid, tz);
+  let gen = svDataText(w, sid, tz);
   if (!gen) throw httpErr(404, 'That survey no longer exists');
   const r = room(target),
     doc = r.doc,
@@ -124,18 +128,26 @@ function svWriteInto(target, w, sid, tz, mayCreate) {
   });
   let created = false,
     changed = false;
+  if (!name && mayCreate) {
+    const base = SVLIB.dataFileName(gen.sv),
+      assets = doc.getMap('assets');
+    name = base;
+    let i = 2;
+    while (files.has(name) || assets.has(name)) name = base.replace(/\.typ$/, '-' + i++ + '.typ');
+    name = { fresh: name };
+  }
+  // The text names the file as it is called in this project (survey-x-2.typ when there was
+  // already a survey-x.typ), so the line it suggests for loading it is right and its name in
+  // the report is its own.
+  const fname = name && (name.fresh || name);
+  if (fname && fname !== SVLIB.dataFileName(gen.sv)) gen = svDataText(w, sid, tz, fname) || gen;
   doc.transact(() => {
-    if (!name) {
-      if (!mayCreate) return;
-      const base = SVLIB.dataFileName(gen.sv);
-      name = base;
-      let i = 2;
-      const assets = doc.getMap('assets');
-      while (files.has(name) || assets.has(name)) name = base.replace(/\.typ$/, '-' + i++ + '.typ');
+    if (name && name.fresh) {
+      name = name.fresh;
       files.set(name, new Y.Text(gen.text));
       created = true;
       changed = true;
-    } else changed = svYSet(files.get(name), gen.text);
+    } else if (name) changed = svYSet(files.get(name), gen.text);
   }, 'svpush');
   if (changed) {
     r.dirty = true;
@@ -261,6 +273,33 @@ function svEditor(req, res, parts, j, me) {
     for (const id of svIds(d)) out[id] = info(id);
     return send(res, 200, { base, surveys: out });
   }
+  if (m === 'GET' && parts[5] === 'file') {
+    // GET /api/sv/<project>/<survey>/file/<response>/<question>: a text file someone sent
+    let rid = '',
+      qid = '';
+    try {
+      rid = decodeURIComponent(parts[6] || '');
+      qid = decodeURIComponent(parts[7] || '');
+    } catch {}
+    const r = svRead(d.id, sid).find((x) => x.id === rid),
+      hit = r && svFileAnswers(r).find(([q]) => q === qid);
+    if (!hit) return send(res, 404, { error: 'That file is not there any more' });
+    const v = hit[1];
+    // always a download, never shown as a page of this site
+    res.setHeader(
+      'Content-Disposition',
+      "attachment; filename*=UTF-8''" + encodeURIComponent(String(v.f || 'file.txt')),
+    );
+    res.setHeader('Content-Security-Policy', 'sandbox');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return streamPlain(
+      req,
+      res,
+      path.join(svFilesDir(d.id, sid), v.k + '.txt'),
+      'text/plain; charset=utf-8',
+      'private, no-cache',
+    );
+  }
   if (m === 'GET') {
     return send(res, 200, {
       base,
@@ -354,6 +393,36 @@ function svEditor(req, res, parts, j, me) {
       }
     }
     return send(res, 200, { base, info: info(id), results: out, links: svLinksOf(d, id, me) });
+  }
+  if (a === 'unlink') {
+    // takes the survey out of a project: its data file goes, and the link with it
+    const [t, te] = findDoc(String(j.project || ''), req, me);
+    if (!t || t.ws) return send(res, 404, { error: 'Project not found' });
+    if (!te || !svMine(t, me))
+      return send(res, 403, {
+        error: "You can only change your own projects and your teams' projects",
+      });
+    const r = room(t),
+      files = r.doc.getMap('files');
+    const gone = svScan(t)
+      .filter((h) => h.id === id)
+      .map((h) => h.file);
+    if (gone.length) {
+      r.doc.transact(() => gone.forEach((n) => files.delete(n)), 'svunlink');
+      r.dirty = true;
+      t.updated = Date.now();
+    }
+    if (d.svLinks && d.svLinks[id]) {
+      d.svLinks[id] = d.svLinks[id].filter((x) => x !== t.id);
+      if (!d.svLinks[id].length) delete d.svLinks[id];
+    }
+    save();
+    return send(res, 200, {
+      base,
+      info: info(id),
+      result: { project: t.title, files: gone },
+      links: svLinksOf(d, id, me),
+    });
   }
   if (a === 'delete') {
     const rid = String(j.rid || '');

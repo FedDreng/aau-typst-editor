@@ -6,7 +6,8 @@
  *
  * Tasks and milestones come from the workspace (WSD). Project sizes and what each person typed come
  * from the server (/api/stats). The settings (when work started, the deadline, which project is the
- * report, a page goal) are the workspace's `stats` setting, shared with the whole team.
+ * report, a page goal, and whether pages are normal pages or the AAU template's main text pages)
+ * are the workspace's `stats` setting, shared with the whole team.
  *
  * The charts are drawn here as SVG; every chart has a hover tooltip and the numbers are also on the
  * page as text.
@@ -372,21 +373,36 @@ const WST = (function () {
           'Not set',
           can ? `<button class="link" data-st="settings">Set a deadline</button>` : 'None set yet',
         );
+    // Pages are normal pages (from the text), or the main text pages of the AAU template: those
+    // are counted from the preview, so they are known once the report was open in this browser
     const R = F.report,
       goal = +F.s.goal || 0,
-      rp = R ? pages(R.chars) : 0;
-    const repTile = R
+      main = F.s.count === 'main',
+      mp = main && R ? mainPagesOf(R.code) : null,
+      rp = !R ? 0 : main ? (mp ? mp.n : 0) : pages(R.chars);
+    const repTile = !R
       ? tile(
-          'Report',
-          fmt1(rp) + ' normal pages',
-          `${esc(R.title)} · ${fmtN(R.words)} words` + (goal ? ` · goal ${fmtN(goal)} pages` : ''),
-          goal ? bar(rp / goal) : '',
-        )
-      : tile(
           'Report',
           st ? 'No project yet' : '…',
           st ? 'Make a project to see it here' : 'Loading',
-        );
+        )
+      : main && !mp
+        ? tile(
+            'Report',
+            'Not counted yet',
+            `Open ${esc(R.title)} and let it compile to count its main text pages ` +
+              `(AAU template)`,
+          )
+        : tile(
+            'Report',
+            main ? fmtN(rp) + ' main text pages' : fmt1(rp) + ' normal pages',
+            `${esc(R.title)} · ${fmtN(R.words)} words` +
+              (goal ? ` · goal ${fmtN(goal)} pages` : '') +
+              (main && mp.d !== new Date().toISOString().slice(0, 10)
+                ? ` · counted ${esc(nice(mp.d))}`
+                : ''),
+            goal ? bar(rp / goal) : '',
+          );
     const nT = F.tasks.length;
     const taskTile = tile(
       'Tasks',
@@ -409,11 +425,14 @@ const WST = (function () {
     h += `<div class="st-tiles">${dlTile}${repTile}${taskTile}${weekTile}</div>`;
 
     /* pace: what it takes to reach the goal by the deadline */
-    if (R && goal && dl && left > 0) {
+    // (how fast it grows is only known in normal pages, from the text kept each day)
+    if (R && goal && dl && left > 0 && (!main || mp)) {
       const sz = Object.entries(R.sizes || {}).sort(),
         back = sz.filter(([d]) => d <= WD.add(F.today, -14)).pop() || sz[0],
         perDayNow =
-          back && back[0] < F.today ? (rp - pages(back[1][0])) / WD.diff(back[0], F.today) : null,
+          !main && back && back[0] < F.today
+            ? (rp - pages(back[1][0])) / WD.diff(back[0], F.today)
+            : null,
         need = Math.max(0, goal - rp) / left;
       h +=
         `<div class="st-pace">${wsIc('flag', 16)}<div>` +
@@ -426,7 +445,9 @@ const WST = (function () {
               ? ` (at that pace, ${fmtN(goal)} pages on ` +
                 `${esc(nice(WD.add(F.today, Math.ceil((goal - rp) / perDayNow))))}).`
               : '.')
-          : ' How fast it grows shows here after a few days.') +
+          : main
+            ? ''
+            : ' How fast it grows shows here after a few days.') +
         `</div></div>`;
     }
 
@@ -451,8 +472,9 @@ const WST = (function () {
           ser,
           {
             marks,
-            hlines: goal ? [{ v: goal, t: 'Goal: ' + fmtN(goal) + ' pages' }] : [],
-            min: goal,
+            // a goal in main text pages is not on this scale
+            hlines: goal && !main ? [{ v: goal, t: 'Goal: ' + fmtN(goal) + ' pages' }] : [],
+            min: main ? 0 : goal,
             label: 'The report in normal pages over time',
             fmt: (v) => fmt1(v) + ' pages',
           },
@@ -718,7 +740,13 @@ const WST = (function () {
           )
           .join('') +
         `</select></label>` +
-        `<label class="st-f"><span>Page goal (normal pages)</span><input type="number" min="0" ` +
+        `<label class="st-f"><span>Count pages as</span><select data-f="count">` +
+        `<option value="">Normal pages (2400 characters)</option>` +
+        `<option value="main"${s.count === 'main' ? ' selected' : ''}>Main text pages ` +
+        `(AAU template)</option></select><small>Main text pages: the pages numbered 1, 2, 3 …, ` +
+        `without the front pages, references and appendix. They are counted from the preview, ` +
+        `so open the report once to count them.</small></label>` +
+        `<label class="st-f"><span>Page goal</span><input type="number" min="0" ` +
         `max="2000" step="1" data-f="goal" value="${esc(s.goal || '')}" ` +
         `placeholder="For example 80">` +
         `</label>` +
@@ -740,6 +768,7 @@ const WST = (function () {
           start: WD.validDay(q('start').value) ? q('start').value : null,
           report: q('report').value || null,
           goal: Math.max(0, Math.min(2000, Math.round(+q('goal').value || 0))) || null,
+          count: q('count').value === 'main' ? 'main' : null,
         });
     });
     if (!v) return;

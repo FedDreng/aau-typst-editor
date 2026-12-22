@@ -52,6 +52,7 @@ const IC = {
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  dl: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>',
 };
 IC.pencil =
   '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4"/></svg>';
@@ -143,12 +144,14 @@ function treeHtml(ed) {
             `<div class="tr asset ${it.n === viewing ? 'on' : ''}" tabindex="0" role="button" data-act="viewasset" data-n="` +
             `${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">` +
             `${fileIcon(it.n, 'a')}</span><span class="nm">${esc(it.b)}</span>` +
+            `<span class="ias">${dlAct(it.n)}` +
             (ed
-              ? `<span class="ias"><button class="ia" data-act="renasset" data-n="${esc(it.n)}` +
+              ? `<button class="ia" data-act="renasset" data-n="${esc(it.n)}` +
                 `" title="Rename" aria-label="Rename">${IC.pencil}</button>` +
                 `<button class="ia" data-act="delasset" data-n="${esc(it.n)}" title="Delete">` +
-                `${IC.x}</button></span>`
+                `${IC.x}</button>`
               : '') +
+            '</span>' +
             `</div>`;
       }
     }
@@ -238,7 +241,8 @@ function ghHtml(ed) {
     h +=
       `<div class="rrepo">${GI.repo}<a href="${esc(r.url)}" target="_blank" rel="noopener">` +
       `${esc(repoName(r.url))}</a></div><span class="pill">branch <b>` +
-      `${esc(r.branch)}</b></span>`;
+      `${esc(r.branch)}</b></span>` +
+      lastPushHtml(ri);
     if (vcBusy)
       h += `<p class="st" style="margin-top:12px"><span class="spin"></span>${esc(vcBusy)}</p>`;
     else if (ed && ri.canSync)
@@ -264,6 +268,29 @@ function ghHtml(ed) {
   }
   return h + '</div>';
 }
+// "Last pushed 2 h ago by Ana" under the repository. The time is kept in data-t, so the
+// timer below can count it up without drawing the whole panel again.
+function lastPushHtml(ri) {
+  if (!ri.pushedAt) return '<p class="hint ghlast">Not pushed from here yet</p>';
+  const who = ri.pushedBy ? ' by ' + esc(ri.pushedBy) : '';
+  return (
+    `<p class="hint ghlast" title="${esc(new Date(ri.pushedAt).toLocaleString())}">` +
+    `Last pushed <span data-t="${ri.pushedAt}">${pushAgo(ri.pushedAt)}</span>${who}</p>`
+  );
+}
+function pushAgo(t) {
+  const s = Math.max(0, (Date.now() - t) / 1000),
+    n = (v, w) => Math.round(v) + ' ' + w + (Math.round(v) === 1 ? '' : 's') + ' ago';
+  if (s < 45) return 'just now';
+  if (s < 3600) return n(s / 60, 'minute');
+  if (s < 86400) return n(s / 3600, 'hour');
+  if (s < 86400 * 60) return n(s / 86400, 'day');
+  return 'on ' + new Date(t).toLocaleDateString();
+}
+setInterval(() => {
+  for (const el of document.querySelectorAll('.ghlast [data-t]'))
+    el.textContent = pushAgo(+el.dataset.t);
+}, 30000);
 document.addEventListener('click', (e) => {
   if (ghMenu && !e.target.closest('.ghmenu,[data-act=ghmenu]')) {
     ghMenu = false;
@@ -476,7 +503,8 @@ function updateGitBtn() {
   if (vcBusy) gi.innerHTML = '<span class="spin"></span>';
   else if (!gi.querySelector('svg')) gi.innerHTML = GHI.replace('class="gh"', '');
   const nm = repoName(r.url) + ' (' + r.branch + ')';
-  w.title = vcBusy || 'GitHub: ' + nm;
+  const last = remoteInfo.pushedAt ? ' · last pushed ' + pushAgo(remoteInfo.pushedAt) : '';
+  w.title = vcBusy || 'GitHub: ' + nm + last;
   $('gitpush').title = 'Push to ' + nm;
   $('gitpull').title = 'Pull from ' + nm;
   w.classList.toggle('busy', !!vcBusy);
@@ -532,7 +560,7 @@ function render(force) {
         `<div class="fh"><h3>Files</h3>` +
         (ed
           ? `<span class="fbtns">` +
-            `<button class="ib" data-act="newfile" title="New file" aria-label="New file">` +
+            `<button class="ib" data-act="newfile" title="New file or folder" aria-label="New file or folder">` +
             `${IC.newfile}</button>` +
             `<button class="ib" data-act="newdir" title="New folder" aria-label="New folder">` +
             `${IC.newdir}</button>` +
@@ -616,24 +644,126 @@ function render(force) {
 async function loadLists() {
   if (me && mode === 'dash') await loadDash(true);
 }
+// File names are kept simple (a-z, numbers, spaces, - _ . and folders with /), as on the server
+// and in git. People often type something else, so instead of saying no, the name is made to
+// fit, much like an imported .zip: "Afgrænsning" becomes "Afgraensning.typ", "Kapitel 1:
+// Intro" becomes "Kapitel 1 Intro.typ", and a name with no ending gets one ("chapter1" becomes
+// "chapter1.typ"; "Chapter 1.2" too, as ".2" is no ending a file can have here).
+const NAME_TRANSLIT = { æ: 'ae', Æ: 'Ae', ø: 'oe', Ø: 'Oe', å: 'aa', Å: 'Aa', ß: 'ss' };
+const KNOWN_ENDING = /\.(typ|bib|yml|yaml|csv|json|txt|md|final|png|jpe?g|gif|svg|webp|pdf)$/i;
+// one folder or file name made to fit: "Afgrænsning: del 1" -> "Afgraensning del 1"
+const cleanNamePart = (p) =>
+  p
+    .replace(/[æÆøØåÅß]/g, (c) => NAME_TRANSLIT[c])
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // é -> e
+    .replace(/[^\w\- .]/g, '') // ( ) : ? and the like are left out
+    .replace(/\.{2,}/g, '.')
+    .replace(/-{2,}/g, '-')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+    .replace(/^[.-]+|[.]+$/g, '')
+    .trim();
+// a path typed by someone, made to fit, folder by folder
+const cleanPath = (n) =>
+  String(n || '')
+    .replace(/\\/g, '/')
+    .split('/')
+    .map(cleanNamePart)
+    .filter(Boolean);
+function withEnding(n, ext = '.typ') {
+  const parts = cleanPath(n),
+    last = parts.pop();
+  if (!last) return '';
+  return [...parts, KNOWN_ENDING.test(last) ? last : last + ext].join('/');
+}
+// Make a folder from a typed name ("chapters", "assets/images", "chapters/"), and open it
+function makeDir(n) {
+  n = String(n).trim();
+  const d = cleanPath(n).join('/');
+  if (!d || !/^(?!.*\.\.)[\w\- .]+(\/[\w\- .]+)*$/.test(d))
+    return toast('That name cannot be used for a folder. Try a name like chapters');
+  dirs.set(d, true);
+  // a folder made inside a closed one would not be seen, so open it and those above it
+  const parts = d.split('/');
+  parts.forEach((_, i) => closedDirs.delete(parts.slice(0, i + 1).join('/')));
+  saveClosedDirs();
+  render(true);
+  if (d !== n.replace(/^\/+|\/+$/g, '')) toast('Named it ' + d);
+  else toast('Made the folder ' + d);
+}
+// After making or renaming a file: say what name it got, if that is not just what was typed
+function saidName(typed, made) {
+  if (String(typed).trim() !== made)
+    toast(
+      'Named it ' +
+        made +
+        (/\.typ$/i.test(made) && !/\.typ\s*$/i.test(typed)
+          ? ' (a document needs .typ at the end)'
+          : ''),
+    );
+}
 const fileRe = /^(?!.*\.\.)[\w\- .]+(\/[\w\- .]+)*\.(typ|bib|yml|yaml|csv|json|txt|md|final)$/i;
+// the download button of a file in the list (for everyone who can see the project)
+const dlAct = (n) =>
+  `<button class="ia" data-act="dlfile" data-n="${esc(n)}" title="Download this file" ` +
+  `aria-label="Download ${esc(n)}">${IC.dl}</button>`;
+// Saves one file of the project on the computer: a text file as it is in the editor, an
+// uploaded file (picture, PDF…) as it is on the server.
+async function downloadFile(n) {
+  if (!proj || !files) return;
+  let blob;
+  try {
+    if (files.has(n)) blob = new Blob([files.get(n).toString()], { type: 'text/plain' });
+    else
+      blob = new Blob([
+        await api('GET', `asset/${proj.code}/${encodeURIComponent(n)}`, null, 'bin'),
+      ]);
+  } catch (e) {
+    return toast(e.message || 'That file could not be downloaded');
+  }
+  const a = document.createElement('a'),
+    u = URL.createObjectURL(blob);
+  a.href = u;
+  a.download = n.split('/').pop();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
 const acts = {
   file: (el) => openFile(el.dataset.n),
+  dlfile: (el) => downloadFile(el.dataset.n),
   prevfile: (el) =>
     setPreview(el.dataset.n === previewName() && el.dataset.n !== mainName() ? null : el.dataset.n),
   setmain: (el) => setMain(el.dataset.n),
   viewasset: (el) => viewAsset(el.dataset.n),
   async newfile() {
-    const n = await askText('New file', {
+    let n = await askText('New file or folder', {
       placeholder: 'chapter1.typ',
-      ok: 'Create',
-      label: 'Use it from main.typ with #include "chapter1.typ"',
+      ok: 'Create file',
+      alt: 'Create folder',
+      altEnd: '/',
+      label:
+        'Use a file from main.typ with #include "chapter1.typ". The .typ is added if you leave ' +
+        'it out, and letters like æ ø å become ae oe aa. To put it in a folder, write ' +
+        'chapters/chapter1. A name ending in / is a folder.',
     });
     if (!n) return;
-    if (!fileRe.test(n)) return say('Use letters/numbers and an extension like .typ');
-    if (files.has(n)) return say('File exists');
+    if (/\/\s*$/.test(n)) return makeDir(n);
+    const typed = n;
+    n = withEnding(n);
+    if (/\.(png|jpe?g|gif|svg|webp|pdf)$/i.test(n))
+      return toast('Pictures and PDFs are added with Upload, not as a new file');
+    if (!fileRe.test(n))
+      return toast('That name cannot be used for a file. Try a name like chapter1');
+    if (files.has(n)) {
+      openFile(n);
+      return toast(n + ' is already there, so it is opened');
+    }
     files.set(n, new Y.Text(''));
     openFile(n);
+    saidName(typed, n);
   },
   renfile: (el) => renameItem(el.dataset.n),
   renasset: (el) => renameItem(el.dataset.n),
@@ -660,29 +790,33 @@ const acts = {
     upMenu(el, el.dataset.p + '/');
   },
   async dirnew(el) {
-    const n = await askText('New file in ' + el.dataset.p + '/', {
+    const n = await askText('New file or folder in ' + el.dataset.p + '/', {
       placeholder: 'notes.typ',
-      ok: 'Create',
+      ok: 'Create file',
+      alt: 'Create folder',
+      altEnd: '/',
     });
     if (!n) return;
-    const full = el.dataset.p + '/' + n;
-    if (!fileRe.test(full)) return say('Use letters/numbers and an extension like .typ');
-    if (files.has(full)) return say('File exists');
+    if (/\/\s*$/.test(n)) return makeDir(el.dataset.p + '/' + n);
+    const name = withEnding(n),
+      full = el.dataset.p + '/' + name;
+    if (!name || !fileRe.test(full))
+      return toast('That name cannot be used for a file. Try a name like notes');
+    if (files.has(full)) {
+      openFile(full);
+      return toast(full + ' is already there, so it is opened');
+    }
     files.set(full, new Y.Text(''));
     openFile(full);
+    saidName(n, name);
   },
   async newdir() {
-    const n = (
-      (await askText('New folder', {
-        placeholder: 'assets/images',
-        ok: 'Create',
-        label: 'Folder names can be nested, like assets/images',
-      })) || ''
-    ).replace(/^\/+|\/+$/g, '');
-    if (!n) return;
-    if (!/^(?!.*\.\.)[\w\- .]+(\/[\w\- .]+)*$/.test(n))
-      return say('Use letters, numbers, spaces, - and _ in folder names');
-    dirs.set(n, true);
+    const n = await askText('New folder', {
+      placeholder: 'assets/images',
+      ok: 'Create',
+      label: 'Folder names can be nested, like assets/images',
+    });
+    if (n) makeDir(n);
   },
   async deldir(el) {
     const p = el.dataset.p,
@@ -878,6 +1012,8 @@ const acts = {
     render(true);
     try {
       const r = await api('POST', `git/${proj.code}/push`, { message: m, force: force === true });
+      if (r && r.pushedAt)
+        Object.assign(remoteInfo, { pushedAt: r.pushedAt, pushedBy: r.pushedBy });
       toast(
         r && r.result === 'forced'
           ? 'Force pushed: GitHub now matches this project'

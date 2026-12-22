@@ -1,6 +1,6 @@
 /*
- * The preview: separate pages with gaps between them; double-click text to jump
- * to the source.
+ * Putting a whole preview on the page: separate pages with gaps between them, with scripts and
+ * unsafe links taken out. After an edit, preview-diff.js changes only what is new.
  */
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -17,12 +17,17 @@ function cleanSvg(root) {
   root.querySelectorAll('a[target]').forEach((a) => a.setAttribute('rel', 'noopener noreferrer'));
   root.querySelectorAll('*').forEach((n) => {
     for (const a of [...n.attributes]) {
+      // (a browser leaves out spaces, tabs and line breaks in a link, so "java\tscript:" runs too;
+      // only the start of a long value is looked at)
       const k = a.name.toLowerCase(),
-        v = a.value.trim().toLowerCase();
+        v = a.value
+          .slice(0, 4096)
+          .replace(/[\x00-\x20]/g, '')
+          .toLowerCase();
       if (
         k.startsWith('on') ||
         ((k === 'href' || k === 'xlink:href' || k === 'src') &&
-          /^(javascript|vbscript|data:text\/html)/.test(v))
+          (/^(javascript|vbscript|data:text\/html)/.test(v) || (!v && a.value.length > 4096)))
       )
         n.removeAttribute(a.name);
     }
@@ -30,7 +35,15 @@ function cleanSvg(root) {
 }
 function renderPreview(text) {
   wcSoon();
-  if (text.length > 4e6 && !supLimited()) {
+  // pictures become links first (see preview-images.js); new ones take a moment, once
+  const t = pvImgLinks(text);
+  return t.then ? t.then(renderPreviewText) : renderPreviewText(t);
+}
+// A preview of more than a few pages is updated page by page: only the pages that changed are
+// built again (long-documents.js). Building all of them on every compile (an 18-page report is
+// 3 MB of SVG and 43 000 elements) made typing lag.
+function renderPreviewText(text) {
+  if (text.length > 5e5 && !supLimited()) {
     const r = renderPreviewBig(text).catch((e) => {
       pvPrev = [];
       return false;
@@ -68,19 +81,11 @@ function renderPreviewSmall(text) {
   const frag = document.createDocumentFragment();
   frag.appendChild(root);
   pages.forEach((p, i) => {
-    if (keepPg && !keepPg.has(i)) return;
-    const w = parseFloat(p.getAttribute('data-page-width')) || 595,
-      h = parseFloat(p.getAttribute('data-page-height')) || 842;
-    const s = document.createElementNS(SVGNS, 'svg');
-    s.setAttribute('class', 'pg');
-    s.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    s.style.aspectRatio = w + ' / ' + h;
-    p.setAttribute('transform', 'translate(0, 0)');
-    s.appendChild(p);
-    frag.appendChild(s);
+    if (!keepPg || keepPg.has(i)) frag.appendChild(pvWrapPage(p)); // (preview-diff.js)
   });
   const sl = host.scrollLeft;
-  host.replaceChildren(frag);
+  pvPages().replaceChildren(frag); // (the zoom's box, see panes-and-zoom.js)
+  pvSync();
   host.scrollTop = st;
   host.scrollLeft = sl;
 }

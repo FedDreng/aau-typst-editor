@@ -66,7 +66,15 @@ function modal(build) {
 }
 const askText = (
   title,
-  { value = '', placeholder = '', ok = 'OK', label = '', secret = false } = {},
+  {
+    value = '',
+    placeholder = '',
+    ok = 'OK',
+    label = '',
+    secret = false,
+    alt = '',
+    altEnd = '',
+  } = {},
 ) =>
   modal((c, done) => {
     c.innerHTML =
@@ -74,23 +82,27 @@ const askText = (
       (label ? `<p class="mm">${esc(label)}</p>` : '') +
       `<input type="${secret ? 'password' : 'text'}" value="${esc(value)}" placeholder="${esc(placeholder)}` +
       `" autocomplete="off" spellcheck="false"><div class="row">` +
-      `<button data-r="x">Cancel</button><button class="primary" data-r="ok">` +
-      `${esc(ok)}</button></div>`;
+      `<button data-r="x">Cancel</button>` +
+      (alt ? `<button data-r="alt">${esc(alt)}</button>` : '') +
+      `<button class="primary" data-r="ok">${esc(ok)}</button></div>`;
     const i = c.querySelector('input');
     i.focus();
     i.select();
-    const go = () => {
+    // alt: a second way to answer; its answer is the text with altEnd added (for the New file
+    // dialog: "Create folder" answers "name/", and a name ending in / is a folder)
+    const go = (end = '') => {
       const v = i.value.trim();
-      if (v) done(v);
+      if (v) done(v.endsWith(end) ? v : v + end);
       else i.focus();
     };
+    if (alt) c.querySelector('[data-r=alt]').onclick = () => go(altEnd);
     i.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
         go();
       }
     });
-    c.querySelector('[data-r=ok]').onclick = go;
+    c.querySelector('[data-r=ok]').onclick = () => go();
     c.querySelector('[data-r=x]').onclick = () => done(null);
   });
 const askConfirm = async (title, message, { ok = 'OK', danger = false } = {}) =>

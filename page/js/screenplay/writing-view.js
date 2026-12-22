@@ -31,7 +31,7 @@ function spBuild() {
   </div>
   <div class="spmain">
     <div class="spstage"><div class="spscroll" id="spscroll"><div class="spsheet"><div id="spdoc" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Screenplay"></div></div></div>
-      <div class="sppanel" id="sppanel" hidden></div><aside class="spinsp" id="spinsp" hidden></aside><div class="spsug" id="spsug" hidden></div></div></div>
+      <div class="sppanel" id="sppanel" hidden></div><aside class="spinsp" id="spinsp" hidden></aside><div class="spsugbox" id="spsug" hidden></div></div></div>
   <div class="spstat">
     <span id="spstat"></span>
     <span class="spgrow"></span>

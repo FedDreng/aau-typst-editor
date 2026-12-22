@@ -35,15 +35,32 @@
   --notch: #3b3f52;
   --fold-t: #5b6278;
 }
+/* The zoom (panes-and-zoom.js): pvz holds the pages at 100 % and is scaled with a transform; pvs
+   around it has the scaled size, so the preview scrolls as far as the pages reach. It clips the
+   unscaled box (bigger than the pages when zoomed out), but not the pages' shadows. */
+#view .pvs {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 24px;
+}
+#view .pvz {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
 #view .pg {
   display: block;
-  width: calc(100% * var(--z, 1));
-  max-width: calc(820px * var(--z, 1));
+  width: 100%;
   height: auto;
-  margin: 0 auto 22px;
+  /* the gap is scaled with the pages, so zooming keeps the place under the pointer */
+  margin: 0 0 22px;
   background: #fff;
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
   overflow: hidden;
+  /* the browser skips what is in the pages out of view (their size comes from their aspect-ratio),
+     so zooming, scrolling and edits cost the same in a long report as in a short one */
+  content-visibility: auto;
 }
 #view svg.typst-defs {
   position: absolute;
@@ -215,20 +232,59 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Collaborators' name tags (see name-tags.js): open while the person moves or types, otherwise
+   folded into a small coloured flag on top of their cursor. Hovering opens it too.
+   Hovering must not make it flash: the open tag reaches down to the cursor with a see-through
+   strip (the 2px under its colour), so it covers all of the folded flag at every moment of
+   opening, and the mouse stays on it. Before, the tag grew upwards off a mouse at the flag's
+   bottom edge, folded, was under the mouse again, opened ... And it folds only a moment after
+   the mouse left, so passing over the thin cursor line doesn't make it blink. */
 .cm-ySelectionInfo {
   opacity: 1 !important;
   padding: 1px 6px !important;
   border-radius: 4px 4px 4px 0;
   font:
-    600 11px system-ui,
+    600 11px/13px system-ui,
     sans-serif !important;
-  top: -1.55em !important;
+  top: -17px !important;
+  height: 17px;
+  border-bottom: 2px solid transparent;
+  background-clip: padding-box;
+  box-sizing: border-box;
+  max-width: 20em;
+  overflow: hidden;
   white-space: nowrap;
   z-index: 5;
+  transition:
+    max-width 0.25s ease,
+    height 0.25s ease,
+    top 0.25s ease,
+    padding 0.25s ease,
+    border-bottom-width 0.25s ease,
+    color 0.15s ease !important;
+}
+.cm-ySelectionCaret:not(.open):not(:hover) > .cm-ySelectionInfo {
+  max-width: 7px;
+  height: 7px;
+  top: -7px !important;
+  padding: 0 !important;
+  border-bottom-width: 0;
+  color: transparent;
+  transition-delay: 0.3s !important; /* (folding waits; opening doesn't) */
+}
+/* The folded flag takes the place of the round dot the editor puts on the cursor. */
+.cm-ySelectionCaretDot {
+  display: none;
 }
 .cm-ySelectionCaret {
   margin-left: -1px;
   margin-right: -1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* no movement, but folding still waits a moment */
+  .cm-ySelectionInfo {
+    transition-duration: 0s !important;
+  }
 }
 @media (max-width: 760px) {
   .tiles {

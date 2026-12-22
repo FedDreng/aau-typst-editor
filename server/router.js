@@ -91,6 +91,9 @@ function serveStatic(req, res, p, u) {
   } else if (p === '/spell-worker.js') {
     file = path.join(APP_DIR, 'spell-worker.js');
     cc = 'no-cache';
+  } else if (p === '/typst-worker.js') {
+    file = path.join(APP_DIR, 'page', 'typst-worker.js');
+    cc = 'no-cache';
   } else if ((m = /^\/dict\/([a-z]{2}(?:-[a-z]{2})?\.(?:aff|dic))$/.exec(p))) {
     file = path.join(APP_DIR, 'dict', m[1]);
     cc = 'public, max-age=604800';
@@ -133,7 +136,7 @@ const BODY_LIMIT = {
   avatar: 4e5,
   teamavatar: 4e5,
   thumb: 5e5,
-  s: 64e3,
+  s: 12e6, // survey answers; a text file question can bring up to 2 MB of text
   sv: 2e5,
   svconsent: 12e6,
 };

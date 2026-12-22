@@ -1392,3 +1392,379 @@
 .sv-tm .ws-ml {
   max-height: min(500px, 74vh);
 }
+
+/* ---- the dialog that adds a piece of a survey to the report (survey-data.js, addDialog) ---- */
+.modal .card.sva {
+  width: min(600px, calc(100vw - 24px));
+  max-height: min(760px, calc(100vh - 40px));
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.sva-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 4px 18px;
+}
+.sva-head > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sva-head b {
+  font-size: 16px;
+}
+.sva-sub {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sva-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.sva-x {
+  align-self: flex-start;
+}
+.sva-where {
+  margin: 0;
+  padding: 0 18px 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border);
+}
+.sva-where code {
+  font-size: 12px;
+}
+/* the list is the part that scrolls, so it must be allowed to shrink. finishing-touches.css keeps
+   every part of a dialog card from shrinking (`.modal .card > *`), so this rule is more specific */
+.modal .card.sva > .sva-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 18px 14px;
+}
+.sva h4 {
+  margin: 14px 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sva-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sva-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+.sva-card > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sva-card b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.sva-card small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.sva-ci {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.sva svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sva-card:hover,
+.sva-card:focus-visible,
+.sva-op:hover,
+.sva-op:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  outline: none;
+}
+.sva-qh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sva-qh h4 {
+  flex: 1;
+}
+.sva-find {
+  width: 190px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.sva-qs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sva-qs li {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.sva-qs li[hidden] {
+  display: none;
+}
+.sva-qt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sva-n {
+  flex: none;
+  min-width: 20px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sva-tt {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.sva-ty {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.sva-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0 28px;
+}
+.sva-op {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.sva-op svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+.sva-none {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sva-code {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 3%, var(--panel));
+}
+.sva-code span {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sva-code code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+@media (max-width: 520px) {
+  .sva-cards {
+    grid-template-columns: 1fr;
+  }
+  .sva-ops {
+    margin-left: 0;
+  }
+  .sva-find {
+    width: 140px;
+  }
+}
+
+/* ---- the survey button's dialog: the surveys of the project (survey-data.js, mainDialog) ---- */
+.modal .card.svm {
+  width: min(520px, calc(100vw - 24px));
+}
+.modal .card.svm > .sva-body {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+.svm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.svm-list li {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.svm-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.svm-top b {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svm-st {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.svm-st svg {
+  width: 13px;
+  height: 13px;
+}
+.svm-st.new {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.svm-st.ok,
+.svm-st.lock {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.svm-meta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svm-meta code {
+  font-size: 11.5px;
+}
+.svm-note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.svm-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.svm-acts:empty {
+  display: none;
+}
+.svm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.svm-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.svm-btn:hover,
+.svm-btn:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.svm-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.svm-btn.primary:hover,
+.svm-btn.primary:focus-visible {
+  filter: brightness(1.08);
+}
+.svm-foot {
+  display: flex;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 3%, var(--panel));
+}

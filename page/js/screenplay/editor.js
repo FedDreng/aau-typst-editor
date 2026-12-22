@@ -877,7 +877,12 @@ function spCopy(e, cut) {
     return; /* inside one block the browser's own copy and cut do the job */
   const bl = spSelBlocks(r);
   e.clipboardData.setData('application/x-final-blocks', JSON.stringify(bl));
-  e.clipboardData.setData('text/plain', FL.toFountain(FL.newDoc({ blocks: bl, title: '' })).trim());
+  // Plain text for other apps, as Fountain. Only the lines you picked: a new doc fills in
+  // "Untitled screenplay" and "Written by", and that title page must not come along.
+  const d = FL.newDoc({ blocks: bl });
+  d.title = '';
+  d.meta = {};
+  e.clipboardData.setData('text/plain', FL.toFountain(d).trim());
   e.preventDefault();
   if (cut && spCan()) spDelSel(r);
 }

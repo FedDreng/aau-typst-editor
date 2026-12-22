@@ -83,7 +83,9 @@ async function uploadFiles(fl, prefix = '', policy) {
   }
   return added;
 }
+// with a / in front, so the path works from a file in any folder
 function imageSnippet(n, kind) {
+  n = '/' + n;
   if (kind === 'sized') return `#image("${n}", width: 100%)`;
   if (kind === 'figure') return `#figure(\n  image("${n}", width: 80%),\n  caption: [Caption],\n)`;
   return `#image("${n}")`;
@@ -117,13 +119,13 @@ async function handleDrop(fl, pos, prefix = '') {
         {
           v: 'image',
           t: 'Insert as image',
-          d: '#image("' + (nm || 'name.png') + '")',
+          d: '#image("/' + (nm || 'name.png') + '")',
           primary: true,
         },
         {
           v: 'sized',
           t: 'Insert as full-width image',
-          d: '#image("' + (nm || 'name.png') + '", width: 100%)',
+          d: '#image("/' + (nm || 'name.png') + '", width: 100%)',
         },
         {
           v: 'figure',

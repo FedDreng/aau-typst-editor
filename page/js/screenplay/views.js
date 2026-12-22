@@ -13,7 +13,7 @@ function spPanelSoon() {
   }, 250);
 }
 const spChip = (n) => `<span class="spchip">${esc(n)}</span>`;
-const spField = (l, h) => `<label class="spf"><span>${l}</span>${h}</label>`;
+const spField = (l, h) => `<label class="spfield"><span>${l}</span>${h}</label>`;
 function spPanelPaint() {
   const p = spEl('sppanel');
   if (!p || !spDoc) return;
@@ -161,10 +161,10 @@ function spEntCard(kind, name, meta, share, rec, can, more) {
       : '') +
     (more ? `<div class="spmore">${more}</div>` : '') +
     (rec
-      ? `<div class="spgrid"><label class="spf"><span>${lab[0]}</span>` +
+      ? `<div class="spgrid"><label class="spfield"><span>${lab[0]}</span>` +
         `<textarea data-k="${kind}" data-id="${esc(rec.id)}" data-f="desc" placeholder="${lab[1]}" ` +
         `${can ? '' : 'readonly'}>${esc(rec.desc || '')}</textarea></label>` +
-        `<label class="spf"><span>Notes</span><textarea data-k="${kind}" data-id="${esc(rec.id)}` +
+        `<label class="spfield"><span>Notes</span><textarea data-k="${kind}" data-id="${esc(rec.id)}` +
         `" data-f="notes" placeholder="Anything to remember" ` +
         `${can ? '' : 'readonly'}>${esc(rec.notes || '')}</textarea></label>` +
         `</div>`
@@ -429,6 +429,10 @@ function spExportHtml() {
         screenplay are inserted right there.</p>
       <textarea class="mono" readonly rows="2" data-sel>${esc(spSnip())}</textarea>
       <div class="sprow"><button data-a="copysnip">Copy</button>${can ? '<button data-a="addmain">Add to main.typ</button>' : ''}</div>
+      <p class="spdim">In a report (for example its appendix), <code>heading: [Manuscript]</code> puts a
+        chapter heading on the title page (or, with <code>title-page: false</code>, on the first page of the
+        script), numbered and in the table of contents:
+        <code>#screenplay(json("/script.final"), title-page: false, heading: [Manuscript])</code></p>
       <p class="spdim">${hasLib ? 'The layout file <b>screenplay.typ</b> is in this project. You can edit it to change the look.' : '<b>screenplay.typ</b> is missing from this project, so the PDF cannot be built.'}${!hasLib && can ? ' <button data-a="addlib">Add it</button>' : ''}</p></article>
   </div>`;
 }

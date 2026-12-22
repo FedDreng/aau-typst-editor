@@ -63,7 +63,7 @@
 </div></div>
 <div id="unaff">Unofficial student project - not affiliated with Aalborg University (AAU) or Typst</div>
 <header>
-  <div class="logo"><img class="lg" alt="">AAU <span>Typst Editor</span></div>
+  <div class="logo"><img class="lg" alt=""><span class="lt">AAU <span>Typst Editor</span></span></div>
   <span class="vsep" id="hsep"></span>
   <button id="back" title="Back to all projects"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg><span>Projects</span></button>
   <span id="htitle"></span>
@@ -112,6 +112,7 @@
         <button id="bmbtn" title="Bookmark this line (Ctrl/Cmd+Alt+B)" aria-label="Bookmark this line"><svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button>
         <button id="bibbtn" title="Add a reference (BibTeX)" aria-label="Add a reference"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6"/></svg></button>
         <button id="tblbtn" title="Table editor" aria-label="Table editor"><svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4 10h16M4 14.5h16M9.5 10v9"/></svg></button>
+        <button id="chartbtn" title="Chart: bars or lines from your numbers (click inside a chart to edit it)" aria-label="Chart editor"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M8.5 16v-4M13 16V7.5M17.5 16v-6.5"/></svg></button>
         <button id="cbtn" title="Comment on selection (Ctrl/Cmd+Shift+L)" aria-label="Add comment"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5zM12 7.5v6M9 10.5h6"/></svg></button>
         <span id="conn"></span>
       </span>
@@ -122,7 +123,7 @@
   <div id="divider" class="grip" title="Drag to resize"></div>
   <section class="pane" style="position:relative">
     <div class="bar">
-      <span>Preview <small id="pvnote" style="opacity:.7">· double-click text, or click a picture or table, to jump to the source</small></span>
+      <span id="pvtitle">Preview <small id="pvnote" style="opacity:.7" title="Double-click text, or click a picture or table, to jump to that place in the source">· double-click to jump to the source</small></span>
       <span class="zc">
         <button type="button" id="pvfol" class="ia" title="Preview follows your cursor in the markup" aria-label="Preview follows your cursor" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
         <span id="zoomctl">
@@ -133,7 +134,7 @@
         </span>
         <button id="svbtn" hidden title="Surveys" aria-label="Survey data for your report"><svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17.5" rx="2.4"/><path d="M8.5 3.5V2.5h7v1M8.5 9.5h.01M8.5 13.5h.01M8.5 17.5h.01M11.5 9.5h4M11.5 13.5h4M11.5 17.5h2.5"/></svg><b hidden></b></button>
         <button id="errbtn" title="Show errors" aria-label="Show errors"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg><b>1</b></button>
-        <span id="status">Loading compiler…</span>
+        <span id="status" data-s="busy" title="Loading the Typst compiler…"><i aria-hidden="true"></i><span class="sr" role="status">Loading the Typst compiler…</span><span class="say"></span></span>
       </span>
     </div>
     <div id="view"><div id="msg">Loading the Typst compiler…</div></div>
@@ -155,6 +156,7 @@
 // include js/app/login.js
 // include js/app/wrapped.js
 // include js/editor/table-editor.js
+// include js/editor/chart-editor.js
 // include js/editor/bibtex.js
 // include js/editor/bookmarks.js
 // include js/editor/main-document.js
@@ -192,18 +194,28 @@
 // include js/screenplay/panel.js
 // include js/screenplay/views.js
 // include js/screenplay/open-close.js
+// include js/editor/preview-images.js
+// include js/editor/picture-copies.js
 // include js/editor/long-documents.js
+// include js/editor/preview-diff.js
 // include js/editor/move-files.js
 // include js/workspace/prefetch.js
 // include js/app/dropdowns.js
-// include js/editor/font-and-follow.js
+// include js/editor/editor-font.js
+// include js/editor/follow-match.js
+// include js/editor/follow-cursor.js
+// include js/editor/name-tags.js
+// include js/editor/people-bar.js
 // include js/app/login-actions.js
 // include js/app/accounts.js
 // include js/app/projects.js
 // include js/editor/sidebar.js
 // include js/editor/history.js
 // include js/editor/preview-cache.js
+// include js/editor/error-list.js
+// include js/editor/typst-queue.js
 // include js/editor/compile.js
+// include js/editor/downloads.js
 // include js/dashboard/dashboard.js
 // include js/app/dialogs.js
 // include js/editor/uploads.js
@@ -212,6 +224,7 @@
 // include js/editor/comments.js
 // include js/editor/outline.js
 // include js/editor/panes-and-zoom.js
+// include js/editor/text-to-source.js
 // include js/dashboard/thumbnails.js
 // include js/editor/citations.js
 // include js/app/boot.js

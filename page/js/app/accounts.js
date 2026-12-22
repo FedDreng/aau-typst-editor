@@ -4,6 +4,7 @@
  */
 
 const avCache = new Map();
+const avLoading = new Map(); // pictures being fetched now, so one is never fetched twice at once
 // a colour sent by somebody else's browser, if it really is just a colour (else '')
 const safeColor = (c) =>
   typeof c === 'string' && /^(#[0-9a-f]{3,8}|hsla?\([\d.\s%,\/]+\))$/i.test(c) ? c : '';
@@ -43,19 +44,23 @@ function fillAvatars(root) {
     let u = avCache.get(k);
     if (!tc && !/^[0-9a-f]{16}$/.test(el.dataset.ah || '')) return;
     if (!u) {
-      try {
-        const r = await fetch(
+      if (!avLoading.has(k)) {
+        const url =
           (tc ? '/api/teamavatar/' + encodeURIComponent(tc) : '/api/avatar/' + el.dataset.ah) +
-            '?v=' +
-            encodeURIComponent(el.dataset.av || 0),
-          { headers: { Authorization: 'Bearer ' + token } },
-        );
-        if (!r.ok) return;
-        u = URL.createObjectURL(await r.blob());
-        avCache.set(k, u);
-      } catch {
-        return;
+          '?v=' +
+          encodeURIComponent(el.dataset.av || 0);
+        const p = fetch(url, { headers: { Authorization: 'Bearer ' + token } })
+          .then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : null))
+          .catch(() => null)
+          .then((got) => {
+            avLoading.delete(k);
+            if (got) avCache.set(k, got);
+            return got;
+          });
+        avLoading.set(k, p);
       }
+      u = await avLoading.get(k);
+      if (!u) return;
     }
     if (!el.querySelector('img')) {
       const i = document.createElement('img');

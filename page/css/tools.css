@@ -145,7 +145,8 @@
 }
 #bmbtn,
 #bibbtn,
-#tblbtn {
+#tblbtn,
+#chartbtn {
   display: inline-flex;
   width: 26px;
   height: 24px;
@@ -159,18 +160,21 @@
   justify-content: center;
 }
 #tblbtn,
-#bibbtn {
+#bibbtn,
+#chartbtn {
   display: none;
 }
 #bmbtn:hover,
 #bibbtn:hover,
-#tblbtn:hover {
+#tblbtn:hover,
+#chartbtn:hover {
   background: rgba(127, 130, 150, 0.2);
   color: var(--text);
 }
 #bmbtn svg,
 #bibbtn svg,
-#tblbtn svg {
+#tblbtn svg,
+#chartbtn svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -279,6 +283,57 @@
 }
 .te tr.hr td input {
   font-weight: 600;
+}
+/* the chart editor: the Bars / Lines switch, a cell that is not a number, the series names */
+.ce-kind {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+  margin-right: 4px;
+}
+.te-tools .ce-kind button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.te-tools .ce-kind button.on {
+  background: var(--accent);
+  color: #fff;
+}
+.te td.ce-bad {
+  background: color-mix(in srgb, #e03131 16%, var(--panel));
+}
+.te th.ce-h {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+  padding-left: 8px;
+}
+.modal .te th input[type="text"] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 8px;
+  font-weight: 600;
+  width: 100%;
+  min-width: 88px;
+  text-align: right;
+}
+.ce-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.ce-row input {
+  max-width: 140px;
+}
+.ce-err {
+  color: #e03131;
+  font-size: 13px;
+  margin: 0;
 }
 .bibk {
   display: flex;
@@ -654,7 +709,7 @@ header .logo {
   cursor: pointer;
   border-radius: 8px;
 }
-header .logo:hover span {
+header .logo:hover .lt span {
   color: var(--text);
 }
 header .logo:focus-visible {

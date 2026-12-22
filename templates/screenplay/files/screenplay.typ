@@ -13,7 +13,7 @@
 //
 //  You may edit this file freely. The editor only replaces it when it comes with a newer
 //  version (the number below), and then keeps your copy as screenplay-old.typ.
-//  final-lib 3
+//  final-lib 5
 // =====================================================================================
 
 #let CW = 7.2pt // width of one character: Courier Prime 12 pt = 10 characters per inch
@@ -233,29 +233,34 @@
 }
 
 // ---------- the page ----------
-#let screenplay-page(S, n, lines, N, total-h) = page(
+// top: what goes above the script on this page (a heading), in `top-h` of room, or none
+#let screenplay-page(S, n, lines, N, total-h, top: none, top-h: 0pt) = page(
   paper: S.paper,
   margin: (top: 1in, left: 1.5in, right: S.right, bottom: S.bottom),
   header: none,
   footer: none,
   {
+    // the heading keeps the look of the document it is in (before the script's own settings)
+    if top != none { block(width: 100%, height: top-h, spacing: 0pt, top) }
     set par(leading: 0pt, spacing: 0pt, justify: false, first-line-indent: 0pt)
     set text(font: S.font, size: 12pt, lang: S.lang, hyphenate: false, fill: black)
     // "Print highlights" switched off: the text is printed without its highlighter colours
     show highlight: it => if S.highlights { it } else { it.body }
-    block(width: 100%, height: total-h, {
+    block(width: 100%, height: total-h - top-h, {
       if S.pageNumbers and n > 1 { place(top + right, dy: -0.5in, box(height: LH, [#n.])) }
       stack(dir: ttb, ..lines.map(row))
     })
   },
 )
 
-#let make-title-page(S, d) = page(
+// head: a heading for the top of the title page (in the report's own style), or none
+#let make-title-page(S, d, head: none) = page(
   paper: S.paper,
   margin: (top: 1in, left: 1.5in, right: S.right, bottom: 1in),
   header: none,
   footer: none,
   {
+    if head != none { head }
     set par(leading: 0pt, spacing: 0pt, justify: false, first-line-indent: 0pt)
     set text(font: S.font, size: 12pt, lang: S.lang, hyphenate: false, fill: black)
     let meta = d.at("meta", default: (:))
@@ -320,7 +325,8 @@
 // =====================================================================================
 //  The screenplay
 // =====================================================================================
-#let screenplay(data, title-page: true, page-numbers: auto) = {
+// the pages of the script (top: a heading for the first page, taking top-lines lines)
+#let screenplay-pages(data, title-page, page-numbers, top, top-lines) = {
   let defaults = (
     sceneNumbers: false,
     sceneSpacing: 2,
@@ -341,6 +347,22 @@
   let N = calc.floor((page-h - 2in) / LH + 0.001)
   S.bottom = page-h - 1in - N * LH - 0.02pt
   let total-h = N * LH
+
+  // Is there a title page? Then the heading goes on it, and the script has every line of its
+  // first page.
+  let has-title = false
+  if title-page {
+    let ttl = data.at("title", default: "")
+    let meta = data.at("meta", default: (:))
+    let any = ttl.trim() != "" or meta.values().any(v => v != none and str(v).trim() != "")
+    has-title = any and S.at("titlePage", default: true)
+  }
+  let title-top = none
+  if has-title and top != none {
+    title-top = top
+    top = none
+    top-lines = 0
+  }
 
   // ---- 1. blocks -> elements made of printed lines
   let blocks = data.at("blocks", default: ()).filter(b => b.at("x", default: "").trim() != "")
@@ -420,7 +442,9 @@
   while k < items.len() and guard < 100000 {
     guard += 1
     let e = items.at(k)
-    let room = N - cur.len()
+    // the first page has the heading at its top
+    let cap = if pages.len() == 0 { N - top-lines } else { N }
+    let room = cap - cur.len()
     let before = if cur.len() == 0 { 0 } else { e.before }
     let len = e.lines.len()
     // a scene heading must be followed by the start of the next element on the same page
@@ -462,21 +486,37 @@
         cur = ()
       } else {
         // nothing fits even on an empty page: place what fits and carry on
-        cur += e.lines.slice(0, calc.min(len, N))
+        cur += e.lines.slice(0, calc.min(len, cap))
         pages.push(cur)
         cur = ()
-        if len > N { items.at(k) = (..e, lines: e.lines.slice(N), before: 0) } else { k += 1 }
+        if len > cap { items.at(k) = (..e, lines: e.lines.slice(cap), before: 0) } else { k += 1 }
       }
     }
   }
   if cur.len() > 0 { pages.push(cur) }
 
   // ---- 3. print
-  if title-page {
-    let ttl = data.at("title", default: "")
-    let meta = data.at("meta", default: (:))
-    let any = ttl.trim() != "" or meta.values().any(v => v != none and str(v).trim() != "")
-    if any and S.at("titlePage", default: true) { make-title-page(S, data) }
+  if has-title { make-title-page(S, data, head: title-top) }
+  // an empty script with a heading still shows the heading
+  if pages.len() == 0 and top != none { pages.push(()) }
+  for (idx, ls) in pages.enumerate() {
+    if idx == 0 and top != none {
+      screenplay-page(S, 1, ls, N, total-h, top: top, top-h: top-lines * LH)
+    } else { screenplay-page(S, idx + 1, ls, N, total-h) }
   }
-  for (idx, ls) in pages.enumerate() { screenplay-page(S, idx + 1, ls, N, total-h) }
+}
+
+// heading: a chapter heading at the top of the title page, or, without a title page, of the first
+// page of the script (for a script in the appendix of a report:
+// #screenplay(json("/script.final"), heading: [Manuscript])).
+// It is a real heading, so it is numbered and in the table of contents like the others.
+#let screenplay(data, title-page: true, page-numbers: auto, heading: none) = {
+  if heading == none { return screenplay-pages(data, title-page, page-numbers, none, 0) }
+  // how many script lines the heading takes, measured where it is (so with the report's style)
+  context {
+    let h = std.heading(level: 1, heading)
+    // the script is 6 inches wide on both paper sizes
+    let tall = measure(block(width: 6in, h)).height
+    screenplay-pages(data, title-page, page-numbers, h, calc.ceil((tall + 1.5 * LH) / LH))
+  }
 }

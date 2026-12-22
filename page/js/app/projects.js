@@ -5,6 +5,7 @@
  */
 
 function teardown() {
+  saveCursor(); // leaving the project: keep where you were
   WS.onClose();
   qnClose();
   lkCloseAll();
@@ -34,7 +35,7 @@ function teardown() {
   pvTok++;
   pvBlank(ready ? 'Opening…' : 'Loading the Typst compiler…');
   clearErr();
-  if (ready) statusEl.textContent = '';
+  if (ready) setStatus('');
   comments = [];
   activeCid = null;
   proj = null;
@@ -44,10 +45,14 @@ function teardown() {
   dirs = null;
   active = null;
   assetCache.clear();
+  pvAssetCache.clear();
+  pvImgDrop(); // the preview's picture links
+  pvPics.clear(); // and the smaller copies of its pictures
   commits = [];
   $('hist').hidden = true;
   $('fname').textContent = 'No file';
   $('users').innerHTML = '';
+  peopleTipHide();
 }
 let openWant = null; // a file to open once the next project has loaded, instead of its main file
 async function openProject(c) {
@@ -91,6 +96,7 @@ async function openProject(c) {
     av: me.av || 0,
   });
   provider.awareness.on('change', renderUsers);
+  provider.awareness.on('change', nameTagsMoved);
   provider.on('status', (e) => {
     $('conn').textContent =
       e.status === 'connected'
@@ -130,6 +136,12 @@ async function openProject(c) {
     const want = openWant;
     if (s) openWant = null;
     if (s && !active && want && files.has(want)) openFile(want);
+    // else the file you had open last time in this project, if it is still there
+    const last = s && !active && !proj.ws ? store.get(lastFileKey()) : null;
+    if (last && files.has(last)) {
+      openFile(last);
+      restoreCursor(); // and where you were in it, with the preview there too
+    }
     if (s && !active)
       openFile(
         files.has('script.final') &&
@@ -154,8 +166,8 @@ async function openProject(c) {
     render(true);
     schedule();
   });
-  files.observeDeep(() => {
-    schedule();
+  files.observeDeep((_, tr) => {
+    schedule(!tr.local);
     refreshOutline();
   });
   ydoc.getMap('meta').observe(() => {
@@ -237,6 +249,9 @@ async function viewAsset(n) {
       iv.innerHTML =
         `<div class="stage"><img alt="${esc(n)}"></div><div class="meta">` +
         `<span id="imeta">${esc(n)} · ${kb}</span>` +
+        (proj && proj.canEdit && /^(png|jpe?g|webp)$/.test(ext)
+          ? `<button data-iv="crop">Crop</button>`
+          : '') +
         `<button data-iv="dl">Download</button>` +
         `<button data-iv="close">Back to editor</button></div>`;
       const im = iv.querySelector('img');
@@ -276,6 +291,8 @@ $('imgview').addEventListener('click', (e) => {
   if (b.dataset.iv === 'close') {
     closeAssetView();
     render(true);
+  } else if (b.dataset.iv === 'crop' && viewing && viewUrl) {
+    cropAsset(viewing);
   } else if (b.dataset.iv === 'dl' && viewing && viewUrl) {
     const a = document.createElement('a');
     a.href = viewUrl;
@@ -283,9 +300,101 @@ $('imgview').addEventListener('click', (e) => {
     a.click();
   }
 });
+// Cropping (or making smaller) a picture that is already in the project. Then: replace it, so
+// every #image("…") of it shows the new one, or keep both and save the new one next to it.
+async function cropAsset(n) {
+  if (!proj || !proj.canEdit || !assets.has(n)) return;
+  const ext = n.split('.').pop().toLowerCase(),
+    base = n.split('/').pop();
+  let r;
+  try {
+    const data = await getAsset(n);
+    const f = new File([data], base, { type: MIME[ext] || 'image/png' });
+    r = await cropImage(f, { title: 'Crop “' + base + '”', ok: 'Save', tune: true });
+    if (!r || r === f) return; // cancelled, or nothing changed
+  } catch (x) {
+    return toast(x.message);
+  }
+  const dir = n.slice(0, n.length - base.length);
+  let to = dir + r.name;
+  if (to === n) {
+    const a = await askChoice('Save the cropped picture', 'What should happen to ' + base + '?', [
+      {
+        v: 'replace',
+        t: 'Replace ' + base,
+        d: 'Everyone in the project gets the cropped one, wherever it is used',
+        primary: true,
+      },
+      {
+        v: 'both',
+        t: 'Keep both',
+        d: 'The cropped one is saved as ' + freeName(n).slice(dir.length),
+      },
+    ]);
+    if (a === null) return;
+    if (a === 'both') to = freeName(n);
+  } else if (assets.has(to) || files.has(to)) to = freeName(to); // another format: a new file
+  try {
+    await api(
+      'POST',
+      `asset/${proj.code}/${encodeURIComponent(to)}`,
+      await r.arrayBuffer(),
+      'bin-up',
+    );
+    assets.set(to, { size: r.size, v: Date.now() });
+    assetCache.delete(to);
+  } catch (x) {
+    return toast(x.message);
+  }
+  if (to === n) {
+    toast('Cropped ' + base);
+    viewAsset(n);
+  } else {
+    toast('Saved as ' + to.slice(dir.length) + '. Use it with #image("/' + to + '")');
+    viewAsset(to);
+  }
+  render(true);
+}
+// The file you have open is kept in this browser, per project, so coming back to the project
+// opens it again instead of the main file.
+const lastFileKey = () => 'aau:file:' + proj.id;
+// Where the cursor was in that file, too. It is kept the way comments keep their place (a
+// position in the shared text, not a number), so it stays right when others edit before it.
+const lastPosKey = () => 'aau:pos:' + proj.id;
+function saveCursor() {
+  clearTimeout(saveCursorT);
+  if (!view || !proj || proj.ws || !active || !files || !files.has(active)) return;
+  const at = Y.createRelativePositionFromTypeIndex(
+    files.get(active),
+    view.state.selection.main.head,
+  );
+  store.set(lastPosKey(), JSON.stringify({ f: active, at: relEnc(at) }));
+}
+let saveCursorT = null;
+const saveCursorSoon = () => {
+  clearTimeout(saveCursorT);
+  saveCursorT = setTimeout(saveCursor, 600);
+};
+addEventListener('pagehide', saveCursor);
+function restoreCursor() {
+  let o = null;
+  try {
+    o = JSON.parse(store.get(lastPosKey()) || 'null');
+  } catch {}
+  if (!o || o.f !== active || !view || typeof o.at !== 'string') return;
+  const pos = absOf(o.at, active);
+  if (pos === null) return;
+  view.dispatch({
+    selection: { anchor: Math.min(pos, view.state.doc.length) },
+    scrollIntoView: true,
+  });
+  pvJumpSoon(); // the preview goes there once it is shown, also when following is off
+}
 function openFile(name) {
   closeAssetView();
+  if (name && proj && !proj.ws && files && files.has(name)) store.set(lastFileKey(), name);
   if (view) {
+    saveCursor(); // the file you leave keeps its place until you open another
     view.destroy();
     view = null;
   }
@@ -308,6 +417,7 @@ function openFile(name) {
         onUpdate: () => {
           wcSoon();
           bmSync();
+          saveCursorSoon();
         },
         onBookmark: () => toggleBookmark(),
         autocorrect: acOn,
@@ -330,28 +440,4 @@ function openFile(name) {
   toolVis();
   wsLinkChip();
   SP.onFile(name);
-}
-function renderUsers() {
-  if (!provider) return;
-  const st = [...provider.awareness.getStates().entries()],
-    seen = new Set(),
-    h = [];
-  for (const [id, s] of st) {
-    if (!s.user) continue;
-    const k = s.user.name + s.user.color;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    h.push(
-      `<span class="chip" data-cid="${id}" role="button" tabindex="0" title="` +
-        (id === provider.awareness.clientID
-          ? 'You'
-          : esc(s.file ? 'Jump to ' + s.file : 'Not in a file')) +
-        `">${avatarHtml(s.user, 20)}${esc(s.user.name)}` +
-        (id === provider.awareness.clientID ? ' (you)' : '') +
-        `</span>`,
-    );
-  }
-  $('users').innerHTML = h.join('');
-  fillAvatars($('users'));
-  render(false);
 }

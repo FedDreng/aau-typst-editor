@@ -109,8 +109,10 @@ function toolVis() {
   const e = !!(proj && proj.canEdit),
     a = active || '';
   const t = $('tblbtn'),
+    ch = $('chartbtn'),
     b = $('bibbtn');
   if (t) t.style.display = e && /\.typ$/i.test(a) ? 'inline-flex' : 'none';
+  if (ch) ch.style.display = e && /\.typ$/i.test(a) ? 'inline-flex' : 'none';
   if (b) b.style.display = e && /\.bib$/i.test(a) ? 'inline-flex' : 'none';
 }
 async function openBibHelper() {

@@ -130,6 +130,11 @@ body.wsTabs #wstabs {
 #wstabs.cmp .wst:not(.on) {
   padding: 0 9px;
 }
+/* inside a project the logo alone is enough (it still goes back to the projects); the name
+   "AAU Typst Editor" only shows on the projects page */
+body.inEd header .logo .lt {
+  display: none;
+}
 @media (max-width: 1180px) {
   body.inEd #htitle {
     max-width: 110px;

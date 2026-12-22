@@ -12,6 +12,80 @@ const wcSoon = () => {
   clearTimeout(wcT);
   wcT = setTimeout(updateCounts, 350);
 };
+/* Report pages: in a project made with the AAU template, how many pages the main text takes,
+   without the front page, colophon, abstract, preface, table of contents, references and
+   appendix. The template numbers its pages I, II, … before the main text, 1, 2, … in it, and A,
+   B, … in the appendix, so the number at the bottom of each preview page tells which is which.
+   The references go on with 1, 2, … too, and are found by their heading. */
+// a chapter number may come first ("7 References", "7. References")
+const REPORT_REFS =
+  /^(\d+\.?\s*)?(references|reference list|bibliography|works cited|sources|literature|referencer|referenceliste|litteratur|litteraturliste|kilder|kildeliste|bibliografi)$/i;
+// how far down its page a piece of text is (in points), from the moves of the groups around it
+function runTop(g, page) {
+  let y = 0;
+  for (let n = g; n && n !== page; n = n.parentElement) {
+    const t = (n.getAttribute && n.getAttribute('transform')) || '';
+    const m =
+      /translate\(\s*[-\d.e]+[ ,]+([-\d.e]+)\s*\)/.exec(t) ||
+      /matrix\((?:\s*[-\d.e]+[ ,]+){5}([-\d.e]+)\s*\)/.exec(t);
+    if (m) y += +m[1];
+  }
+  return y;
+}
+// what each preview page is: 'main', 'refs' or 'other'. Kept per page element: the preview
+// makes new ones when it changes, and the counts are asked for on every keystroke in between.
+const reportPageKind = new WeakMap();
+// → the number of main text pages, from the preview's pages (svg.pg elements)
+function reportPages(pgs) {
+  let n = 0;
+  for (const s of pgs) {
+    let k = reportPageKind.get(s);
+    if (!k) reportPageKind.set(s, (k = pageKind(s)));
+    if (k === 'refs') break;
+    if (k === 'main') n++;
+  }
+  return n;
+}
+function pageKind(s) {
+  const p = s.querySelector('.typst-page');
+  if (!p) return 'other';
+  const h = parseFloat(p.getAttribute('data-page-height')) || 842;
+  const runs = [];
+  for (const g of p.querySelectorAll('.typst-text')) {
+    const t = ((g.querySelector('.tsel') || {}).textContent || '').trim();
+    if (t) runs.push({ t, y: runTop(g, p) });
+  }
+  // the page number: digits at the bottom of the page
+  if (!runs.some((r) => r.y > h * 0.9 && /^\d+$/.test(r.t))) return 'other';
+  // "References" as a line of its own near the top starts the list of sources. Not only the
+  // first line: something can come before it on that page (a figure that floats there from the
+  // last chapter). A heading can be in more than one piece, so the pieces of a line are joined.
+  const lines = new Map();
+  for (const r of runs) {
+    if (r.y <= h * 0.08 || r.y > h * 0.45) continue;
+    const k = Math.round(r.y);
+    lines.set(k, (lines.has(k) ? lines.get(k) + ' ' : '') + r.t);
+  }
+  for (const t of lines.values())
+    if (REPORT_REFS.test(t.replace(/\s+/g, ' ').trim())) return 'refs';
+  return 'main';
+}
+// The main text pages of a project, as last counted in this browser, for Stats (which only has
+// the text from the server, not the pages): { n, d } with d the day it was counted
+const mainPagesKey = (code) => 'aau-mainpages:' + code;
+function rememberMainPages(code, n) {
+  const d = new Date().toISOString().slice(0, 10),
+    old = mainPagesOf(code);
+  if (!old || old.n !== n || old.d !== d) store.set(mainPagesKey(code), JSON.stringify({ n, d }));
+}
+function mainPagesOf(code) {
+  try {
+    const v = JSON.parse(store.get(mainPagesKey(code)) || 'null');
+    return v && v.n > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
 function updateCounts() {
   try {
     applySpell();
@@ -28,18 +102,31 @@ function updateCounts() {
     if (/\.typ$/i.test(n)) all += t.toString() + '\n';
   });
   const c = countText(all),
-    pg = document.querySelectorAll('#view svg.pg').length;
+    pgs = document.querySelectorAll('#view svg.pg'),
+    pg = pgs.length;
+  // report pages, only for the AAU template (it marks where the main text starts), and only
+  // when the preview shows the whole report
+  const rp =
+    pg && all.includes('<body-start>') && previewName() === mainName() && !supLimited()
+      ? reportPages(pgs)
+      : 0;
   let sel = null;
   if (view) {
     const s = view.state.selection.main;
     if (!s.empty) sel = countText(view.state.sliceDoc(s.from, s.to));
   }
-  wcLast = { ...c, pg, sel };
+  wcLast = { ...c, pg, rp, sel };
+  if (rp) rememberMainPages(proj.code, rp);
   b.textContent =
     (sel && sel.words ? fmtI(sel.words) + ' / ' : '') +
     fmtI(c.words) +
     ' words' +
-    (pg ? ' · ' + pg + (pg === 1 ? ' page' : ' pages') : '');
+    (pg ? ' · ' + pg + (pg === 1 ? ' page' : ' pages') : '') +
+    (rp ? ' · ' + rp + ' main text' : '');
+  b.title = rp
+    ? 'Main text: the pages numbered 1, 2, 3 …, without the front pages, table of contents, ' +
+      'references and appendix. Click for more.'
+    : 'Word, character and page count';
 }
 function showCounts() {
   updateCounts();
@@ -53,11 +140,16 @@ function showCounts() {
         row('Characters (with spaces)', fmtI(c.chars)) +
         row('Characters (no spaces)', fmtI(c.nospace)) +
         row('Pages', c.pg ? fmtI(c.pg) : 'Not compiled yet') +
+        (c.rp ? row('Pages of main text', fmtI(c.rp)) : '') +
         row('Reading time', 'about ' + Math.max(1, Math.round(c.words / 200)) + ' min') +
         (c.sel && c.sel.words ? row('Selected words', fmtI(c.sel.words)) : '')) +
       `</table>` +
       `<p class="mm">Counted from the text in your .typ files. Code and comments ` +
       `are skipped, so Word may count slightly differently.</p>` +
+      (c.rp
+        ? `<p class="mm">Pages of main text: the pages numbered 1, 2, 3 …, so without the ` +
+          `front page, abstract, preface, table of contents, references and appendix.</p>`
+        : '') +
       `<div class="row"><button class="primary" data-r="x">Close</button></div>`;
     m.querySelector('[data-r=x]').onclick = () => done(null);
     m.querySelector('[data-r=x]').focus();

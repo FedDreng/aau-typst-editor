@@ -30,6 +30,9 @@ Object.assign(WSI, {
   qdate:
     '<rect x="3.5" y="5" width="17" height="15.5" rx="2.3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   qsect: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+  qfile:
+    '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/>' +
+    '<path d="M14 3.5v5h5M9 13h6M9 16.5h4"/>',
 });
 const WSV = (function () {
   const LIM = SVL.LIM,
@@ -43,6 +46,7 @@ const WSV = (function () {
     scale: 'qscale',
     number: 'qnum',
     date: 'qdate',
+    file: 'qfile',
     section: 'qsect',
   };
   const TD = {
@@ -54,10 +58,10 @@ const WSV = (function () {
     scale: 'Rate on a scale, like 1 to 5',
     number: 'A number',
     date: 'A date',
+    file: 'People drop in a text file, like a game log (up to 2 MB)',
     section: 'A heading with some text, no answer',
   };
-  const PICK = new Set(['choice', 'multi', 'drop']),
-    TEXTQ = new Set(['short', 'long']);
+  const PICK = new Set(['choice', 'multi', 'drop']);
   const SUBS = [
     ['questions', 'Questions'],
     ['answers', 'Answers'],
@@ -148,8 +152,8 @@ const WSV = (function () {
     }
     return r;
   };
-  const svApi = (method, path, body) =>
-    api(method, 'sv/' + enc(proj.code) + (path ? '/' + path : ''), body);
+  const svApi = (method, path, body, raw) =>
+    api(method, 'sv/' + enc(proj.code) + (path ? '/' + path : ''), body, raw);
   const mod = (sv) => SVL.modName(sv);
   const hueStyle = (h) => (h >= 0 ? '--h:' + h + ';--s:72%' : '--h:220;--s:7%');
   /* ---------- the data files in projects (the server writes them, so it works for any project you
@@ -193,6 +197,31 @@ const WSV = (function () {
       toast(e.message || 'Could not reload the survey data');
     }
   }
+  // Takes the survey out of a project: the server deletes its data file there.
+  async function removeFrom(sid, code) {
+    const l = (linksOf(sid) || []).find((x) => x.code === code);
+    if (!l) return;
+    const ok = await askConfirm(
+      'Remove the survey from ' + (l.title || 'this project') + '?',
+      l.file +
+        ' is deleted from the project, for everyone in it. If the report uses it ' +
+        '(#import "/' +
+        l.file +
+        '"), take those lines out too, or the report shows an error. You can add the ' +
+        'survey again at any time.',
+      { ok: 'Remove', danger: true },
+    );
+    if (!ok) return;
+    try {
+      const x = await svApi('POST', '', { action: 'unlink', sid, project: code });
+      const r = resp(sid);
+      r.links = x.links || r.links;
+      toast('Removed ' + l.file + ' from ' + (x.result.project || 'the project'));
+      if (sel === sid && sub === 'report') paintReport();
+    } catch (e) {
+      toast(e.message || 'Could not remove the survey');
+    }
+  }
   async function addToProject(sid, anchor) {
     wsDashLoad();
     const pl = wsProjects() || [],
@@ -234,28 +263,37 @@ const WSV = (function () {
     const main = typ.includes(src.main) ? src.main : typ.includes('main.typ') ? 'main.typ' : typ[0];
     if (!main) throw new Error('That project has no .typ file');
     await warmP.catch(() => {});
-    try {
-      await $typst.resetShadow();
-      for (const n of names) await $typst.addSource('/' + n, src.files[n]);
-      for (const n of src.assets || []) {
-        try {
-          const b = await api('GET', `asset/${enc(code)}/${encodeURIComponent(n)}`, null, 'bin');
-          await $typst.mapShadow('/' + n, new Uint8Array(b));
-        } catch {}
-      }
-      let pdf = null;
+    // the pictures first, so the compiler is not kept waiting for downloads
+    const pics = [];
+    for (const n of src.assets || []) {
       try {
-        pdf = await $typst.pdf({ mainFilePath: '/' + main });
+        const b = await api('GET', `asset/${enc(code)}/${encodeURIComponent(n)}`, null, 'bin');
+        pics.push([n, new Uint8Array(b)]);
       } catch {}
-      if (!pdf || !pdf.length)
-        throw new Error(
-          'That project has errors, so no PDF could be made. Open it and fix them first.',
-        );
-      return pdf;
-    } finally {
-      // leave the compiler empty: the next project you open loads its own files
-      await $typst.resetShadow().catch(() => {});
     }
+    // then the PDF, in its own turn with the compiler (see withTypst)
+    const pdf = await withTypst(async () => {
+      try {
+        typstForget(); // the editor's next compile hands over all its files again
+        await $typst.resetShadow();
+        for (const n of names) await $typst.addSource('/' + n, src.files[n]);
+        for (const [n, b] of pics) await $typst.mapShadow('/' + n, b);
+        try {
+          return await $typst.pdf({ mainFilePath: '/' + main });
+        } catch (e) {
+          if (typstBroken(e)) throw e; // withTypst starts the compiler again
+          return null;
+        }
+      } finally {
+        // leave the compiler empty: the next compile loads its own files
+        await $typst.resetShadow().catch(() => {});
+      }
+    });
+    if (!pdf || !pdf.length)
+      throw new Error(
+        'That project has errors, so no PDF could be made. Open it and fix them first.',
+      );
+    return pdf;
   }
   async function addConsent(sid, anchor) {
     wsDashLoad();
@@ -581,6 +619,7 @@ const WSV = (function () {
     if (t === 'short') return '<div class="sv-ph">Short answer</div>';
     if (t === 'long') return '<div class="sv-ph tall">Long answer</div>';
     if (t === 'date') return '<div class="sv-ph">Date</div>';
+    if (t === 'file') return '<div class="sv-ph tall">Choose a file, or drop it here</div>';
     if (t === 'number')
       return (
         '<div class="sv-ph">Number' +
@@ -1042,6 +1081,11 @@ const WSV = (function () {
           cols
             .map((q) => {
               const v = SVL.plain(q, x.a && x.a[q.id]);
+              if (q.type === 'file' && v)
+                return (
+                  `<td><button type="button" class="sv-lnk" data-a="rfile" data-r="${esc(x.id)}` +
+                  `" data-q="${esc(q.id)}" title="Download ${esc(v)}">${esc(v)}</button></td>`
+                );
               return `<td title="${esc(v)}">${esc(v)}</td>`;
             })
             .join('') +
@@ -1116,6 +1160,40 @@ const WSV = (function () {
       (r.mode === 'table' ? tableHtml(sid, qs, rows, r) : summaryHtml(sid, qs, rows, r))
     );
   }
+  /* ---------- text files people sent (the "Text file" question) ---------- */
+  const fileUrl = (sid, rid, qid) => enc(sid) + '/file/' + enc(rid) + '/' + enc(qid);
+  async function getFile(rid, qid) {
+    const x = (resp(sel).rows || []).find((y) => y.id === rid),
+      v = x && x.a && x.a[qid];
+    if (!v || !v.f) return;
+    save(v.f, await svApi('GET', fileUrl(sel, rid, qid), null, 'bin'));
+  }
+  /* every file in one .zip, named <answer number>-<question>-<file name> so they sort by answer */
+  async function zipFiles(sid, qs, rows, base) {
+    const keys = SVL.assignKeys(qs),
+      fq = qs.filter((q) => q.type === 'file'),
+      entries = [],
+      used = new Set();
+    toast('Collecting the files…');
+    for (let i = 0; i < rows.length; i++)
+      for (const q of fq) {
+        const v = rows[i].a && rows[i].a[q.id];
+        if (!v || !v.f) continue;
+        let name = String(i + 1).padStart(3, '0') + '-' + keys.get(q.id) + '-' + v.f;
+        while (used.has(name)) name = '_' + name;
+        used.add(name);
+        try {
+          entries.push([
+            name,
+            new Uint8Array(await svApi('GET', fileUrl(sid, rows[i].id, q.id), null, 'bin')),
+          ]);
+        } catch (e) {
+          toast('Could not get ' + v.f + ': ' + e.message);
+        }
+      }
+    if (!entries.length) return toast('Nobody has sent a file yet');
+    save(base + '-files.zip', makeZip(entries), 'application/zip');
+  }
   function save(name, text, type) {
     const b = new Blob([text], { type: type || 'text/plain' }),
       a = document.createElement('a');
@@ -1150,11 +1228,23 @@ const WSV = (function () {
           ic: 'download',
         },
         { v: 'json', t: 'JSON', sub: 'Every answer with the question names', ic: 'download' },
-      ],
+      ].concat(
+        qs.some((q) => q.type === 'file')
+          ? [
+              {
+                v: 'files',
+                t: 'Sent files (.zip)',
+                sub: 'Every text file people sent',
+                ic: 'download',
+              },
+            ]
+          : [],
+      ),
       { w: 310 },
     );
     if (!v) return;
     const base = (SVL.slug(sv.slug || sv.title, 30) || 'survey') + '-answers';
+    if (v === 'files') return zipFiles(sid, qs, r.rows, base);
     if (v === 'json') {
       const keys = SVL.assignKeys(qs),
         cols = qs.filter((q) => q.type !== 'section');
@@ -1473,40 +1563,8 @@ const WSV = (function () {
   }
   /* ---------- in your report ---------- */
   const tyEsc = (s) => String(s == null ? '' : s).replace(/[\\#$*_`<@~[\]]/g, (c) => '\\' + c);
-  function snips(q, key, m) {
-    if (q.type === 'section') return [];
-    const k = '"' + key + '"';
-    if (TEXTQ.has(q.type))
-      return [
-        {
-          k: 'answers',
-          t: 'The first five answers as a list',
-          code: `#${m}.answers(${k}, limit: 5)`,
-        },
-        { k: 'all', t: 'Every answer as a list', code: `#${m}.answers(${k})` },
-      ];
-    const cap = tyEsc(q.title || 'Question');
-    const a = [
-      { k: 'bars', t: 'Bar chart', code: `#${m}.bars(${k})` },
-      {
-        k: 'fig',
-        t: 'Bar chart as a numbered figure with a caption',
-        code: `#figure(\n  ${m}.bars(${k}),\n  caption: [${cap}],\n) <fig-${key}>`,
-      },
-      { k: 'table', t: 'Table with counts and shares', code: `#${m}.table-of(${k})` },
-    ];
-    if (q.type === 'scale' || q.type === 'number')
-      a.push({
-        k: 'stats',
-        t: 'Mean and spread in a sentence',
-        code:
-          `Mean #${m}.fmt(${m}.stats(${k}).mean, digits: 2), standard deviation #` +
-          `${m}.fmt(${m}.stats(${k}).sd, digits: 2) (n = #${m}.stats(${k}).n).`,
-      });
-    if (q.other)
-      a.push({ k: 'other', t: 'The “Other” answers as a list', code: `#${m}.answers(${k})` });
-    return a;
-  }
+  // the Typst for one question (the same pieces the survey button in a project offers)
+  const snips = (q, key, m) => SVL.snippets(q, key, m);
   function fullText(sid, alias) {
     const sv = svOf(sid),
       qs = qsOf(sid),
@@ -1570,7 +1628,9 @@ const WSV = (function () {
         `<button type="button" class="wsbtn" data-a="openproj" data-c="${esc(l.code)}">` +
         `${wsIc('open', 15)}Open</button>` +
         `<button type="button" class="wsbtn pri" data-a="reloadlink" data-c="${esc(l.code)}">` +
-        `${wsIc('refresh', 15)}Reload data</button></div></div>`
+        `${wsIc('refresh', 15)}Reload data</button>` +
+        `<button type="button" class="wsbtn" data-a="unlink" data-c="${esc(l.code)}" ` +
+        `title="Take the survey data out of this project">Remove</button></div></div>`
       );
     }).join('');
     return (
@@ -1635,7 +1695,9 @@ const WSV = (function () {
       `<button type="button" class="wsbtn" data-a="fullsection">` +
       `${wsIc('copy2', 15)}Copy a results section for every question</button>` +
       `<button type="button" class="wsbtn" data-a="overview">` +
-      `${wsIc('copy2', 15)}Copy an overview table</button></div></div>` +
+      `${wsIc('copy2', 15)}Copy an overview table</button>` +
+      `<button type="button" class="wsbtn" data-a="allcharts">` +
+      `${wsIc('copy2', 15)}Copy charts of every question</button></div></div>` +
       `<div class="sv-card"><h4>Questions</h4>` +
       (rows ? `<div class="sv-sns">${rows}</div>` : '<p class="sv-none">Add questions first.</p>') +
       `<p class="sv-p">Charts, tables and answer lists are ready-made. Paste them ` +
@@ -1835,6 +1897,8 @@ const WSV = (function () {
       }
       case 'rdel':
         return delAnswer(el.dataset.r);
+      case 'rfile':
+        return getFile(el.dataset.r, el.dataset.q).catch((e) => toast(e.message));
       case 'regen':
         return linkAct('regen');
       case 'hue':
@@ -1849,6 +1913,8 @@ const WSV = (function () {
         return reloadLink(sel, el.dataset.c);
       case 'reloadall':
         return reloadEverywhere(sel);
+      case 'unlink':
+        return removeFrom(sel, el.dataset.c);
       case 'consentadd':
         return addConsent(sel, el);
       case 'consentdel':
@@ -1868,6 +1934,8 @@ const WSV = (function () {
         return copyText(fullText(sel), 'Copied');
       case 'overview':
         return copyText('#' + mod(svOf(sel)) + '.overview()', 'Copied');
+      case 'allcharts':
+        return copyText('#' + mod(svOf(sel)) + '.charts()', 'Copied');
       case 'snip': {
         const i = +el.dataset.i || 0,
           q = el.dataset.q;

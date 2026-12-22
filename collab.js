@@ -41478,7 +41478,7 @@ ${reason}`);
         );
         return {
           from: pos - m[2].length,
-          options: list.map((n) => ({ label: n, type: "file" })),
+          options: list.map((n) => ({ label: "/" + n, type: "file" })),
           validFor: /^[\w .\/-]*$/
         };
       }
@@ -42244,11 +42244,37 @@ gennemsnitlig gennemsnitlig
   }
 
   // collab-entry.js
+  var LABEL = /^<[\w:.-]+>/;
+  var REF = /^@[\w:.-]*\w/;
   var typst = StreamLanguage.define({
-    token(s) {
-      if (s.sol() && s.match(/^=+\s.*/)) return "heading";
+    startState: () => ({ head: false, block: 0 }),
+    token(s, st) {
+      if (st.block) {
+        while (!s.eol()) {
+          if (s.match("/*")) st.block++;
+          else if (s.match("*/")) {
+            if (!--st.block) break;
+          } else s.next();
+        }
+        return "comment";
+      }
+      if (s.sol()) st.head = false;
+      if (s.sol() && s.match(/^=+\s/)) {
+        st.head = true;
+        return "heading";
+      }
+      if (s.match(LABEL)) return "labelName";
+      if ((s.pos === 0 || !/\w/.test(s.string[s.pos - 1])) && s.match(REF)) return "labelName";
+      if (st.head) {
+        if (!s.match(/^[^<@]+/)) s.next();
+        return "heading";
+      }
       if (s.match("//")) {
         s.skipToEnd();
+        return "comment";
+      }
+      if (s.match("/*")) {
+        st.block = 1;
         return "comment";
       }
       if (s.match(/^"(?:[^"\\]|\\.)*"?/)) return "string";
@@ -42309,6 +42335,7 @@ gennemsnitlig gennemsnitlig
     { tag: tags.keyword, color: "#d6538b" },
     { tag: tags.atom, color: "#3b82f6" },
     { tag: tags.number, color: "#b7791f" },
+    { tag: tags.labelName, color: "#0d9488", fontWeight: "600" },
     { tag: tags.strong, fontWeight: "bold" },
     { tag: tags.emphasis, fontStyle: "italic" }
   ]);
@@ -42319,10 +42346,17 @@ gennemsnitlig gennemsnitlig
       fontSize: "13.5px",
       lineHeight: "1.55"
     },
+    // room on the right, so a scroll bar drawn over the text (as on a Mac) does not hide its end
+    ".cm-content": { paddingRight: "16px" },
     ".cm-gutters": { backgroundColor: "var(--panel)", color: "var(--muted)", border: "none" },
     ".cm-activeLine,.cm-activeLineGutter": { backgroundColor: "rgba(128,128,160,.12)" },
     "&.cm-focused": { outline: "none" },
     ".cm-cursor": { borderLeftColor: "var(--text)" },
+    // (the blinking: see cursorBlink)
+    ".cm-cursorLayer": { animation: "none !important" },
+    "&.cm-focused .cm-cursorLayer": { animation: "aau-blink 1.2s steps(1) infinite !important" },
+    "&.cm-focused .cm-cursorLayer.cm-typing": { animation: "none !important" },
+    "@keyframes aau-blink": { "50%": { opacity: 0 } },
     ".cm-tooltip": {
       backgroundColor: "var(--panel)",
       color: "var(--text)",
@@ -42411,13 +42445,19 @@ gennemsnitlig gennemsnitlig
       fontSize: "12px"
     },
     ".cm-search [name=close]": { color: "var(--muted)", right: "8px", top: "6px" },
-    // Text that has a comment on it
+    // Text that has a comment on it: a soft yellow with round corners and a thin line under it (an
+    // inset shadow, so the line follows the corners), stronger for the comment that is open
     ".cm-cmt": {
-      backgroundColor: "rgba(255,200,0,.2)",
-      borderBottom: "2px solid rgba(235,165,0,.75)",
+      backgroundColor: "rgba(245,190,50,.13)",
+      boxShadow: "inset 0 -1.5px 0 rgba(225,160,30,.4)",
+      borderRadius: "4px",
+      padding: "1px 0",
       cursor: "pointer"
     },
-    ".cm-cmt.on": { backgroundColor: "rgba(255,200,0,.45)" },
+    ".cm-cmt.on": {
+      backgroundColor: "rgba(245,190,50,.28)",
+      boxShadow: "inset 0 -1.5px 0 rgba(225,160,30,.7)"
+    },
     ".cm-searchMatch": {
       backgroundColor: "rgba(255,200,0,.28)",
       outline: "1px solid rgba(255,200,0,.5)"
@@ -42585,6 +42625,31 @@ gennemsnitlig gennemsnitlig
     } catch {
     }
   }
+  var cursorBlink = ViewPlugin.fromClass(
+    class {
+      constructor(view) {
+        this.view = view;
+        this.t = 0;
+      }
+      update(u) {
+        if (!u.transactions.some((tr) => tr.selection)) return;
+        if (!this.t) this.typing(true);
+        clearTimeout(this.t);
+        this.t = setTimeout(() => {
+          this.t = 0;
+          this.typing(false);
+        }, 500);
+      }
+      // (there are two layers with Vim keys on)
+      typing(on2) {
+        for (const l of this.view.scrollDOM.querySelectorAll(".cm-cursorLayer"))
+          l.classList.toggle("cm-typing", on2);
+      }
+      destroy() {
+        clearTimeout(this.t);
+      }
+    }
+  );
   function makeEditor(parent, ytext, awareness, readOnly2, names, opts) {
     opts = opts || {};
     const undoManager = new UndoManager(ytext);
@@ -42672,6 +42737,10 @@ gennemsnitlig gennemsnitlig
           theme2,
           EditorView.lineWrapping,
           yCollab(ytext, awareness, { undoManager }),
+          cursorBlink,
+          // the undo history goes with the editor (it went on listening to the whole project, one
+          // more for each file opened, until the project was closed)
+          ViewPlugin.define(() => ({ destroy: () => undoManager.destroy() })),
           EditorState.readOnly.of(!!readOnly2),
           EditorView.editable.of(!readOnly2)
         ]

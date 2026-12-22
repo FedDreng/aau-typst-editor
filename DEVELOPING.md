@@ -40,8 +40,27 @@ Every setting is in the table in [DEPLOY.md](DEPLOY.md#settings), and in [`serve
 1. **Opening the site.** The browser asks for `/`. [`server/router.js`](server/router.js) hands that to [`server/page.js`](server/page.js), which puts `page/index.html` together with every file it includes ([`server/page-build.js`](server/page-build.js)) and sends it as one page.
 2. **Starting up.** The page loads `collab.js` (the code editor and live editing) and the Typst compiler, checks who is signed in with `api('GET', 'me')`, and opens the dashboard or a project.
 3. **Typing.** The text of a project is a shared [Yjs](https://yjs.dev) document. Every keystroke goes over a WebSocket to [`server/sockets.js`](server/sockets.js) and [`server/rooms.js`](server/rooms.js), which pass it on to everyone else in the project and save the document to `DATA_DIR/docs/` a few seconds later.
-4. **Compiling.** Typst runs in the browser ([`page/js/editor/compile.js`](page/js/editor/compile.js)). The server never compiles anything; it only sends the compiler, the fonts and the packages.
+4. **Compiling.** Typst runs in the browser, in a Web Worker of its own ([`page/typst-worker.js`](page/typst-worker.js)), so typing never waits for a compile. After an edit only what changed comes back and is put into the pages shown. The server never compiles anything; it only sends the compiler, the fonts and the packages. More below.
 5. **Everything else** (accounts, teams, the project list, comments) is a request to `/api/...`. The router sends each to one function in [`server/api/`](server/README.md), and the data lives in `data.json` (in memory while the server runs; see [`server/store.js`](server/store.js)).
+
+## From a keystroke to the preview
+
+A 100-page report has hundreds of thousands of elements in its preview, so each step does only what it must. In order, with the file to look in (all in `page/js/editor/` unless it says otherwise):
+
+1. **Wait a moment.** `schedule()` in [`compile.js`](page/js/editor/compile.js) waits about as long as a compile takes. What other people type waits for a pause, and a browser tab nobody sees waits until it is looked at.
+2. **Take a turn.** There is one compiler and it can only do one thing at a time, so everything goes through `withTypst()` in [`typst-queue.js`](page/js/editor/typst-queue.js). `prepare()` hands over the files that changed, with smaller copies of big pictures ([`picture-copies.js`](page/js/editor/picture-copies.js)).
+3. **Compile.** The worker uses Typst's incremental mode: it remembers what it sent last and answers with only what is new.
+4. **Show it.** [`preview-diff.js`](page/js/editor/preview-diff.js) puts what changed into the pages already there. All of the preview comes only the first time ([`preview.js`](page/js/editor/preview.js), and [`long-documents.js`](page/js/editor/long-documents.js) for more than a few pages). Pictures are shown through links made once ([`preview-images.js`](page/js/editor/preview-images.js)).
+5. **Afterwards.** [`follow-cursor.js`](page/js/editor/follow-cursor.js) scrolls to the cursor if that is switched on, and [`preview-cache.js`](page/js/editor/preview-cache.js) keeps the preview in the browser, so the project opens with it next time.
+
+**Things that made the page slow before**, so you don't bring them back:
+
+- **Anything that grows while the page is open.** Free what you take from the compiler (`withSnapshot` in the worker), and give an editor extension that listens to something a `destroy()`.
+- **Restarting a CSS animation on every key.** Chrome keeps something of each one, so every key gets a little slower (`cursorBlink` in [`src/collab-entry.js`](src/collab-entry.js)).
+- **Changing a class or an inherited style on the whole preview.** The browser then goes through every element of every page. While you zoom, only one `transform` changes ([`panes-and-zoom.js`](page/js/editor/panes-and-zoom.js)).
+- **Reading a size right after changing something**, again and again: each time the page is laid out anew.
+
+To check a change, open a long report, type for a few minutes, and look at the Performance tab of the browser's developer tools: a key should take as long at the end as at the start.
 
 ## Common changes
 

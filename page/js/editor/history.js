@@ -4,9 +4,15 @@
 
 async function loadHistory() {
   if (!proj) return;
+  let got;
   try {
-    commits = await api('GET', 'git/' + proj.code + '/log');
-  } catch {}
+    got = await api('GET', 'git/' + proj.code + '/log');
+  } catch {
+    return;
+  }
+  // the side bar is only drawn again when the list changed
+  if (JSON.stringify(got) === JSON.stringify(commits)) return;
+  commits = got;
   render(false);
 }
 function renderDiff(a, b) {

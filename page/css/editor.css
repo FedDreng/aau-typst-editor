@@ -1227,6 +1227,9 @@ body.dragging #view {
 #view {
   flex: 1;
   overflow: auto;
+  /* room for the scroll bar always: the pages' width at 100 % comes from the preview's width
+     (panes-and-zoom.js), and a scroll bar that comes and goes would change it back and forth */
+  scrollbar-gutter: stable;
   background: var(--paper);
   padding: 18px;
 }
@@ -1311,6 +1314,24 @@ body.dragging #view {
   font-size: 12px;
   margin-top: 3px;
 }
+/* "Use "/figures/a.png"": writes the right path in for you */
+#err .efix {
+  margin-top: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  font: 600 12px/1.4 inherit;
+  cursor: pointer;
+}
+#err .efix:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+#err .efix:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 #err {
   white-space: normal;
 }
@@ -1392,8 +1413,57 @@ body.dragging #view {
 }
 #users {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
+}
+/* one round picture per person, with a ring in their cursor colour */
+#users .face {
+  padding: 1px;
+  border: 2px solid var(--ring, var(--border));
+  border-radius: 50%;
+  gap: 0;
+  font-size: 0;
+  background: var(--bg);
+}
+#users .face .av {
+  margin: 0;
+}
+#users .face.me {
+  opacity: 0.75;
+}
+/* dropped out a moment ago, likely a tab in the background: kept in its place, a bit faded */
+#users .face.away {
+  opacity: 0.45;
+}
+#users .face.more {
+  min-width: 28px;
+  height: 28px;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: default;
+}
+#users .face:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* the card under a picture: their name and where they are */
+#peopletip {
+  position: fixed;
+  z-index: 70;
+  max-width: 240px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#peopletip small {
+  opacity: 0.65;
 }
 .av {
   --s: 30px;
@@ -1640,4 +1710,53 @@ body.dragging #view {
 main[hidden],
 #dash[hidden] {
   display: none;
+}
+
+/* The compile status: a small, quiet dot (green done, yellow working, red errors). It is faded
+   so it does not pull the eye while you type; hover it for the words. */
+#status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#status > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.55;
+  transition:
+    background-color 0.4s,
+    opacity 0.4s;
+}
+#status[data-s=""] > i {
+  display: none;
+}
+#status[data-s="ok"] > i {
+  background: #2e9d5b;
+}
+#status[data-s="busy"] > i {
+  background: #d6a417;
+}
+#status[data-s="err"] > i {
+  background: var(--err);
+  opacity: 0.8;
+}
+#status:hover > i {
+  opacity: 1;
+}
+#status > .say:empty {
+  display: none;
+}
+/* words only for screen readers */
+#status > .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

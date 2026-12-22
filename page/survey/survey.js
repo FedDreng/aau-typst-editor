@@ -338,6 +338,72 @@
         describe(control);
         host.append(control);
         getters.set(q.id, () => control.value);
+      } else if (q.type === 'file') {
+        // a text file (like a game's log): dropped on the box or chosen with the button. It is
+        // read here and sent as text with the other answers.
+        const MAX = 2e6;
+        let picked = null;
+        control = el('input');
+        control.type = 'file';
+        control.id = eid;
+        control.className = 'sr';
+        control.accept = '.txt,.log,.csv,.tsv,.json,.xml,.md,.yml,.yaml,.ini,text/*';
+        describe(control);
+        const zone = el('div', 'dropzone'),
+          pick = el('label', 'pickfile', 'Choose a file'),
+          what = el('span', 'help', 'or drop it here. Text files up to 2 MB.'),
+          chosen = el('div', 'chosen'),
+          fname = el('span', 'fname'),
+          drop = el('button', 'linkish', 'Remove');
+        pick.htmlFor = eid;
+        drop.type = 'button';
+        chosen.append(fname, drop);
+        chosen.hidden = true;
+        zone.append(pick, what, chosen);
+        host.append(control, zone);
+        const kb = (n) =>
+          n < 1024
+            ? n + ' bytes'
+            : n < 1e6
+              ? Math.round(n / 1024) + ' KB'
+              : (n / 1e6).toFixed(1) + ' MB';
+        const show = () => {
+          chosen.hidden = !picked;
+          pick.textContent = picked ? 'Choose another file' : 'Choose a file';
+          what.hidden = !!picked;
+          if (picked) fname.textContent = picked.name + ' (' + kb(picked.size) + ')';
+        };
+        const take = async (f) => {
+          setErr(q.id, '');
+          if (!f) return;
+          if (f.size > MAX) return setErr(q.id, 'That file is too big. The limit is 2 MB.');
+          let t = '';
+          try {
+            t = await f.text();
+          } catch {
+            return setErr(q.id, 'That file could not be read.');
+          }
+          if (t.includes('\u0000')) return setErr(q.id, 'That does not look like a text file.');
+          picked = { name: f.name, size: f.size, text: t };
+          show();
+        };
+        control.onchange = () => take(control.files[0]).finally(() => (control.value = ''));
+        drop.onclick = () => {
+          picked = null;
+          show();
+          control.focus();
+        };
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('over');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('over');
+          take(e.dataTransfer && e.dataTransfer.files[0]);
+        });
+        getters.set(q.id, () => (picked ? { name: picked.name, text: picked.text } : ''));
       } else if (q.type === 'drop') {
         control = el('select');
         control.id = eid;

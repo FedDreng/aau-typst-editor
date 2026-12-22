@@ -40,11 +40,6 @@ body:has(> #wrap) #mvtoggle {
   #pvnote:not(:has(.link)) {
     display: none;
   }
-  #users .chip {
-    font-size: 0;
-    gap: 0;
-    padding: 2px;
-  }
   /* dashboard: the side menu becomes one scrolling strip, so the projects get the screen */
   #dash #dside {
     display: flex;

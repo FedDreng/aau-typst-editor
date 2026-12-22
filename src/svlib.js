@@ -3,7 +3,18 @@
    questions, checking answers, summaries, CSV and the Typst data file.
    Everything that arrives from respondents is untrusted: it is checked against the questions here
    before anything is stored. */
-const TYPES = ['short', 'long', 'choice', 'multi', 'drop', 'scale', 'number', 'date', 'section'];
+const TYPES = [
+  'short',
+  'long',
+  'choice',
+  'multi',
+  'drop',
+  'scale',
+  'number',
+  'date',
+  'file',
+  'section',
+];
 const TYPE_NAMES = {
   short: 'Short answer',
   long: 'Paragraph',
@@ -13,6 +24,7 @@ const TYPE_NAMES = {
   scale: 'Scale',
   number: 'Number',
   date: 'Date',
+  file: 'Text file',
   section: 'Heading',
 };
 const LIM = {
@@ -30,6 +42,8 @@ const LIM = {
   thanks: 600,
   maxResp: 10000,
   mins: 600, // the longest estimated time, in minutes
+  file: 2e6, // the biggest text file a respondent can send, in bytes (2 MB)
+  fileName: 120,
   perProject: 20,
 };
 const clip = (s, n) =>
@@ -122,6 +136,22 @@ function oneOpt(q, v) {
   }
   return false;
 }
+/* a text file a respondent sent: {name, text} -> {f: name, n: size in bytes, text}, or an error
+   message (a string). The server keeps the text in a file of its own; the answer keeps f and n. */
+const utf8Len = (t) =>
+  typeof Buffer !== 'undefined' ? Buffer.byteLength(t) : new TextEncoder().encode(t).length;
+function cleanFile(v) {
+  if (!v || typeof v !== 'object' || typeof v.text !== 'string' || typeof v.name !== 'string')
+    return 'That is not a file';
+  if (v.text.includes('\u0000')) return 'That does not look like a text file';
+  const n = utf8Len(v.text);
+  if (n > LIM.file) return 'That file is too big (the limit is ' + LIM.file / 1e6 + ' MB)';
+  const f =
+    clip1(v.name.split(/[\\/]/).pop(), LIM.fileName)
+      .replace(/[^\w .()+-]/g, '_')
+      .replace(/^\.+/, '') || 'file.txt';
+  return { f, n, text: v.text };
+}
 /* check what a respondent sent against the questions. -> {ok:true,a:{qid:value}} or
    {ok:false,error,qid} */
 function checkAnswers(qs, a) {
@@ -193,9 +223,18 @@ function checkAnswers(qs, a) {
     } else if (q.type === 'date') {
       if (!validDate(v)) return bad('Enter a date');
       out[q.id] = v;
+    } else if (q.type === 'file') {
+      const f = cleanFile(v);
+      if (typeof f === 'string') return bad(f);
+      if (!f.text) {
+        if (q.req) return need;
+        continue;
+      }
+      out[q.id] = f;
     }
   }
-  const size = JSON.stringify(out).length;
+  // the text of files is stored apart, so it does not count here
+  const size = JSON.stringify(out, (k, x) => (k === 'text' ? undefined : x)).length;
   if (size > LIM.resp) return { ok: false, error: 'That response is too long.' };
   return { ok: true, a: out };
 }
@@ -311,6 +350,8 @@ function summarize(qs, rs) {
       const m = new Map();
       for (const v of vals) if (typeof v === 'string') m.set(v, (m.get(v) || 0) + 1);
       s.dates = [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    } else if (q.type === 'file') {
+      s.answers = vals.filter((v) => v && typeof v.f === 'string').map((v) => v.f); // file names
     } else {
       s.answers = vals.filter((v) => typeof v === 'string');
     }
@@ -333,7 +374,9 @@ function plain(q, v) {
       ? x
       : x && typeof x === 'object' && typeof x.o === 'string'
         ? 'Other: ' + x.o
-        : String(x);
+        : x && typeof x === 'object' && typeof x.f === 'string'
+          ? x.f
+          : String(x);
   return Array.isArray(v) ? v.map(one).join('; ') : one(v);
 }
 function csvOf(qs, rs, o) {
@@ -419,7 +462,9 @@ function assignKeys(qs) {
     n++;
     let k = slug(q.key, 30) || slug(q.title.split(/\s+/).slice(0, 3).join(' '), 24) || 'q' + n;
     if (/^[0-9]/.test(k)) k = 'q-' + k;
-    if (RESERVED.has(k)) k += '-q';
+    // not a Typst keyword, and not "when": every answer row already has that (the time it was
+    // sent), and a row with the same key twice makes the whole data file fail
+    if (RESERVED.has(k) || k === 'when') k += '-q';
     let u = k,
       i = 2;
     while (used.has(u)) u = k + '-' + i++;
@@ -449,16 +494,104 @@ function tq(s) {
 const tarr = (a) =>
   a.length === 0 ? '()' : a.length === 1 ? '(' + a[0] + ',)' : '(' + a.join(', ') + ')';
 const tnum = (n) => (n == null || !Number.isFinite(n) ? 'none' : String(Math.round(n * 1e6) / 1e6));
+/* The ready-made pieces of Typst for one question, as both the Surveys tab and the survey button
+   in a project offer them: [{k, t (what it shows), code}]. q: {type, title, other}; key: the
+   question's key; m: the name the report imports the data file as. */
+const TEXT_KINDS = new Set(['short', 'long', 'file']);
+const typstText = (s) => String(s == null ? '' : s).replace(/[\\#$*_`<@~[\]]/g, (c) => '\\' + c);
+function snippets(q, key, m) {
+  if (!q || q.type === 'section') return [];
+  const k = '"' + key + '"';
+  if (TEXT_KINDS.has(q.type))
+    return [
+      {
+        k: 'answers',
+        t:
+          q.type === 'file'
+            ? 'The first five file names as a list'
+            : 'The first five answers as a list',
+        code: `#${m}.answers(${k}, limit: 5)`,
+      },
+      {
+        k: 'all',
+        t: q.type === 'file' ? 'Every file name as a list' : 'Every answer as a list',
+        code: `#${m}.answers(${k})`,
+      },
+    ];
+  const cap = typstText(q.title || 'Question');
+  const a = [
+    { k: 'bars', t: 'Bar chart', code: `#${m}.bars(${k})` },
+    {
+      k: 'fig',
+      t: 'Bar chart as a numbered figure with a caption',
+      code: `#figure(\n  ${m}.bars(${k}),\n  caption: [${cap}],\n) <fig-${key}>`,
+    },
+    { k: 'table', t: 'Table with counts and shares', code: `#${m}.table-of(${k})` },
+  ];
+  if (q.type === 'scale' || q.type === 'number')
+    a.push({
+      k: 'stats',
+      t: 'Mean and spread in a sentence',
+      code:
+        `Mean #${m}.fmt(${m}.stats(${k}).mean, digits: 2), standard deviation #` +
+        `${m}.fmt(${m}.stats(${k}).sd, digits: 2) (n = #${m}.stats(${k}).n).`,
+    });
+  if (q.other)
+    a.push({ k: 'other', t: 'The “Other” answers as a list', code: `#${m}.answers(${k})` });
+  return a;
+}
+/* The questions of a data file, read back from it: [{key, type, title, other}], or null when the
+   text is not a survey data file. The file is made by typstFile below, one question per line. */
+function dataQuestions(text) {
+  text = String(text || '');
+  if (!readHeader(text)) return null;
+  const str = '"((?:[^"\\\\]|\\\\.)*)"';
+  const re = new RegExp('^  \\(key: ' + str + ', kind: "(\\w+)", title: ' + str + '(.*)$', 'gm');
+  const un = (s) =>
+    s.replace(/\\(u\{([0-9a-f]+)\}|.)/gi, (_, c, h) =>
+      h ? String.fromCodePoint(parseInt(h, 16)) : { n: '\n', r: '\r', t: '\t' }[c] || c,
+    );
+  const out = [];
+  for (const m of text.matchAll(re))
+    out.push({
+      key: un(m[1]),
+      type: m[2],
+      title: un(m[3]),
+      other: /, other: \("/.test(m[4]), // somebody picked "Other"
+    });
+  return out;
+}
+/* the name a data file is imported as, from the example line at its top */
+function dataImport(text) {
+  const m = /^\/\/\s+#import "([^"]+)" as ([\w-]+)\s*$/m.exec(String(text || '').slice(0, 2000));
+  return m ? { path: m[1], mod: m[2] } : null;
+}
 /* what the generated file is called */
 const dataFileName = (sv) => 'survey-' + (slug(sv.slug || sv.title, 30) || 'data') + '.typ';
 /* the name the report uses for the imported data file (an identifier: it cannot start with a digit
    or be a Typst keyword) */
-const modName = (sv) => {
-  let m = slug(sv.slug || sv.title, 20) || 'survey';
+const safeMod = (m) => {
   if (/^[0-9]/.test(m)) m = 's-' + m;
   if (RESERVED.has(m)) m += '-data';
   return m;
 };
+// As long as the file name (30), so two surveys whose titles only differ near the end
+// ("System Usability Scale - App A" and "- App B") are not given the same name.
+const modName = (sv) => safeMod(slug(sv.slug || sv.title, 30) || 'survey');
+/* The name for a data file as it is called in the project, from its file name: survey-x-2.typ
+   (the second survey that would be called x) is "x-2", so two data files in one project never
+   suggest the same name. */
+const modOfFile = (file) =>
+  safeMod(
+    slug(
+      String(file || '')
+        .split('/')
+        .pop()
+        .replace(/\.typ$/i, '')
+        .replace(/^survey-/, ''),
+      40,
+    ) || 'survey',
+  );
 
 const TYPST_LIB = `
 // ───── Ready-made building blocks (they only read the data above) ─────
@@ -545,9 +678,36 @@ const TYPST_LIB = `
 // The written answers of a question as a list of quotes. limit: how many to show.
 #let answers(key, limit: none, ..args) = {
   let x = q(key)
-  let all = if x.kind in ("short", "long") { x.answers } else { x.other }
+  let all = if x.kind in ("short", "long", "file") { x.answers } else { x.other }
   let shown = if limit == none { all } else { all.slice(0, calc.min(limit, all.len())) }
   list(..args, ..shown.map(a => [“#a”]))
+}
+
+// A chart of every question under its title, side by side (columns: how many next to each
+// other). Written questions show their first answers (text: how many; 0 leaves them out).
+// keys: which questions, in which order.
+#let charts(columns: 2, keys: auto, text: 3, gutter: 1.5em) = {
+  let qs = if keys == auto { questions } else { keys.map(q) }
+  let written = ("short", "long", "file")
+  if text == 0 { qs = qs.filter(x => x.kind not in written) }
+  let one(x) = block(width: 100%, breakable: false, {
+    strong(x.title)
+    v(0.45em, weak: true)
+    set std.text(size: 0.88em)
+    if x.kind in written {
+      let all = x.answers
+      if all.len() == 0 { emph[No answers yet] } else {
+        answers(x, limit: text)
+        if all.len() > text { std.text(fill: luma(110))[and #(all.len() - text) more] }
+      }
+    } else if x.n == 0 { emph[No answers yet] } else { bars(x) }
+  })
+  grid(
+    columns: (1fr,) * columns,
+    column-gutter: gutter,
+    row-gutter: 1.6em,
+    ..qs.map(one),
+  )
 }
 
 // One row per question: how many answered and a short summary.
@@ -560,6 +720,8 @@ const TYPST_LIB = `
       [Mean #fmt(x.mean, digits: 2)]
     } else if x.kind in ("short", "long") {
       [#x.answers.len() written answers]
+    } else if x.kind == "file" {
+      [#x.answers.len() files]
     } else if x.kind == "date" and x.n > 0 {
       let days = x.dates.map(d => d.at(0)).sorted()
       [#days.first() to #days.last()]
@@ -602,15 +764,15 @@ const TYPST_LIB = `
 `;
 
 /* sv: {id,title,slug}; qs: clean questions; rs: responses. o: {at:ms, when:'2026-12-06 13:12',
-   raw:true|false} */
+   raw:true|false, file: the path of the file in the project, when it is known} */
 function typstFile(sv, qs, rs, o) {
   o = o || {};
   const keys = assignKeys(qs),
     sums = summarize(qs, rs),
     by = new Map(sums.map((s) => [s.id, s]));
   const cols = qs.filter((q) => q.type !== 'section');
-  const file = dataFileName(sv),
-    mod = modName(sv);
+  const file = o.file ? String(o.file).replace(/^\/+/, '') : dataFileName(sv),
+    mod = o.file ? modOfFile(file) : modName(sv);
   const first = cols[0] ? keys.get(cols[0].id) : 'question',
     kindOf = cols.map((q) => keys.get(q.id) + ' (' + q.type + ')').join(', ');
   const L = [];
@@ -707,9 +869,11 @@ function typstFile(sv, qs, rs, o) {
             ? tq(x)
             : x && typeof x === 'object' && typeof x.o === 'string'
               ? tq(x.o)
-              : typeof x === 'number'
-                ? tnum(x)
-                : tq(String(x));
+              : x && typeof x === 'object' && typeof x.f === 'string'
+                ? tq(x.f)
+                : typeof x === 'number'
+                  ? tnum(x)
+                  : tq(String(x));
         f.push(tq(keys.get(q.id)) + ': ' + (Array.isArray(v) ? tarr(v.map(one)) : one(v)));
       }
       lines.push('  (' + f.join(', ') + '),');
@@ -770,6 +934,10 @@ function openState(sv, count, now) {
 }
 module.exports = {
   modName,
+  modOfFile,
+  snippets,
+  dataQuestions,
+  dataImport,
   TYPES,
   TYPE_NAMES,
   LIM,
@@ -779,6 +947,7 @@ module.exports = {
   cleanQ,
   questionsOf,
   checkAnswers,
+  cleanFile,
   summarize,
   csvOf,
   csvCell,

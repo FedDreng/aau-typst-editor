@@ -347,7 +347,7 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.sprow > .spf {
+.sprow > .spfield {
   flex: 1;
   min-width: 110px;
 }
@@ -360,7 +360,8 @@
 .spcard button.danger {
   color: var(--err);
 }
-.spf {
+/* a labelled field in the screenplay panels (not "spf": the spelling menu uses that) */
+.spfield {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -449,7 +450,8 @@
   text-transform: uppercase;
   word-break: break-word;
 }
-.spsug {
+/* the suggestions box while writing a screenplay (not "spsug": the spelling menu uses that) */
+.spsugbox {
   position: absolute;
   z-index: 8;
   background: var(--panel);
@@ -462,10 +464,10 @@
   display: flex;
   flex-direction: column;
 }
-.spsug[hidden] {
+.spsugbox[hidden] {
   display: none;
 }
-.spsug button {
+.spsugbox button {
   border: 0;
   background: transparent;
   text-align: left;
@@ -479,8 +481,8 @@
   color: var(--text);
   white-space: pre;
 }
-.spsug button:hover,
-.spsug button.on {
+.spsugbox button:hover,
+.spsugbox button.on {
   background: rgba(108, 99, 255, 0.22);
 }
 .spstat {
@@ -1296,7 +1298,7 @@ button.spav:hover {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
 }
-.spgrid .spf span {
+.spgrid .spfield span {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);

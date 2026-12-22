@@ -232,8 +232,25 @@ body[data-efont="dyslexic"] #editor .cm-editor .cm-gutters {
 body[data-efont="dyslexic"] #editor .cm-editor .cm-line {
   line-height: 1.7;
 }
+/* the follow button: the same box as the error button next to it, icon in the middle */
 #pvfol {
-  margin-right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  margin: 0 6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+#pvfol[hidden] {
+  display: none;
+}
+#pvfol:hover {
+  background: rgba(127, 130, 150, 0.2);
 }
 #pvfol.on {
   background: rgba(108, 99, 255, 0.2);
@@ -265,6 +282,27 @@ body[data-efont="dyslexic"] #editor .cm-editor .cm-line {
 }
 .bar .zc {
   flex: none;
+}
+/* both sides of a bar on one middle line ("Preview …" level with "Compiled") */
+.bar {
+  align-items: center;
+}
+#pvtitle {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+#pvtitle #pvnote {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  vertical-align: baseline;
+}
+/* on a phone there is no room: the hint goes (as phone.css means it to), "Back to main" stays */
+@media (max-width: 760px) {
+  #pvtitle #pvnote:not(:has(.link)) {
+    display: none;
+  }
 }
 
 /* the team-code pill sits on the same line as the text around it */

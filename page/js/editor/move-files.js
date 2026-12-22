@@ -183,7 +183,11 @@ async function renameItem(name) {
       'References to the file in your .typ files are updated. Drag it in the list to move it to another folder.',
   });
   if (!v || v.trim() === base) return;
-  await moveFiles(new Map([[name, dir + v.trim().replace(/^\/+/, '')]]));
+  // A new name with no ending keeps the old one: "intro" for intro-old.typ gives intro.typ.
+  const ext = (base.match(/\.[^.]+$/) || [''])[0],
+    to = withEnding(v.replace(/^\s*\/+/, ''), ext);
+  if (!to || to === base) return;
+  if ((await moveFiles(new Map([[name, dir + to]]))) !== false) saidName(v, to);
 }
 
 // ---- dragging in the file list

@@ -364,7 +364,16 @@ async function gitSync(d, me, act, j) {
       }
       throw e;
     }
-    return { result: force ? 'forced' : 'pushed', oid: local };
+    // Remember when (and by whom) this project was last pushed, to show in the GitHub panel.
+    rm.pushedAt = Date.now();
+    rm.pushedBy = me.name || me.email;
+    save();
+    return {
+      result: force ? 'forced' : 'pushed',
+      oid: local,
+      pushedAt: rm.pushedAt,
+      pushedBy: rm.pushedBy,
+    };
   }
   // pull
   try {
@@ -448,6 +457,8 @@ function remoteInfo(d, me, edit) {
     linkedBy: owner ? owner.name || owner.email : '',
     linkedByMe: !!(r && r.by === me.email),
     linkedByConnected: hasGh(owner),
+    pushedAt: (r && r.pushedAt) || 0, // 0: not pushed from this site since it was linked
+    pushedBy: (r && r.pushedBy) || '',
     canEdit: edit,
   };
 }

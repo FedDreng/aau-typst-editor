@@ -76,8 +76,14 @@
   --c: var(--cx);
 }
 
+/* the Stats view is one long page: it scrolls (render() keeps where it was scrolled to) */
+.wsv[data-v="stats"] {
+  overflow-y: auto;
+}
 .st {
   position: relative;
+  flex: none;
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 18px 22px 40px;

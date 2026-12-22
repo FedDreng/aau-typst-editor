@@ -14,7 +14,8 @@ const pvTops = (pg) => [...pg.querySelectorAll(':scope > g.typst-page > g.typst-
 const pvImgKey = (b) => {
   const im = b.querySelector('.typst-image'),
     h = im ? im.getAttribute('href') || im.getAttribute('xlink:href') || '' : '';
-  return h.length + ':' + h.slice(30, 70) + h.slice(-30);
+  const e = pvImgUrl.get(h); // (the same picture has the same link in every page)
+  return e ? e.k : h;
 };
 // every block of one kind in reading order; a picture that sits at the same spot on several pages
 // (a logo in the header, say) is page layout, not a figure
@@ -181,34 +182,37 @@ function pvLocateByText(B, kind) {
   return g >= 0 && g < list.length ? list[g] : null;
 }
 
-// Which project file is this picture? The preview carries the picture's own bytes, so compare them
-// with the uploaded images.
+// Which project file is this picture? The preview's link to it knows the length and hash of the
+// picture as the compiler wrote it (base64, see preview-images.js), so compare those of the
+// uploaded images.
 const imgHref = (b) => {
   const im = b.querySelector('.typst-image');
   return im ? im.getAttribute('href') || im.getAttribute('xlink:href') || '' : '';
 };
+// picture in the preview → its file
 const pvAssetCache = new Map();
 async function pvAssetOf(href) {
-  const m = /^data:[^;,]+;base64,/.exec(href);
-  if (!m) return null;
-  const payload = href.slice(m[0].length);
-  if (pvAssetCache.has(href)) return pvAssetCache.get(href);
+  const e = pvImgUrl.get(href);
+  if (!e) return null;
+  if (pvAssetCache.has(e.k)) return pvAssetCache.get(e.k);
   let found = null;
   for (const [n, meta] of assets.entries()) {
     const size = meta && meta.size;
-    if (!size || Math.ceil(size / 3) * 4 !== payload.length) continue;
+    if (!size || Math.ceil(size / 3) * 4 !== e.n) continue;
     try {
       const data = await getAsset(n);
       let bin = '';
       for (let i = 0; i < data.length; i += 0x8000)
         bin += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000));
-      if (btoa(bin) === payload) {
+      const b64 = btoa(bin);
+      if (pvHash(b64, 0, b64.length, 4) === e.h) {
         found = n;
         break;
       }
     } catch {}
   }
-  pvAssetCache.set(href, found);
+  pvAssetCache.set(e.k, found);
+  if (pvAssetCache.size > 20) pvAssetCache.delete(pvAssetCache.keys().next().value);
   return found;
 }
 function pvResolve(p, file) {

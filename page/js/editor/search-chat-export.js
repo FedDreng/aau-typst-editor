@@ -271,25 +271,32 @@ function bindChat() {
   const i = $('chin'),
     b = $('chsend');
   if (!i) return;
+  // the box grows with the text (up to 120px) and shrinks back when it is emptied
+  const fit = () => {
+    i.style.height = 'auto';
+    i.style.height = Math.min(120, i.scrollHeight) + 'px';
+  };
   const send = async () => {
     const t = i.value.trim();
     if (!t) return;
     i.value = '';
     drafts.chat = '';
+    fit();
     try {
       await api('POST', 'chat/' + proj.code, { text: t });
       await loadChat();
     } catch (x) {
       toast(x.message);
       i.value = t;
+      fit();
     }
   };
   b.onclick = send;
   i.oninput = () => {
     drafts.chat = i.value;
-    i.style.height = 'auto';
-    i.style.height = Math.min(120, i.scrollHeight) + 'px';
+    fit();
   };
+  if (i.value) fit(); // a saved draft gets the right size straight away
   i.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -437,14 +444,17 @@ async function exportPages(fmt) {
     setTimeout(() => c.querySelector('#xr').focus(), 30);
   });
   if (!opt) return;
-  statusEl.textContent = 'Exporting ' + fmt.toUpperCase() + '…';
+  sayStatus('Exporting ' + fmt.toUpperCase() + '…');
   try {
-    await prepare();
-    const pages = pageSvgs(await $typst.svg({ mainFilePath: '/' + mainName() }));
+    const svg = await withTypst(async () => {
+      await prepare(true); // the pictures as they are
+      return $typst.svg({ mainFilePath: '/' + mainName() });
+    });
+    const pages = pageSvgs(svg);
     let idx = parseRange(opt.r, pages.length);
     if (idx && supKeep(pages.length)) idx = idx.filter((i) => supKeep(pages.length).has(i));
     if (!idx || !idx.length) {
-      statusEl.textContent = '';
+      sayStatus('');
       return toast('That page range is not valid');
     }
     const te = new TextEncoder(),
@@ -467,9 +477,9 @@ async function exportPages(fmt) {
       if (ents.length === 1) dl(ents[0][0], new Blob([ents[0][1]], { type: 'image/png' }));
       else dl(base + '-' + fmt + '.zip', makeZip(ents));
     }
-    statusEl.textContent = fmt.toUpperCase() + ' exported';
+    sayStatus(fmt.toUpperCase() + ' exported');
   } catch (e) {
-    statusEl.textContent = '';
+    sayStatus('');
     toast('Export failed: ' + ((e && e.message) || e));
   }
 }

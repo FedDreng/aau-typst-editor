@@ -326,9 +326,11 @@ export function typstSource(names) {
       const list = (m[1] === 'include' || m[1] === 'import' ? files : files.concat(assets)).filter(
         ok,
       );
+      // with a / in front: Typst reads a path from the folder of the file it is written in, so
+      // "/figures/a.png" works from every file while "figures/a.png" breaks in a subfolder
       return {
         from: pos - m[2].length,
-        options: list.map((n) => ({ label: n, type: 'file' })),
+        options: list.map((n) => ({ label: '/' + n, type: 'file' })),
         validFor: /^[\w .\/-]*$/,
       };
     }

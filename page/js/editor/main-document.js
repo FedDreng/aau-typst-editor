@@ -31,18 +31,22 @@ function updatePvNote() {
   if (fb) fb.hidden = !!(active && /\.final$/i.test(active));
   const n = $('pvnote');
   if (!n) return;
-  if (localPrev && files && files.has(localPrev) && localPrev !== mainName())
+  if (localPrev && files && files.has(localPrev) && localPrev !== mainName()) {
+    n.title = '';
     n.innerHTML =
       '· viewing <b>' +
       esc(localPrev) +
       '</b> (just you) · <button class="link" id="pvback" title="Back to ' +
       esc(mainName()) +
       '">Back to main</button>';
-  else
-    n.textContent =
-      active && /\.final$/i.test(active)
-        ? ''
-        : '· double-click text, or click a picture or table, to jump to the source';
+  } else {
+    // short, so it fits next to the zoom buttons; the whole sentence is in the tooltip
+    const fin = active && /\.final$/i.test(active);
+    n.textContent = fin ? '' : '· double-click to jump to the source';
+    n.title = fin
+      ? ''
+      : 'Double-click text, or click a picture or table, to jump to that place in the source';
+  }
 }
 function recompileNow() {
   lastSvg = '';
@@ -67,6 +71,7 @@ function pvBlank(t, k) {
     m.append(sp, t);
   }
   h.replaceChildren(m);
+  if (pvZ) pvZ.replaceChildren(); // the old pages go (the zoom's box is put back with new ones)
   h.scrollTop = 0;
   pvPrev = [];
   lastSvg = '';
@@ -91,7 +96,7 @@ function rowActs(it, ed) {
     pv = previewName(),
     mn = mainName();
   let h = '',
-    a = '';
+    a = dlAct(it.n);
   if (typ) {
     if (it.n === mn && nTyp() > 1)
       h +=

@@ -23,7 +23,7 @@ function pvBigSplit(text) {
     pages: idx.map((a, i) => text.slice(a, i + 1 < idx.length ? idx[i + 1] : end)),
   };
 }
-const pvPageEl = (src, w, h) => {
+const pvPageEl = (src) => {
   const t = document.createElement('div');
   t.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">' +
@@ -32,16 +32,8 @@ const pvPageEl = (src, w, h) => {
   cleanSvg(t);
   const p = t.firstChild && t.firstChild.firstChild;
   if (!p || !p.classList || !p.classList.contains('typst-page')) return null;
-  const pw = parseFloat(p.getAttribute('data-page-width')) || 595,
-    ph = parseFloat(p.getAttribute('data-page-height')) || 842;
   p.remove();
-  const s = document.createElementNS(SVGNS, 'svg');
-  s.setAttribute('class', 'pg');
-  s.setAttribute('viewBox', `0 0 ${pw} ${ph}`);
-  s.style.aspectRatio = pw + ' / ' + ph;
-  p.setAttribute('transform', 'translate(0, 0)');
-  s.appendChild(p);
-  return s;
+  return pvWrapPage(p); // (preview-diff.js)
 };
 /* glyph outlines already in the page stay where they are (replacing them makes the browser rebuild
    every page), only new ones are added */
@@ -67,7 +59,7 @@ async function renderPreviewBig(text) {
   const sp = pvBigSplit(text);
   if (!sp) return false;
   const tok = ++pvTok,
-    host = $('view');
+    host = pvPages(); // the pages go in the zoom's box (panes-and-zoom.js)
   const tmp = document.createElement('div');
   tmp.innerHTML = stripHandlers(sp.head + sp.tail);
   cleanSvg(tmp);
@@ -93,9 +85,11 @@ async function renderPreviewBig(text) {
   let t0 = performance.now();
   const next = [];
   for (let i = 0; i < n; i++) {
+    // (a page is remembered by its length and hash, not its text: the text of a page is a piece of
+    // that compile's whole preview, and keeping it kept all of that preview in memory)
     const src = sp.pages[i],
       old = pvPrev[i];
-    if (old && old.s === src) {
+    if (old && old.n === src.length && old.h === pvHash(src)) {
       next.push(old);
       continue;
     }
@@ -105,7 +99,7 @@ async function renderPreviewBig(text) {
     if (cur && old && cur === old.el) host.replaceChild(el, cur);
     else if (cur) host.insertBefore(el, cur);
     else host.appendChild(el);
-    next.push({ s: src, el });
+    next.push({ n: src.length, h: pvHash(src), el });
     if (performance.now() - t0 > 12) {
       await new Promise((r) => setTimeout(r, 0));
       if (tok !== pvTok) return true;

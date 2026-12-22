@@ -29,6 +29,16 @@ async function uploadThumb() {
     [...defs.children].forEach((c) => out.appendChild(c.cloneNode(true)));
     const p = pg.firstElementChild.cloneNode(true);
     p.querySelectorAll('foreignObject').forEach((x) => x.remove());
+    // pictures as data: links again: a picture made from SVG can't load the preview's blob: links
+    for (const im of p.querySelectorAll('image'))
+      for (const at of ['href', 'xlink:href']) {
+        const u = im.getAttribute(at);
+        if (u && u.startsWith('blob:')) {
+          const d = await pvImgData(u);
+          if (d) im.setAttribute(at, d);
+          else im.removeAttribute(at);
+        }
+      }
     out.appendChild(p);
     const xml = new XMLSerializer().serializeToString(out);
     let h = 5381;
@@ -73,6 +83,12 @@ async function loadThumbs(ds) {
           });
           if (!r.ok) return;
           u = URL.createObjectURL(await r.blob());
+          // an older picture of the same project is not needed any more
+          for (const [k2, u2] of thumbCache)
+            if (k2.startsWith(d.id + ':')) {
+              URL.revokeObjectURL(u2);
+              thumbCache.delete(k2);
+            }
           thumbCache.set(k, u);
         } catch {
           return;

@@ -10,18 +10,18 @@ On a Mac, use <kbd>Cmd</kbd> wherever this page says <kbd>Ctrl</kbd>, and <kbd>O
 
 ### Writing
 
-- **Live preview** of your Typst document as you type, with zoom, and **double-click in the preview** to jump to that spot in the source. [More](GUIDE.md#preview-errors-zoom-and-theme)
+- **Live preview** of your Typst document as you type, with zoom, and **double-click in the preview** to jump to that spot in the source. Long reports stay quick: only what you changed is made again. [More](GUIDE.md#preview-errors-zoom-and-theme)
 - **Errors in place:** a red count above the preview, and wavy underlines in the text that explain what is wrong. [More](GUIDE.md#preview-errors-zoom-and-theme)
 - **Autocomplete** for Typst commands, their options, your project's files, labels and reference keys. [More](GUIDE.md#handy-to-know)
-- **Files and folders** like the Typst web app: drag files in, paste screenshots, drag files and folders into other folders, and rename them, with the references in your text following. [More](GUIDE.md#handy-to-know)
+- **Files and folders** like the Typst web app: drag files in, paste screenshots, crop pictures, download one file, drag files and folders into other folders, and rename them, with the references in your text following. [More](GUIDE.md#handy-to-know)
 - **Spell check and auto-correct** in normal text (never in code or math), in English, Danish, German, Norwegian, French and Spanish. [More](GUIDE.md#settings-editor-font-and-preview-following)
-- **Word, character and page count**, a **table editor** that takes paste from Excel, and private **bookmarks**. [More](GUIDE.md#editor-extras-counts-tables-references-bookmarks-favorites)
+- **Word, character and page count**, a **table editor** and a **chart editor** that take paste from Excel, and private **bookmarks**. [More](GUIDE.md#editor-extras-counts-tables-references-bookmarks-favorites)
 - **AAU template** and the popular Typst packages ready to use. [More](GUIDE.md#aau-template-and-packages)
 - **Citations:** search your `.bib` file and insert references, or add a new one from a form or a DOI. [More](GUIDE.md#citations)
 
 ### Working together
 
-- **Write at the same time** as your group, live, and see where everybody is.
+- **Write at the same time** as your group, live, and see where everybody is: point at a picture at the top for the file and line they are on.
 - **Teams** that share all their projects, with invitations in your Inbox. Move a project from your own projects to a team, or between teams. [More](GUIDE.md#sharing-teams-and-codes)
 - **Edit, view-only and supervisor links**, where supervisors can read and comment but not change anything, optionally only on some pages. [More](GUIDE.md#sharing-teams-and-codes)
 - **Comments** on selected text, a **chat** per project, and an **Updates** list of what others did. [More](GUIDE.md#sharing-teams-and-codes)
@@ -36,7 +36,7 @@ Your home page and every team page have a workspace that the whole team edits li
 - **Timeline:** a Gantt chart of every task with dates and milestones. [More](GUIDE.md#timeline)
 - **Calendar:** lectures, exams and meetings with deadlines, and a feed you can subscribe to in Google, Apple or Outlook calendar. [More](GUIDE.md#calendar)
 - **Stand-up:** a slideshow for the daily meeting: today's calendar, what is late or stuck, and per person what they finished, are working on and have coming up. [More](GUIDE.md#stand-up)
-- **Surveys:** build a questionnaire, share a link, and put the answers straight into your report. [More](GUIDE.md#surveys-like-google-forms-with-the-results-inside-your-report)
+- **Surveys:** build a questionnaire, share a link, attach a consent form, and put the answers straight into your report, as charts, tables or numbers. [More](GUIDE.md#surveys-like-google-forms-with-the-results-inside-your-report)
 - **Stats:** the time left until the deadline, the report's length in normal pages and how it grew, tasks done and to do, who wrote how much and when, milestones and every project's figures, sources, comments and versions, with charts. [More](GUIDE.md#stats)
 
 ### More

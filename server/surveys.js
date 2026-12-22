@@ -37,6 +37,14 @@ const svIdx = new Map(),
   svCounts = new Map();
 let svIdxAt = 0;
 const SV_MAX_BYTES = 50e6;
+// Text files sent with answers (the "Text file" question) are kept apart from the answers, one
+// file each, in <survey>.files/. All the files of one survey together can be at most this big.
+const SV_FILES_MAX = 300e6;
+const svFilesDir = (pid, sid) => path.join(SURVEYS_DIR, pid, sid + '.files');
+const svFileKey = (k) => typeof k === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(k);
+/* the file answers of one response: [[qid, {f, n, k}]] */
+const svFileAnswers = (r) =>
+  Object.entries((r && r.a) || {}).filter(([, v]) => v && typeof v === 'object' && svFileKey(v.k));
 const svReindex = () => {
   svIdx.clear();
   for (const d of Object.values(db.docs))
@@ -80,9 +88,12 @@ function svState(pid, sid) {
     try {
       bytes = fs.statSync(svFile(pid, sid)).size;
     } catch {}
+    let fbytes = 0;
+    for (const r of rs) for (const [, v] of svFileAnswers(r)) fbytes += +v.n || 0;
     s = {
       n: rs.length,
       bytes,
+      fbytes,
       users: new Set(rs.map((r) => r.u).filter(Boolean)),
       last: rs.length ? rs[rs.length - 1].t : 0,
     };
@@ -100,6 +111,7 @@ function svAppend(pid, sid, rec) {
   s.n++;
   s.last = rec.t;
   s.bytes += Buffer.byteLength(line);
+  for (const [, v] of svFileAnswers(rec)) s.fbytes += +v.n || 0;
   if (rec.u) s.users.add(rec.u);
 }
 function svRewrite(pid, sid, rs) {
@@ -113,6 +125,15 @@ function svRewrite(pid, sid, rs) {
     fs.writeFileSync(tmp, rs.map((r) => JSON.stringify(r)).join('\n') + '\n', { mode: 0o600 });
     fs.renameSync(tmp, f);
   }
+  // the files of answers that are gone are deleted too
+  const keep = new Set();
+  for (const r of rs) for (const [, v] of svFileAnswers(r)) keep.add(v.k + '.txt');
+  const dir = svFilesDir(pid, sid);
+  if (!keep.size) fs.rmSync(dir, { recursive: true, force: true });
+  else
+    try {
+      for (const n of fs.readdirSync(dir)) if (!keep.has(n)) fs.rmSync(path.join(dir, n));
+    } catch {}
   svCounts.delete(pid + '/' + sid);
 }
 const svExists = (d, sid) =>
@@ -255,6 +276,20 @@ function svPublic(req, res, token, j) {
       return send(res, 400, { error: 'Please answer at least one question.' });
     const rec = { id: 'r' + crypto.randomBytes(6).toString('base64url'), t: Date.now(), a: chk.a };
     if (who) rec.u = who;
+    // text files: the text goes into a file of its own, the answer keeps its name, size and key
+    const sent = Object.values(chk.a).filter((v) => v && typeof v.text === 'string');
+    if (sent.length) {
+      const total = sent.reduce((x, v) => x + v.n, 0);
+      if (st.fbytes + total > SV_FILES_MAX)
+        return send(res, 403, { error: 'This survey cannot take more files.' });
+      const dir = svFilesDir(ent.d.id, ent.sid);
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      sent.forEach((v, i) => {
+        v.k = rec.id + '-' + i;
+        fs.writeFileSync(path.join(dir, v.k + '.txt'), v.text, { mode: 0o600 });
+        delete v.text;
+      });
+    }
     svAppend(ent.d.id, ent.sid, rec);
     return send(res, 200, { ok: true });
   } catch (e) {
@@ -313,6 +348,9 @@ module.exports = {
   svConsentOf,
   svConsentPublic,
   svDefinition,
+  svFileAnswers,
+  svFileKey,
+  svFilesDir,
   svExists,
   svForget,
   svIds,

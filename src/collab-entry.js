@@ -12,6 +12,7 @@ import {
   drawSelection,
   Decoration,
   hoverTooltip,
+  ViewPlugin,
 } from '@codemirror/view';
 import {
   EditorState,
@@ -44,11 +45,42 @@ import { spellExt, refreshSpell, spellInfo } from './spellcheck.js';
 
 // ---- Typst colours: a simple line-by-line highlighter (not a full Typst parser)
 
+// Labels (<intro>) and references to them (@intro) get a colour of their own, also at the end
+// of a heading ("== Intro <intro>"), so they are easy to spot.
+const LABEL = /^<[\w:.-]+>/,
+  REF = /^@[\w:.-]*\w/;
 const typst = StreamLanguage.define({
-  token(s) {
-    if (s.sol() && s.match(/^=+\s.*/)) return 'heading';
+  startState: () => ({ head: false, block: 0 }),
+  token(s, st) {
+    // inside a /* block comment */ (which can span lines, and nest, as in Typst): grey until its
+    // */, whatever else is in it
+    if (st.block) {
+      while (!s.eol()) {
+        if (s.match('/*')) st.block++;
+        else if (s.match('*/')) {
+          if (!--st.block) break;
+        } else s.next();
+      }
+      return 'comment';
+    }
+    if (s.sol()) st.head = false;
+    if (s.sol() && s.match(/^=+\s/)) {
+      st.head = true; // the rest of the line is the heading's text
+      return 'heading';
+    }
+    if (s.match(LABEL)) return 'labelName';
+    // (not the middle of an e-mail address: name@aau.dk)
+    if ((s.pos === 0 || !/\w/.test(s.string[s.pos - 1])) && s.match(REF)) return 'labelName';
+    if (st.head) {
+      if (!s.match(/^[^<@]+/)) s.next();
+      return 'heading';
+    }
     if (s.match('//')) {
       s.skipToEnd();
+      return 'comment';
+    }
+    if (s.match('/*')) {
+      st.block = 1;
       return 'comment';
     }
     if (s.match(/^"(?:[^"\\]|\\.)*"?/)) return 'string';
@@ -118,6 +150,7 @@ const hl = HighlightStyle.define([
   { tag: t.keyword, color: '#d6538b' },
   { tag: t.atom, color: '#3b82f6' },
   { tag: t.number, color: '#b7791f' },
+  { tag: t.labelName, color: '#0d9488', fontWeight: '600' },
   { tag: t.strong, fontWeight: 'bold' },
   { tag: t.emphasis, fontStyle: 'italic' },
 ]);
@@ -128,10 +161,17 @@ const theme = EditorView.theme({
     fontSize: '13.5px',
     lineHeight: '1.55',
   },
+  // room on the right, so a scroll bar drawn over the text (as on a Mac) does not hide its end
+  '.cm-content': { paddingRight: '16px' },
   '.cm-gutters': { backgroundColor: 'var(--panel)', color: 'var(--muted)', border: 'none' },
   '.cm-activeLine,.cm-activeLineGutter': { backgroundColor: 'rgba(128,128,160,.12)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-cursor': { borderLeftColor: 'var(--text)' },
+  // (the blinking: see cursorBlink)
+  '.cm-cursorLayer': { animation: 'none !important' },
+  '&.cm-focused .cm-cursorLayer': { animation: 'aau-blink 1.2s steps(1) infinite !important' },
+  '&.cm-focused .cm-cursorLayer.cm-typing': { animation: 'none !important' },
+  '@keyframes aau-blink': { '50%': { opacity: 0 } },
   '.cm-tooltip': {
     backgroundColor: 'var(--panel)',
     color: 'var(--text)',
@@ -220,13 +260,19 @@ const theme = EditorView.theme({
     fontSize: '12px',
   },
   '.cm-search [name=close]': { color: 'var(--muted)', right: '8px', top: '6px' },
-  // Text that has a comment on it
+  // Text that has a comment on it: a soft yellow with round corners and a thin line under it (an
+  // inset shadow, so the line follows the corners), stronger for the comment that is open
   '.cm-cmt': {
-    backgroundColor: 'rgba(255,200,0,.2)',
-    borderBottom: '2px solid rgba(235,165,0,.75)',
+    backgroundColor: 'rgba(245,190,50,.13)',
+    boxShadow: 'inset 0 -1.5px 0 rgba(225,160,30,.4)',
+    borderRadius: '4px',
+    padding: '1px 0',
     cursor: 'pointer',
   },
-  '.cm-cmt.on': { backgroundColor: 'rgba(255,200,0,.45)' },
+  '.cm-cmt.on': {
+    backgroundColor: 'rgba(245,190,50,.28)',
+    boxShadow: 'inset 0 -1.5px 0 rgba(225,160,30,.7)',
+  },
   '.cm-searchMatch': {
     backgroundColor: 'rgba(255,200,0,.28)',
     outline: '1px solid rgba(255,200,0,.5)',
@@ -422,6 +468,39 @@ function setVim(view, on) {
   } catch {}
 }
 
+// ---- The blinking cursor
+
+// CodeMirror restarts the cursor's animation on every key, so that it shows while you type. Chrome
+// keeps something of each animation it started, for as long as the editor is open: after 1800
+// keys a key took twice as long, and it went on growing. So the theme (above) takes no notice of
+// those restarts. Here the cursor stops blinking while you type or move it, and the animation
+// starts again only once you pause.
+const cursorBlink = ViewPlugin.fromClass(
+  class {
+    constructor(view) {
+      this.view = view;
+      this.t = 0;
+    }
+    update(u) {
+      if (!u.transactions.some((tr) => tr.selection)) return;
+      if (!this.t) this.typing(true);
+      clearTimeout(this.t);
+      this.t = setTimeout(() => {
+        this.t = 0;
+        this.typing(false);
+      }, 500);
+    }
+    // (there are two layers with Vim keys on)
+    typing(on) {
+      for (const l of this.view.scrollDOM.querySelectorAll('.cm-cursorLayer'))
+        l.classList.toggle('cm-typing', on);
+    }
+    destroy() {
+      clearTimeout(this.t);
+    }
+  },
+);
+
 // ---- The editor
 
 // parent:    the element to put the editor in
@@ -526,6 +605,10 @@ function makeEditor(parent, ytext, awareness, readOnly, names, opts) {
         theme,
         EditorView.lineWrapping,
         yCollab(ytext, awareness, { undoManager }),
+        cursorBlink,
+        // the undo history goes with the editor (it went on listening to the whole project, one
+        // more for each file opened, until the project was closed)
+        ViewPlugin.define(() => ({ destroy: () => undoManager.destroy() })),
         EditorState.readOnly.of(!!readOnly),
         EditorView.editable.of(!readOnly),
       ],
