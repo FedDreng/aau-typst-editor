@@ -653,7 +653,7 @@ const WCV = (function () {
     if (k === 'doc' && wsIsProjRef(c.file)) {
       const pp = wsProjParts(c.file),
         pl = wsProjects(),
-        gone = !!pl && !pl.some((x) => x.code === pp.code);
+        gone = !!pl && !pl.some((x) => codeIs(x, pp.code));
       return (
         `<div class="cv-dh">${wsIc('docs', 16)}<b>${esc(pp.title)}</b></div>` +
         (gone

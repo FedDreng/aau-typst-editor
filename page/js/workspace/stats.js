@@ -63,7 +63,7 @@ const WST = (function () {
       members = (st && st.members) || [];
     // the report: the chosen project, else the longest
     const report =
-      projects.find((p) => p.code === s.report) ||
+      projects.find((p) => codeIs(p, s.report)) ||
       projects.slice().sort((a, b) => b.chars - a.chars)[0] ||
       null;
     // the deadline: a milestone's day, or a date
@@ -735,7 +735,7 @@ const WST = (function () {
         F.projects
           .map(
             (p) =>
-              `<option value="${esc(p.code)}"${s.report === p.code ? ' selected' : ''}>` +
+              `<option value="${esc(p.code)}"${codeIs(p, s.report) ? ' selected' : ''}>` +
               `${esc(p.title)}</option>`,
           )
           .join('') +

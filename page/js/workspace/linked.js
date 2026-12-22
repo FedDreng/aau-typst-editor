@@ -8,7 +8,7 @@
 const lkDocs = new Map(); // project code → LK: { code, doc, files, assets, synced, ready, ver, subs }
 // The live document of project `code` (this project's own when it is the one open).
 function lkOpen(code) {
-  if (proj && code === proj.code && ydoc)
+  if (proj && codeIs(proj, code) && ydoc)
     return { code, doc: ydoc, files, assets, synced: true, ready: Promise.resolve(), here: true };
   let L = lkDocs.get(code);
   if (L) return L;

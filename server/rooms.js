@@ -182,6 +182,21 @@ function notifyComments(d, t) {
   const m = enc.toUint8Array(e);
   r.conns.forEach((_, c) => wsend(c, m));
 }
+// After a project got new codes: whoever is connected with one that no longer works is
+// disconnected (4403 tells their page why, and not to try again), and the others' pages fetch the
+// new codes.
+function codesChanged(d, stillOk) {
+  const r = rooms.get(d.id);
+  if (!r) return;
+  for (const c of r.conns.keys())
+    if (!stillOk(c)) {
+      c.dropped = true;
+      try {
+        c.close(4403, 'The link to this project was changed');
+      } catch {}
+    }
+  notifyComments(d, 6);
+}
 function connect(ws, d, canEdit) {
   const r = room(d);
   r.conns.set(ws, new Set());
@@ -195,7 +210,7 @@ function connect(ws, d, canEdit) {
     wb = 0;
   ws.on('message', (raw, isBinary) => {
     try {
-      if (isBinary === false) return;
+      if (isBinary === false || ws.dropped) return;
       const now = Date.now();
       if (now - win > 10000) {
         win = now;
@@ -242,4 +257,4 @@ function connect(ws, d, canEdit) {
   }
 }
 
-module.exports = { calCache, connect, notifyComments, room, svDefCache, withDoc };
+module.exports = { calCache, codesChanged, connect, notifyComments, room, svDefCache, withDoc };

@@ -7,18 +7,21 @@ const { code, limited, send } = require('../util.js');
 const { db, save } = require('../store.js');
 const { dayOf } = require('../activity.js');
 const { notifyComments } = require('../rooms.js');
-const { findDoc } = require('../projects.js');
+const { belongsTo, findDoc } = require('../projects.js');
 const { notify, present } = require('../updates.js');
 const { emailHash, pubUser } = require('../accounts.js');
 
 // The code a notification links to. Only the owner and the team members get the edit code; anyone
 // else in a comment thread (a supervisor, say) gets the comment code, so a notification never
 // hands out more access than that person already has.
-const codeFor = (email, d) => {
-  const t = d.team && db.teams[d.team];
-  if (email === d.owner || (t && (t.members || []).includes(email))) return d.editCode;
-  return d.supCode || d.viewCode;
-};
+const codeFor = (email, d) => (belongsTo(d, email) ? d.editCode : d.supCode || d.viewCode);
+// Whether someone in a comment thread may still be told about it. After the project got new codes,
+// anyone from outside must have opened it again first: the notification would give them a new code,
+// and they may be the one it was changed for.
+const mayNotify = (email, d) =>
+  !d.codesAt ||
+  belongsTo(d, email) ||
+  (((db.users[email] || {}).seenDoc || {})[d.id] || 0) > d.codesAt;
 
 async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
   const [d, edit, role] = findDoc(key, req, me);
@@ -110,7 +113,7 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
     c.replies = c.replies || [];
     c.replies.push({ id: code(10), by: me.email, time: Date.now(), text });
     new Set([c.by, d.owner, ...c.replies.map((r) => r.by)]).forEach((e) => {
-      if (e !== me.email && !present(e, d))
+      if (e !== me.email && !present(e, d) && mayNotify(e, d))
         notify(e, {
           kind: 'reply',
           title: me.name + ' replied in ' + d.title,

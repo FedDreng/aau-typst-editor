@@ -596,7 +596,9 @@ function render(force) {
         fld('View-only code', proj.viewCode) +
         '<div class="row" style="flex-wrap:wrap;gap:0 6px"><button data-act="copylink">Copy view link</button>' +
         (ed ? '<button data-act="copysup">Copy supervisor link</button>' : '') +
-        '<button data-act="sharedlg">Invite to team</button></div>' +
+        '<button data-act="sharedlg">Invite to team</button>' +
+        (ed && proj.own ? '<button data-act="newcodes">New codes…</button>' : '') +
+        '</div>' +
         (ed ? supPagesHtml() : '');
     } else {
       h += '<h3>Version control</h3>';
@@ -868,6 +870,7 @@ const acts = {
     await navigator.clipboard.writeText(location.origin + location.pathname + '#' + proj.supCode);
     say('Copied supervisor link (comment only)');
   },
+  newcodes: () => newCodes(),
   addcomment: () => addComment(),
   cgo: (el) => gotoComment(el.dataset.id),
   async cresolve(el) {

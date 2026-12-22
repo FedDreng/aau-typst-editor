@@ -944,7 +944,7 @@ async function spToCanvas(name) {
     all = [...cards.values()].map((m) => m.toJSON());
   if (
     all.some(
-      (c) => c.type === 'char' && c.proj === proj.code && c.file === file && c.rid === rec.id,
+      (c) => c.type === 'char' && codeIs(proj, c.proj) && c.file === file && c.rid === rec.id,
     )
   ) {
     toast(name + ' is already on the canvas');

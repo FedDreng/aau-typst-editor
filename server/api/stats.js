@@ -95,6 +95,7 @@ async function statsRoute({ res, req, me, isMember }) {
     const cm = d.comments || [];
     projects.push({
       code: d.editCode,
+      old: d.oldCodes,
       title: d.title,
       updated: d.updated,
       ...m,

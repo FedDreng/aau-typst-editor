@@ -117,6 +117,8 @@ async function openProject(c) {
   updateBadge();
   provider.messageHandlers[4] = () => loadComments();
   provider.messageHandlers[5] = () => loadChat();
+  provider.messageHandlers[6] = () => codesRefresh();
+  provider.on('connection-close', (e) => e && e.code === 4403 && codesLost());
   chatMsgs = [];
   chatSeen = 0;
   if (!proj.ws) {

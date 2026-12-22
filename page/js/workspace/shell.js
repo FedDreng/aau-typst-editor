@@ -499,6 +499,8 @@ const wsProjRef = (code, title) =>
   String(title || 'Project')
     .replace(/[\r\n]/g, ' ')
     .slice(0, 80);
+// whether project `p` ({ code, old }) is the one that `code` names, also by a code it had before
+const codeIs = (p, code) => p.code === code || (p.old || []).includes(code);
 const wsIsProjRef = (n) => /^project:[A-Za-z0-9]{4,16}\|/.test(String(n || ''));
 const wsProjParts = (n) => {
   const m = /^project:([A-Za-z0-9]{4,16})\|(.*)$/.exec(String(n || ''));

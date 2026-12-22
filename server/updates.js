@@ -60,8 +60,9 @@ function seenDoc(email, d) {
     for (const k of ks.sort((a, b) => u.seenDoc[a] - u.seenDoc[b]).slice(0, ks.length - 300))
       delete u.seenDoc[k];
   let ch = false;
+  const codes = [d.editCode, d.supCode, d.viewCode, ...(d.oldCodes || [])];
   for (const n of u.notes || [])
-    if (!n.read && n.doc && n.doc === d.editCode) {
+    if (!n.read && n.doc && codes.includes(n.doc)) {
       n.read = true;
       ch = true;
     }

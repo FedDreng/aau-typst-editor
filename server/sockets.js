@@ -108,11 +108,13 @@ server.on('upgrade', (req, sock, head) => {
     return bail(429, 'Too Many Requests');
   wss.handleUpgrade(req, sock, head, (ws) => {
     ws.email = me.email;
+    ws.code = m[1]; // (it may stop working later: codesChanged in rooms.js)
     countBy(wsPerUser, me.email, 1);
     countBy(wsPerDoc, d.id, 1);
     ws.on('close', () => {
       countBy(wsPerUser, me.email, -1);
       countBy(wsPerDoc, d.id, -1);
+      if (ws.dropped) return;
       try {
         if (seenDoc(me.email, d)) save();
       } catch {}

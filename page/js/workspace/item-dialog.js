@@ -103,7 +103,7 @@ function wsItemDialog(id, o) {
     const projGone = (a) => {
       if (a.t !== 'proj') return false;
       const l = wsProjects();
-      return !!l && !l.some((p) => p.code === a.c);
+      return !!l && !l.some((p) => codeIs(p, a.c));
     };
     const fieldsOf = (it) => {
       const k = it.k;
@@ -686,7 +686,7 @@ function wsItemDialog(id, o) {
                 v: 'p:' + p.code,
                 t: p.title || 'Untitled',
                 ic: 'docs',
-                on: at.some((x) => x.t === 'proj' && x.c === p.code),
+                on: at.some((x) => x.t === 'proj' && codeIs(p, x.c)),
               })),
               ...(pl.length
                 ? []
@@ -731,9 +731,10 @@ function wsItemDialog(id, o) {
               const code = v.slice(2),
                 at = cur().att || [],
                 pr = (wsProjects() || []).find((p) => p.code === code);
+              const same = (x) => x.t === 'proj' && codeIs(pr || { code }, x.c);
               set({
-                att: at.some((x) => x.t === 'proj' && x.c === code)
-                  ? at.filter((x) => !(x.t === 'proj' && x.c === code))
+                att: at.some(same)
+                  ? at.filter((x) => !same(x))
                   : [
                       ...at,
                       { t: 'proj', c: code, n: ((pr && pr.title) || 'Project').slice(0, 80) },

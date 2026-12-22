@@ -11,8 +11,16 @@ const { THUMBS_DIR, UPLOADS_DIR } = require('../config.js');
 const { cleanText, code, limited, send } = require('../util.js');
 const { db, docFile, rooms, save, writeAtomic } = require('../store.js');
 const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
-const { calCache, withDoc } = require('../rooms.js');
-const { findDoc, listTemplates, meta, newDoc } = require('../projects.js');
+const { calCache, codesChanged, withDoc } = require('../rooms.js');
+const {
+  belongsTo,
+  findDoc,
+  isOldCode,
+  listTemplates,
+  meta,
+  newDoc,
+  renewCodes,
+} = require('../projects.js');
 const { actCache, activityFor, notify } = require('../updates.js');
 const { pubUser, trackUpload } = require('../accounts.js');
 const { svForget } = require('../surveys.js');
@@ -218,6 +226,7 @@ async function dashRoute({ req, res, me, isMember, liveFavs }) {
         id: d.id,
         title: d.title,
         code: d.editCode,
+        old: d.oldCodes,
         folder: d.folder || null,
         updated: d.updated,
         thumb: d.thumb || 0,
@@ -385,6 +394,23 @@ async function moveRoute({ req, res, key, j, me, isMember, scopeOk }) {
   save();
   return send(res, 200, meta(d, true));
 }
+// New codes for a project ({ all: true }: the supervisor and view-only codes too), for when a link
+// reached someone who should not have it. Not for guests with the edit code: they could lock the
+// project's own people's links out.
+async function codesRoute({ req, res, key, j, me, scopeOk }) {
+  const [d] = findDoc(key, req, me);
+  if (!d) return send(res, 404, { error: 'Project not found' });
+  if (d.ws) return send(res, 403, { error: 'A workspace has no codes to share' });
+  if (!scopeOk(d))
+    return send(res, 403, { error: 'Only the owner or a team member can make new codes' });
+  if (limited('codes:' + d.id, 10, 3600e3))
+    return send(res, 429, { error: 'The codes were changed a lot just now. Try again later.' });
+  renewCodes(d, j.all === true);
+  codesChanged(d, (c) => belongsTo(d, c.email) || !isOldCode(d, c.code));
+  actCache.clear(); // (the "while you were away" lists name projects by their code)
+  save();
+  return send(res, 200, Object.assign(meta(d, true), { own: true }));
+}
 async function docRoute({ req, res, key, m, j, me, isMember, scopeOk }) {
   if (m === 'POST') {
     const team = j.team ? String(j.team).toUpperCase() : null;
@@ -413,7 +439,8 @@ async function docRoute({ req, res, key, m, j, me, isMember, scopeOk }) {
   }
   const [d, edit, role] = findDoc(key, req, me);
   if (!d) return send(res, 404, { error: 'Project not found' });
-  if (m === 'GET') return send(res, 200, meta(d, edit, role));
+  // (own: whether they may make new codes)
+  if (m === 'GET') return send(res, 200, Object.assign(meta(d, edit, role), { own: scopeOk(d) }));
   if (d.ws) return send(res, 403, { error: 'A workspace cannot be changed this way' });
   if (!edit) return send(res, 403, { error: 'View-only code' });
   if (m === 'PUT') {
@@ -446,6 +473,7 @@ async function docRoute({ req, res, key, m, j, me, isMember, scopeOk }) {
 
 module.exports = {
   bmRoute,
+  codesRoute,
   dashRoute,
   docRoute,
   favRoute,

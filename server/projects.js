@@ -68,7 +68,36 @@ const idxAdd = (d) => {
   codeIdx.set(d.editCode, [d, 'edit']);
   if (d.supCode) codeIdx.set(d.supCode, [d, 'comment']);
   codeIdx.set(d.viewCode, [d, 'view']);
+  for (const c of d.oldCodes || []) codeIdx.set(c, [d, 'old']);
 };
+// whether the project is this person's own, or their team's
+const belongsTo = (d, email) => {
+  const t = d.team && db.teams[d.team];
+  return d.owner === email || !!(t && (t.members || []).includes(email));
+};
+/* New codes for a project: the edit code, or all three. The old ones stop working for everyone but
+   the owner and the team's members. For them they still open the project, because old codes are
+   kept in many places: cards on a canvas, tasks, recent projects, notifications. */
+const OLD_CODES = 90; // how many are remembered (older ones stop working for everyone)
+function renewCodes(d, all) {
+  const fresh = () => {
+    let c;
+    do c = code(8);
+    while (codeIdx.has(c));
+    return c;
+  };
+  const old = d.oldCodes || [];
+  for (const k of all ? ['editCode', 'supCode', 'viewCode'] : ['editCode']) {
+    if (d[k]) old.push(d[k]);
+    d[k] = fresh();
+  }
+  for (const c of old.splice(0, Math.max(0, old.length - OLD_CODES))) codeIdx.delete(c);
+  d.oldCodes = old;
+  d.codesAt = Date.now();
+  idxAdd(d);
+}
+// whether `c` is a code of this project that was replaced
+const isOldCode = (d, c) => (d.oldCodes || []).includes(String(c).toUpperCase());
 const findDoc = (c, req, me) => {
   if (probeBlocked(req)) throw httpErr(429, 'Too many wrong codes. Try again in a few minutes.');
   if (!idxBuilt) {
@@ -92,14 +121,11 @@ const findDoc = (c, req, me) => {
       return [];
     }
     // the owner (and the members of the project's team) can always edit, even when they open the
-    // project through its view-only or comment code
-    if (
-      me &&
-      hit[1] !== 'edit' &&
-      (d.owner === me.email ||
-        (d.team && db.teams[d.team] && (db.teams[d.team].members || []).includes(me.email)))
-    )
-      return [d, true, 'edit'];
+    // project through its view-only or comment code, or one that was replaced
+    if (me && hit[1] !== 'edit' && belongsTo(d, me.email)) return [d, true, 'edit'];
+    // (not counted as a wrong guess: a tab left open keeps trying it, and too many wrong codes
+    // block everybody on the same network)
+    if (hit[1] === 'old') return [];
     return [d, hit[1] === 'edit', hit[1]];
   }
   probeMiss(req);
@@ -116,6 +142,7 @@ const meta = (d, edit, role) => {
     code: role === 'edit' ? d.editCode : role === 'comment' ? d.supCode : d.viewCode,
     viewCode: d.viewCode,
     supCode: edit ? d.supCode : undefined,
+    old: edit ? d.oldCodes : undefined, // (cards and tasks may still name the project by these)
     supPages: edit || role === 'comment' ? d.supPages || '' : undefined,
     team: d.team,
     ws: d.ws ? 1 : undefined,
@@ -204,14 +231,17 @@ function newDoc(title, team, owner, tplId, src) {
 
 module.exports = {
   ASSET_RE,
+  belongsTo,
   dirSize,
   findDoc,
+  isOldCode,
   listTemplates,
   meta,
   newDoc,
   probeBlocked,
   probeMiss,
   PROJECT_QUOTA,
+  renewCodes,
   RESTORE_MAX,
   safeJoin,
   safeRel,
