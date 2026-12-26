@@ -75,61 +75,53 @@ async function readCommit(dir, oid) {
     rd,
   };
 }
-async function restore(d, oid, only) {
-  const dir = repoDir(d.id),
-    { man, rd } = await readCommit(dir, oid),
-    r = room(d);
-  const files = r.doc.getMap('files'),
-    assets = r.doc.getMap('assets');
-  const tNames = only ? man.files.filter((n) => n === only) : man.files,
-    aNames = only ? man.assets.filter((n) => n === only) : man.assets;
-  const texts = {},
-    blobs = {};
-  let total = 0;
-  const tooBig = () =>
-    new Error(
-      'This version is too large to restore here (more than ' + RESTORE_MAX / 1e6 + ' MB of files)',
-    );
-  for (const n of tNames) {
-    texts[n] = (await rd(n)).toString();
-    total += texts[n].length;
-    if (total > RESTORE_MAX) throw tooBig();
-  }
-  for (const n of aNames) {
-    blobs[n] = await rd(n);
-    total += blobs[n].length;
-    if (total > RESTORE_MAX) throw tooBig();
-  }
+// changes only the part of a text that differs, so cursors and comments elsewhere stay in place
+function setText(t, to) {
+  const was = t.toString(),
+    max = Math.min(was.length, to.length);
+  if (was === to) return;
+  let a = 0,
+    b = 0;
+  while (a < max && was[a] === to[a]) a++;
+  while (b < max - a && was[was.length - 1 - b] === to[to.length - 1 - b]) b++;
+  // (never between the two halves of an emoji)
+  if (a && /[\uD800-\uDBFF]/.test(was[a - 1])) a--;
+  if (b && /[\uDC00-\uDFFF]/.test(was[was.length - b])) b--;
+  if (was.length - a - b) t.delete(a, was.length - a - b);
+  if (to.length - a - b) t.insert(a, to.slice(a, to.length - b));
+}
+/* Makes the project (or only the file `only`) what it was. `man` names the files and pictures it
+   had, `texts` has the files, and `place(name, path)` puts a picture on the disk: it answers with
+   { size, same: it was there already }, or null if it does not have it. */
+function putBack(d, man, texts, place, only) {
+  const r = room(d),
+    files = r.doc.getMap('files'),
+    assets = r.doc.getMap('assets'),
+    has = new Set([...man.files, ...man.assets]),
+    wanted = (n) => !only || n === only;
   const ud = path.join(UPLOADS_DIR, d.id),
     uf = (n) => safeJoin(ud, n);
-  const gone = only
-    ? man.files.includes(only) || man.assets.includes(only)
-      ? []
-      : [only]
-    : [...files.keys()]
-        .concat([...assets.keys()])
-        .filter((n) => !man.files.includes(n) && !man.assets.includes(n));
+  const gone = (only ? [only] : [...files.keys(), ...assets.keys()]).filter((n) => !has.has(n));
   fs.mkdirSync(ud, { recursive: true, mode: 0o700 });
   r.doc.transact(() => {
-    for (const n of tNames) {
+    for (const n of man.files.filter(wanted)) {
       if (assets.has(n)) {
         assets.delete(n);
         const p = uf(n);
         if (p) fs.rmSync(p, { force: true });
       }
       const t = files.get(n);
-      if (t) {
-        t.delete(0, t.length);
-        t.insert(0, texts[n]);
-      } else files.set(n, new Y.Text(texts[n]));
+      if (t) setText(t, texts[n]);
+      else files.set(n, new Y.Text(texts[n]));
     }
-    for (const n of aNames) {
-      if (files.has(n) && n !== 'main.typ') files.delete(n);
+    for (const n of man.assets.filter(wanted)) {
       const p = uf(n);
       if (!p) continue;
       fs.mkdirSync(path.dirname(p), { recursive: true });
-      fs.writeFileSync(p, blobs[n]);
-      assets.set(n, { size: blobs[n].length, v: Date.now() });
+      const got = place(n, p);
+      if (!got) continue;
+      if (files.has(n) && n !== 'main.typ') files.delete(n);
+      if (!got.same || !assets.has(n)) assets.set(n, { size: got.size, v: Date.now() });
     }
     for (const n of gone) {
       if (files.has(n) && n !== 'main.typ') files.delete(n);
@@ -141,5 +133,39 @@ async function restore(d, oid, only) {
     }
   });
 }
+async function restore(d, oid, only) {
+  const { man, rd } = await readCommit(repoDir(d.id), oid),
+    texts = {},
+    blobs = {};
+  let total = 0;
+  const tooBig = () =>
+    new Error(
+      'This version is too large to restore here (more than ' + RESTORE_MAX / 1e6 + ' MB of files)',
+    );
+  for (const n of man.files) {
+    if (only && n !== only) continue;
+    texts[n] = (await rd(n)).toString();
+    total += texts[n].length;
+    if (total > RESTORE_MAX) throw tooBig();
+  }
+  for (const n of man.assets) {
+    if (only && n !== only) continue;
+    blobs[n] = await rd(n);
+    total += blobs[n].length;
+    if (total > RESTORE_MAX) throw tooBig();
+  }
+  putBack(
+    d,
+    man,
+    texts,
+    (n, to) => {
+      // (a new file, never written into the old one: automatic versions may still link to that)
+      fs.rmSync(to, { force: true });
+      fs.writeFileSync(to, blobs[n]);
+      return { size: blobs[n].length };
+    },
+    only,
+  );
+}
 
-module.exports = { locked, readCommit, repoDir, restore, snapshot };
+module.exports = { locked, putBack, readCommit, repoDir, restore, setText, snapshot };

@@ -23,6 +23,16 @@ Your data is then stored in that folder (set `DATA_DIR` to put it somewhere else
 
 ## Using the editor
 
+### Dashboard
+The site opens here. To come back, click the **logo** in the corner, from anywhere, or **Dashboard** in the side bar. (Reloading a project keeps you in that project, and a phone opens on your notes.) On one page, for all your teams together:
+- **Four numbers:** your open tasks (and how many are late), tasks due in the next 7 days, tasks done in the last 7 days, and open comments in all your projects. In a team, tasks are your own and the ones nobody has taken.
+- **Invitations** to a team, with Accept and Decline (only when there is one).
+- **While you were away:** mentions, pokes and other notes to you, and what others did, since you last pressed "Mark all as read". Click it to see the whole list, and click a line to open that project.
+- **Favorites** and **Jump back in**: the projects you starred, and the ones you opened or changed last, with the top half of their first page. *Back* from a project leads to the team it is in.
+- **A small calendar** of everything planned in all your teams and your own workspace, from last month to six months ahead: a green dot is an event, purple a task, red a late task and orange a milestone. Click a day to see what is on it.
+- **Coming up:** late tasks, and the tasks, events and milestones of the next two weeks. Click one to open that team's tasks or calendar.
+- **Your teams**, the one you used last first.
+
 ### Handy to know
 - The file list has folders, laid out like the Typst editor (folders and files together, alphabetical). To make a folder, use the **New file** button and click **Create folder** (or end the name with `/`), or the **New folder** button next to it. Names can be nested, like `assets/images`. The + and arrow buttons on a folder add files or folders into it, or upload into it, or drop files onto a folder. Use paths in Typst, e.g. `#image("assets/logo.png")`. The AAU template keeps its logos in `assets/AAU/`.
 - **Download one file:** hover a file in the file list and click the download arrow (next to rename and delete). Text files (`.typ`, `.bib`, …) are saved as they are in the editor, uploaded files (pictures, PDFs) as they are on the server. Everyone who can open the project can do this, view-only people too. **Download → ZIP** still gives every file at once.
@@ -40,7 +50,12 @@ Your data is then stored in that folder (set `DATA_DIR` to put it somewhere else
 - Click the icon that is already selected in the strip at the left of the editor to close the panel, and click any icon to open it again. The strip switches between **Files**, **Search**, **Outline**, **Comments**, **Chat**, **Packages**, **Version control** and **Project settings**.
 - Drag the thin line between the sidebar and the editor, or between the editor and the preview, to resize them. Double-click a line to reset it. Sizes are remembered in your browser.
 - On narrow screens (phones, tablets) the editor and the preview are shown one at a time with a Preview/Editor button.
-- **Quick notes:** on a phone the site opens on *Quick notes*, like Milanote's app: write a note and press *Save note*. Quick notes are in no project and on no canvas: on a computer they wait in the **Quick notes** tab of the Projects page (with how many there are), where you can also write one. When you know where a note belongs, *Put on a canvas…* moves it onto your own canvas or a team's as a sticky note; the trash can deletes it. On the phone, *Projects* goes on to your projects, the round **+** button in the corner of the Projects page opens Quick notes again, and *Start here on this phone* switches the start page off.
+- **Notes on your phone:** on a phone the site works like a small app, with a bar at the bottom for **Notes**, **Stats** and **Projects**, and it opens on your notes. Put it on your home screen and it opens without the browser around it: the site asks you (twice at most) and shows how, and it is also under *⋯ → Put on the home screen…* in Notes.
+  - **Write** in the box at the bottom and press the tick. What you are writing is kept on the phone until you save it, also when the phone closes the page.
+  - **Tap a note** to read or change it; changes are saved as you type. The first line works as the title. At the top you can put the note on a canvas (your own or a team's) or delete it, with a few seconds to undo that.
+  - With six notes or more there is a search. *⋯ → Open on Notes* decides whether the site starts there on this phone.
+  - **Stats** shows the time left until the deadline, how long the report is, tasks done, the writing of the last seven days and what is coming up, for a team or just you. *All stats* opens the whole Stats page.
+- **Quick notes on a computer:** the same notes are in the **Quick notes** tab of the Projects page (with how many there are), where you can also write one. They are in no project and on no canvas. Click one to change it, and when you know where it belongs, *Put on a canvas…* moves it onto your own canvas or a team's as a sticky note.
 
 ### Preview, errors, zoom and theme
 - Zoom the preview with the **-** and **+** buttons above it (click the percentage for presets from 50% to 400%; 100% is fit width), or hold Ctrl (Cmd on Mac) and scroll or pinch over it. The zoom level is remembered.
@@ -60,7 +75,7 @@ The **Download** button offers a PDF, a ZIP with every file of the project (all 
 
 ### Citations
 - Put your sources in a `.bib` file (BibTeX) or a Hayagriva `.yml`, and print the list with `#bibliography("sources.bib")` (the AAU template already does).
-- Click **Cite** in the top bar to search your references and insert `@key` at the cursor. Use **+ Add a reference** there to paste a BibTeX entry; it is added to your `.bib` file. Ctrl+Shift+K (Cmd+Shift+K on Mac) opens the same searchable list.
+- Click **Cite** in the top bar to search your references and insert `@key` at the cursor. Use **+ Add a reference** there to paste a BibTeX entry; it is added to your `.bib` file. Ctrl+Shift+K (Cmd+Shift+K on Mac) opens the same searchable list. It also has everything from your team's [Sources](#sources): picking one adds it to your `.bib` file and cites it, and a search finds your notes too, which are put in with their citation and page.
 - Typing `@` suggests your reference keys (with author, year and title) as well as labels. Inside `#cite(<` it suggests keys too.
 
 ### Editor extras: counts, tables, references, bookmarks, favorites
@@ -82,20 +97,30 @@ The gear at the top of the home screen opens Settings.
 
 ### Sharing, teams and codes
 - Sharing works through teams. Create a team (sidebar, "+ Create team"), then click **Invite people** on the team page, or **Share** inside one of the team's projects, and type a colleague's email.
-- The invited person gets the invitation in their **Inbox** after they sign in or register with that address, and joins the team when they accept. They can also decline. No email is sent, so tell them.
-- Everyone in a team can open and edit all of its projects. The team owner can remove members and hand over ownership; anyone in the team can cancel a pending invitation. Only the owner (or a team member) can delete a project.
-- **Move a project to a team** (or to another team, or back to My projects): hover the project on the home page or team page, click the move button (⇄) and pick the team at the bottom of the list. To be sure, you type the name of the team it goes to (or, when it goes back to My projects, the team it leaves). It lands at the top level, outside any folder, and the team's members get a note in their Inbox. Anyone who can delete the project can move it, to a team they are in. Its edit, view-only and supervisor links stay the same, so people who have one can still open it.
-- **Delete a team** (team owner only): Team settings, **Delete team**, then type the team name to confirm. You choose what happens to the team's projects: they move to the personal projects of the person who created each one, or they are deleted together with the team. **Drag the teams** in the left menu to put them in the order you like; the order is kept on the server for your account.
+- The invited person gets the invitation on their **Dashboard** after they sign in or register with that address, and joins the team when they accept. They can also decline. No email is sent, so tell them.
+- Everyone in a team can open and edit all of its projects. The team owner can remove members and hand over ownership (whoever is removed is also sent out of the team's pages they still have open); anyone in the team can cancel a pending invitation. Only the owner (or a team member) can delete a project.
+- **Move a project to a team** (or to another team, or back to My projects): hover the project on the home page or team page, click the move button (⇄) and pick the team at the bottom of the list. To be sure, you type the name of the team it goes to (or, when it goes back to My projects, the team it leaves). It lands at the top level, outside any folder, and the team's members get a note on their Dashboard. Anyone who can delete the project can move it, to a team they are in. Its edit, view-only and supervisor links stay the same, so people who have one can still open it.
+- **Delete a team** (team owner only): Team settings, **Delete team**, then type the team name to confirm. You choose what happens to the team's projects: they move to the personal projects of the person who created each one, or they are deleted together with the team (each then goes to the trash of the person who created it, for 30 days). The team's canvas, tasks and calendar are deleted for good. **Drag the teams** in the left menu to put them in the order you like; the order is kept on the server for your account.
 - Every project also has three codes (Project settings): an **edit** code, a **view-only** code and a **supervisor** code. A supervisor can open the project, read it and leave comments, but cannot change anything. Share a code with "Copy ... link". Codes and team codes are long random strings; whoever has one has that access, so treat them like passwords.
 - **New codes:** did a link reach someone who should not have it, or did somebody leave the team? In Project settings, press **New codes…**. **New edit code** stops the old edit code; supervisor and view-only links keep working (and somebody who had the edit code can still read with those). **All new codes** shuts out everyone outside the team, so send your supervisor the new link afterwards. Whoever has the project open with an old link is sent out at once. Team members notice nothing: their links, canvas cards and tasks keep working. Only the owner and team members can do this. What somebody already copied stays with them.
 - **Comments:** select text and press the speech-bubble icon (or Ctrl/Cmd+Shift+L). Commented text is highlighted and the highlight follows the text as it is edited. The Comments tab lists the threads, with replies, resolve/reopen and delete, live for everyone in the project. Editors see and moderate all comments; supervisors can resolve and delete their own; view-only links cannot see comments.
+- **Suggest a change:** select some text (or put the cursor on a line) and press the pencil icon, or Ctrl/Cmd+Shift+X. Write the text the way it should be, and why if you like. In the editor, the old words are then struck through and the new ones stand after them in green, but the document itself, the preview and the PDF stay as they are until somebody who can edit presses **Accept** in the Comments tab. **Reject** leaves the text alone. Both can be undone under *Resolved*. Supervisors can suggest changes too, but not accept them. If the text was changed in the meantime, the suggestion says so and cannot be accepted.
+- **Mention someone with @:** type `@` in a comment, a reply or the chat and pick a name (or write it: the first name is enough when only one person has it). They get a note on their **Dashboard** and a message at once if they have the project open, and their name stands out in the text. You can mention everyone in the team, and people from outside (a supervisor, say) who have written a comment or message in the project. Everyone who can comment, supervisors too, can see these names.
 - **See where everybody is:** the pictures at the top are the people in the project. Point at one for their name and the file and line they are on; click it to go to their cursor or to poke them. In the text, a name shows on a cursor while its owner types and then folds away.
 - **Chat** is a simple group chat per project for editors and supervisors, with a badge for new messages.
-- **Updates** on the home page lists what others did since you last pressed "Mark all as read": who edited a project, and new comments, replies and chat messages in projects you own or share through a team. Projects you have open right now never produce notifications or updates, and opening a project marks its notifications as read.
+- **While you were away** on the [Dashboard](#dashboard) lists what others did since you last pressed "Mark all as read": who edited a project, and new comments, replies and chat messages in projects you own or share through a team. Projects you have open right now never produce notifications or updates (except when somebody mentions you with @), and opening a project marks its notifications as read.
+- **Sort the projects:** the menu next to the search box puts them in order: **Last changed** (the usual one), **Oldest first**, **Name A–Z**, **Name Z–A** and, on a team page, **Made by** (grouped by the person who made them). Folders stay at the top. Your choice is remembered in this browser and changes nothing for the others.
 - **Search:** the search box on the home page filters projects by name and also searches inside the text files of every project you own or share through a team. Inside a project, the magnifier (or Ctrl/Cmd+Shift+F) searches every file, with match case, whole word and regular expression options; editors can replace one match or all of them.
-- Your picture (or initials) at the top right opens the account menu: profile picture, name, **Change password**, **Documentation** (these pages) and **Sign out**.
+- Your picture (or initials) at the top right opens the account menu: profile picture, name, **Change password**, **Documentation** (these pages) and **Sign out**. It dresses up a little at Christmas, New Year, Easter and Halloween; only you see that.
 - **Change password** asks for your current password and the new one twice. You stay signed in on the device you change it on and are signed out everywhere else. If you have forgotten your password, sign out and use **Forgot your password?** on the login screen: you get a code by email and choose a new password.
 - **Supervisor links can be limited to some pages.** In Project settings, "Pages supervisors can see" can be set to "Only some pages" (for example 3-7). Anyone using the supervisor link then sees only those pages in the preview and can only export those pages as PNG or SVG (no full PDF). The source files stay readable for anyone with the link, so this keeps the view short, it does not hide anything.
+
+### Automatic versions and the trash
+- **Automatic versions:** while someone writes, the editor keeps a copy of the project every 10 minutes, and one when everybody has left. Open **Version control**, click a day under **Automatic versions** and pick a time to see what changed since. **Restore this file** or **Restore whole project** puts it back, for everyone.
+- What was there before a restore or a GitHub pull is kept as a version first, so you can go back again. Comments are not part of a version.
+- All versions are kept for a day, then one per hour for a week, then one per day for 60 days. Pictures you deleted come back too, as long as they are not too old and the project's deleted pictures are not over 200 MB together. Projects with more than 10 MB of text get no automatic versions; use **Commit** there.
+- Only people who can edit see them, and they are never sent to GitHub. For a moment you want to find again by name, use **Commit**.
+- **Trash:** a deleted project can be restored for 30 days. Click **Trash** under the projects on the home page or the team page (it only shows when something is in it). It comes back with its files, history, comments, survey answers and the same links. **Delete for good** removes it at once.
 
 ### Git and GitHub
 - Every project keeps a local git history (**Commit** in Version control; click a commit to compare or restore).
@@ -111,9 +136,9 @@ The gear at the top of the home screen opens Settings.
 
 Any other `@preview` package is downloaded **by the server** from packages.typst.org the first time a signed-in user needs it, and kept in `pkgcache/` (so the browser never contacts a third party). Change the source with `PACKAGE_REGISTRY_URL`, or copy the `.tar.gz` of a package into `pkg/` to make it available without internet.
 
-## Workspace: Canvas, Tasks, Timeline, Calendar, Surveys and Stats
+## Workspace: Canvas, Tasks, Timeline, Calendar, Surveys, Stats and Sources
 
-Your home page and every team page have a switcher at the top: **Projects | Canvas | Tasks | Timeline | Calendar | Surveys | Stats** (the second row on a phone). **Projects** is the page you already know, with your projects and folders. The other six are a shared workspace that belongs to the home page (only you can see it) or to the team (every member sees and edits it together, live). A project itself is only the editor again: it has no workspace tabs.
+Your home page and every team page have a switcher at the top: **Projects | Canvas | Tasks | Timeline | Calendar | Surveys | Stats | Sources** (the second row on a phone). The Dashboard, Favorites and Quick notes have no switcher (and no shortcuts for it), as they are about all your teams. **Projects** is the page you already know, with your projects and folders. The other seven are a shared workspace that belongs to the home page (only you can see it) or to the team (every member sees and edits it together, live). A project itself is only the editor again: it has no workspace tabs.
 
 The workspace is kept in a hidden project of its own (it is never listed with your projects, and it cannot be opened with a code), so it is saved, backed up and synchronised like everything else. Deleting a team deletes its workspace.
 
@@ -121,19 +146,26 @@ The workspace is kept in a hidden project of its own (it is never listed with yo
 Tasks, milestones and events are stored once, in the workspace, and every view reads the same records, so nothing is copied and nothing goes out of step:
 - Give a task a due date on the **Tasks** board and it shows on the **Timeline** (a bar) and the **Calendar** (a deadline). Drag its bar in the Timeline and the dates change on the board and in the calendar.
 - A **project** can be attached to a task or placed on the **Canvas** as a card, and opened from either. The sidebar lists the projects of this home page or team; drag one onto the canvas, or right-click it. To switch to another team's workspace (or your own), click the team's name at the top of the sidebar and pick one: you stay on the same tab.
-- A **task card on the Canvas** is a live window onto the task: rename the task and the card follows, tick the card and the task moves to your done column. Deleting a task removes its cards.
+- A **task card on the Canvas** is a live window onto the task: rename the task and the card follows, tick the card and the task moves to your done column. Deleting a task removes its cards and takes it off the to-do lists on the canvas.
 - Changes appear for everyone who has the project open, immediately, and **Ctrl+Z / Ctrl+Shift+Z** undo and redo across all views (a whole drag is one step).
 
 ### Moving between views
-- **Ctrl+1 … Ctrl+7** switch to Projects, Canvas, Tasks, Timeline, Calendar, Surveys and Stats, like tabs in a browser. Browsers keep Ctrl+1–9 and Ctrl+Tab for their own tabs, so a normal browser page often cannot see them (an installed web app can). **Alt+1 … Alt+7** and the plain number keys 1–7 always work, as does **Ctrl+K** (search and commands).
+- **Ctrl+1 … Ctrl+8** switch to Projects, Canvas, Tasks, Timeline, Calendar, Surveys, Stats and Sources, like tabs in a browser. Browsers keep Ctrl+1–9 and Ctrl+Tab for their own tabs, so a normal browser page often cannot see them (an installed web app can). **Alt+1 … Alt+8** and the plain number keys 1–8 always work, as does **Ctrl+K** (search and commands).
 - **Tab** and **Shift+Tab** cycle to the next / previous view when nothing is being typed; Ctrl+Tab and Ctrl+PageDown/Up do the same where the browser allows.
 - **?** lists every shortcut for the view you are in.
 
 ### Canvas
 An infinite board for gathering and arranging things (in the spirit of Milanote).
 - **Cards:** notes (coloured stickies, white cards or plain text, with a little Markdown: `**bold**`, `- lists`, `# heading`), links, pictures, documents of the project, tasks / milestones / events, and groups (a labelled frame; moving a group moves what is inside it).
-- **Make them:** double-click anywhere for a note, use the toolbar at the bottom, press **N** note, **T** text, **O** to-do list, **L** link, **G** group, **B** board, **C** column, **I** picture or file, **D** document, **K** task. Paste text, a web address or a picture (Ctrl+V), or drop pictures and files from your computer, documents from the sidebar, or a link from another page. To add a whole list of tasks, press **K** and pick *Several tasks…*, then type one per line (or paste a list): each line becomes a task in Tasks with a card here. *Add tasks…* on a column (its menu or the button above it) puts them straight into the column.
-- **To-do lists:** press **O** (or use the to-do button) and start typing: **Enter** starts the next item, and **Enter** on an empty last item, **Esc** or clicking elsewhere finishes. **Backspace** at the start of an item joins it to the one above. Paste a list and every line becomes an item (bullets and `[ ]` / `[x]` boxes are understood). Tick items off right on the card, without opening it; the card shows how many are done. Double-click an item to edit the list there. A note becomes a to-do list with *Make it a to-do list* in its menu, one item per line. These lists live on the canvas only; for tasks with dates and people, use **K**.
+- **Make them:** double-click anywhere for a note, use the toolbar at the bottom, press **N** note, **T** text, **O** to-do list, **L** link, **G** group, **B** board, **C** column, **I** picture or file, **D** document, **K** task. Paste text, a web address or a picture (Ctrl+V), or drop pictures and files from your computer, documents from the sidebar, or a link from another page. **K** starts a task right on the canvas: type it, **Enter** adds it and starts the next one below, **Esc** stops. A pasted list makes a task of each line. The task button in the toolbar also has milestones, events, and tasks that already exist. *Add tasks…* on a column (its menu or the button above it) puts them straight into the column.
+- **To-do lists:** press **O** (or use the to-do button) and type: **Enter** adds the item and starts the next one, **Esc** or clicking elsewhere stops. There is no editing mode: click any text to change it, or *Add an item* to go on. **Backspace** at the start of an item joins it to the one above, and a pasted list becomes one item per line (bullets and `[ ]` / `[x]` boxes are understood).
+  - **Drag an item** by the dots in front of it, within the list or to another list (or **Alt+↑ / ↓** while typing in it).
+  - **Give an item a date or a person** with the buttons that show when the mouse is on it, and it becomes a real task: it shows in Tasks, Timeline and Calendar, and renaming it or ticking it off in one place does so everywhere. Items without a date or a person stay on the canvas only. Take both off again and the item is only text again, unless the task holds more (a description, tags, a checklist, …). *⋯ → Open details* shows the whole task.
+  - **Finished items** move out of the way, under *Show 2 done*.
+  - **Deleting** an item deletes its task too (**Ctrl+Z** brings both back), unless the task holds more than the list shows: then it stays in Tasks. Deleting a whole list keeps its tasks in Tasks. A copy of a list has the texts, not the tasks.
+  - A note becomes a to-do list with *Make it a to-do list* in its menu, one item per line.
+- **The bar above a selected card** has its colour, what you do most with that kind of card, and *⋯* with the rest: copy, duplicate, connect, order, *Make it a to-do list* and so on (the same menu as a right-click).
+- **Task cards** show the name and only what there is to tell: the column when it is not the first or the done one, the date, priority, checklist, tags and people.
 - **Connect them:** select a card and drag from one of the dots on its edge to another card (or to empty space to start a new note there). Click a line to give it a label, colour or arrow style.
 - **Move around:** scroll to pan, **Ctrl+scroll** or pinch to zoom toward the pointer, hold **Space** (or press **H**) to drag the canvas, **F** to fit everything (or the selection), and the overview map in the corner. The view is remembered per project and browser.
 - **Arrange:** drag (cards snap to an 8-pixel grid; hold Alt to place freely), drag the handles to resize, rectangle-select, **Shift/Ctrl+click** to add to the selection, **Ctrl+A**, arrow keys to nudge, **Ctrl+C / X / V** and **Ctrl+D**, **Ctrl+G** to group, **Delete**. Right-click for a menu.
@@ -144,13 +176,28 @@ An infinite board for gathering and arranging things (in the spirit of Milanote)
 - **JSON Canvas:** *⋯ → Export as JSON Canvas* saves the board as a `.canvas` file (the open format used by Obsidian and others); *Import* reads one back (links are checked, unknown parts are ignored, and the import can be undone in one step).
 
 ### Tasks
-A Kanban board. Columns can be renamed, recoloured, reordered and marked as "done" columns; cards have a title, description (Markdown), priority, tags, assignees, start and due dates, a checklist, attached documents and links, and dependencies. Drag cards between columns and within them (by mouse or touch); press **N** for a new task. The filter (people, tags, priority, search, hide done) applies to Tasks, Timeline and Calendar.
+A Kanban board. Columns can be renamed, recoloured, reordered and marked as "done" columns; cards have a title, description (Markdown), priority, tags, assignees, start and due dates, a checklist, attached documents and links, and dependencies. Drag cards between columns and within them (by mouse or touch). The filter (people, tags, priority, search, hide done) applies to Tasks, Timeline and Calendar.
+- **Add tasks:** press **N** or *New task* and type. **Enter** adds the task and starts the next one; click anywhere else, or press **Esc**, to stop.
+- **Change a task on its card:** click the name to rename it (**F2** on a selected card), click the date or the people to change them, or use the buttons that show when the mouse is on the card. *⋯* and a right-click have the rest. A click anywhere else on the card opens the whole task. On a phone or tablet a tap always opens the task, and *⋯* is always there.
+- **Tick it off:** the card stays where it is for a moment, so you can click again if it was the wrong one, and then moves to the done column. Done columns have the newest on top and show the last five; *Show more* has the rest.
+- **Mine** shows only the tasks that are yours (when there are several of you). It is the same filter as your name in *Filter*. What you add while it is on is given to you.
+- **The task window** shows what the task has. The rest are small buttons, such as *+ Description*, *+ Checklist* and *+ Priority*.
 
 ### Timeline
 A Gantt chart of every task with dates, plus milestones. Drag a bar to move it, drag its ends to change the length, drag the dot on a bar to another bar to make a dependency (arrows turn red when a task starts before the one it waits for). With *Auto-shift* on, moving a task moves what depends on it. Zoom between days, weeks and months. Tasks without dates wait in a list at the bottom: drag one onto the chart to schedule it. Progress is drawn on the bar; drag along the bar (or use the slider in the task) to set it.
 
 ### Calendar
 Month, week and day views with lectures, exams, meetings and other events (all-day or timed, with a place, colour and repeat rule: daily, weekly, every two weeks, monthly, yearly, optionally on chosen weekdays and until a date), together with task deadlines and milestones. Drag on the grid to make an event, drag events to move or resize them; for a repeating event you choose whether a change applies to only that event or to the whole series. Dates are "wall-clock": a lecture at 10:00 is shown at 10:00 for everybody.
+
+### Meetings and the meeting log
+Give an event the type *Meeting* (or press **New meeting** under *Calendar, Meetings*) and its window has two texts: the **Agenda**, for what you want to talk about, and **What was said**. Several people can type in them at the same time.
+
+- **Lists and so on:** `- ` or `1. ` starts a list and Enter makes the next point; `**bold**`, `*italic*`, `# headings` and links work too. You see them drawn when you are not typing. The description of every task and event works the same way.
+- **A meeting that repeats**, such as a weekly one with your supervisor, has an agenda and notes for each day; go between the days with the arrows. A day shows the agenda you wrote for all of them until you change it for that day.
+- **+ Task** next to a point makes a task of it.
+- **Calendar, Meetings** lists all meetings with their agenda and notes: what is coming up, and then the earlier ones, newest first. The search looks in the notes too.
+- **All of it in one document:** press *Put it in a project* there. Everything goes into a file `meeting-log.typ`, in a new project "Meeting log" or in one you have, for example your report. Write `#include "meeting-log.typ"` where it should be printed, such as in the appendix. The file is written again a few seconds after somebody changes a meeting, so change the text in the calendar and not in the file. The headings follow the language of your document (English or Danish).
+- The notes are not in the calendar feed. The agenda is, as it is the description of the event (for a repeating meeting: the one for all days).
 
 ### Calendar feed (Google Calendar, Apple Calendar, Outlook)
 *Calendar feed* at the bottom of the sidebar creates a **private web address** for the project's events (lectures, exams, meetings, task deadlines, milestones). In Google Calendar choose *Other calendars → From URL* and paste it; Apple Calendar and Outlook have the same option ("Subscribe to calendar" / "From internet"). It is one-way (the project is the source) and needs no Google sign-in.
@@ -166,6 +213,16 @@ Month, week and day views with lectures, exams, meetings and other events (all-d
 - **Charts** (hover for the numbers of a day): how long the report is over time (the length is written down each day somebody opens Stats, so the line starts the first time you do), tasks over time (all tasks and done tasks, the gap is what is left), and time spent writing per day for each person.
 - **Who did what:** per person, time writing, characters typed, tasks done and tasks still to do (the tasks they are assigned to).
 - **Tasks** by column, by priority and by tag; **milestones** with how far away they are; **projects** with normal pages, words, headings, figures, tables, sources (entries in `.bib` files), open comments and versions saved; and which days of the week get written on.
+
+### Sources
+**Sources** is one list of the books, articles and websites your team has found, for all your projects (on your home page, a list of your own):
+- **Add source:** paste a DOI to fill in the details, or type them. **Import** takes a `.bib` file, pasted BibTeX, or the bibliography of one of your projects. What is in the list already is skipped.
+- **From Zotero:** right-click a collection, choose *Export Collection* and the format *BibTeX*, and import that file. New sources do not come by themselves: export and import again. Read and highlight the PDFs in Zotero; here you keep a link to a source, not the PDF.
+- **Add to project** puts a source in that project's `.bib` file, ready to cite with `@key`, and never twice. Tick several to add them together, save them as a `.bib` file, or delete them.
+- **Where it is used:** each source shows the projects that have it, and how many times they cite it.
+- **Click a source** for its notes, and to say whether you want to read it, are reading it or have read it. Everybody sees who has read what. Give a note its page number and it comes along when you put the note in a report (see [Citations](#citations)).
+- **Tags** and the search find things again; the search also looks in the notes. <kbd>N</kbd> adds a source, <kbd>/</kbd> goes to the search.
+- Deleting a source (Ctrl/Cmd+Z brings it back) does not take it out of the projects that have it.
 
 ### Stand-up
 **Start the stand-up** near the top of the workspace sidebar (or *Start the stand-up* in <kbd>Ctrl</kbd>+<kbd>K</kbd>) goes through the day as a slideshow, made for a short morning meeting on a shared screen:
@@ -255,7 +312,7 @@ Scene numbers in both margins (or your own numbers per scene), bold scene headin
 - You may edit `screenplay.typ` to change the look. The editor only replaces it when the editor comes with a newer version of the layout (as it did for highlights); your copy is then kept as `screenplay-old.typ`. The Courier Prime font (SIL Open Font License) is included.
 
 ### Not built yet
-Corkboard view and snapshots of earlier drafts are not built yet (use the project's history for older versions).
+Corkboard view and snapshots of earlier drafts are not built yet (use the project's automatic versions for older drafts).
 
 ### Long documents
 Long documents (screenplays, theses, reports of 100 pages) are compiled beside the page, so typing stays smooth meanwhile, and after an edit only what changed is made again and redrawn. Big pictures are made smaller for the preview only: the PDF always gets the originals. A browser tab you are not looking at waits with its preview until you come back to it.
@@ -264,7 +321,7 @@ If a project still feels slow, reload the page first: a tab that was open while 
 
 ## Poke, Wrapped and contributions
 
-- **Poke:** people who share a team can poke each other (a button next to every member in Team settings and in Contributions). The other person sees it in their Inbox and can poke back. Limits: one poke per person every 10 minutes, 30 per hour. Everybody can switch pokes off in Settings.
+- **Poke:** people who share a team can poke each other (a button next to every member in Team settings and in Contributions). The other person sees it on their Dashboard and can poke back. Limits: one poke per person every 10 minutes, 30 per hour. Everybody can switch pokes off in Settings.
 - **Wrapped:** the "Wrapped" button (a blue, softly shining button in the left menu) only shows at the end of a semester: from 21 December until the end of February, and from 22 May until the end of August. It tells you about the semester that just ended (January-June or July-December): time spent typing, characters and words, your top projects, the language you wrote most in, and which packages you are the biggest fan of ("#4 biggest fan of diatypst"). The language comes from `#set text(lang: "...")` in the project, or is guessed (Danish or English) from the text. Package rankings count how many of your projects use a package and compare you with the other people on the site; nobody else is named.
 - **Contributions:** every team has a Contributions button with a heatmap of the last 26 weeks, for the team and for each member (characters typed per day).
 - **What is counted:** the server counts the characters typed into projects and the minutes in which somebody typed, per person, project and day, in `data.json`. It does not store what was typed. Days are cut at midnight in the time zone `STATS_TZ` (default `Europe/Copenhagen`). Entries older than 400 days are removed, and deleting an account removes its counts.

@@ -6,33 +6,65 @@ const WTK = (function () {
   let host = null,
     drag = null,
     adding = null,
+    // the name being changed on a card: {id, v (the text so far), a, b (the selection)}
+    ren = null,
+    // While the mouse is down the board is not redrawn, because a click on a card that has just
+    // been replaced by its new copy is lost. The redraw waits in dirty.
+    press = false,
     dirty = false,
+    drawing = false,
+    touch = false,
+    // the mouse went down while a name was being typed: that click only ends the typing
+    ending = false,
+    many = false,
     suppress = 0;
+  // A task that was just ticked stays where it is for a moment, so a wrong tick can be taken back
+  // in the same place: task id -> how it was before (from), and the column it is in now (to).
+  const held = new Map(),
+    HOLD = 1600,
+    // so many finished tasks show in a done column, until you ask for the rest
+    LAST = 5,
+    allDone = new Set();
+  const several = () => wsPeopleList().length > 1;
+  const mail = () => (me && me.email) || '';
+  const mine = () => WS.filter.who.length === 1 && WS.filter.who[0] === mail();
   const people = (it) => {
     const w = it.who || [];
-    return w.length
-      ? `<span class="ws-avs">${w
-          .slice(0, 3)
-          .map((x) => wsAvatar(x, 20))
-          .join('')}${w.length > 3 ? `<span class="more">+${w.length - 3}</span>` : ''}</span>`
-      : '';
+    if (!w.length) return '';
+    const avs =
+      w
+        .slice(0, 3)
+        .map((x) => wsAvatar(x, 20))
+        .join('') + (w.length > 3 ? `<span class="more">+${w.length - 3}</span>` : '');
+    return WS.canEdit()
+      ? `<button type="button" class="ws-avs kb-who" data-a="who" title="Who does it"` +
+          ` aria-label="Who does it">${avs}</button>`
+      : `<span class="ws-avs">${avs}</span>`;
   };
+  const quick = (a, ic, name) =>
+    `<button type="button" data-a="${a}" title="${name}" aria-label="${name}">` +
+    `${wsIc(ic, 15)}</button>`;
   function cardHtml(it) {
     const tags = WSD.cfg().tags,
+      can = WS.canEdit(),
       due = wsDue(it),
       cl = it.cl || [],
       dn = cl.filter((x) => x.d).length,
       pri = it.pri | 0,
+      prog = it.prog | 0,
       ndeps = (it.deps || []).length,
-      natt = (it.att || []).length;
+      natt = (it.att || []).length,
+      who = people(it);
     const chips = (it.tags || [])
       .map((t) => tags.find((y) => y.id === t))
       .filter(Boolean)
       .map((t) => `<span class="ws-chip ws-tone" style="${wsTone(t.h)}">${esc(t.n)}</span>`)
       .join('');
+    const tag = can ? 'button' : 'span';
     const meta = [
       due
-        ? `<span class="kb-m kb-due ${due.cls}" title="Due ${esc(it.due)}">${wsIc('clock', 13)}${esc(due.label)}</span>`
+        ? `<${tag}${can ? ' type="button" data-a="due"' : ''} class="cv-tdue ${due.cls}"` +
+          ` title="Due ${esc(it.due)}">${esc(due.label)}</${tag}>`
         : '',
       pri
         ? `<span class="kb-m kb-pri p${pri}" title="${esc(WS_PRI[pri][1])} priority">` +
@@ -46,43 +78,77 @@ const WTK = (function () {
       ndeps
         ? `<span class="kb-m" title="Depends on ${ndeps}">${wsIc('dep', 13)}${ndeps}</span>`
         : '',
+      chips,
     ]
       .filter(Boolean)
       .join('');
+    const name =
+      ren && ren.id === it.id
+        ? `<textarea class="kb-ren" rows="1" maxlength="200" enterkeyhint="done"` +
+          ` aria-label="Name of the task"></textarea>`
+        : `<div class="kb-title"><span class="kb-name">` +
+          `${esc(it.title || '(untitled)')}</span></div>`;
     return (
       `<article class="kb-card${it.done ? ' done' : ''}" tabindex="0" data-id="${esc(it.id)}` +
       `" role="button" aria-label="${esc(it.title || 'Untitled')}">` +
-      (chips ? `<div class="kb-tags">${chips}</div>` : '') +
       `<div class="kb-trow"><button type="button" class="kb-chk${it.done ? ' on' : ''}" data-a="check" aria-label="` +
       (it.done ? 'Mark as not done' : 'Mark as done') +
       `" title="${it.done ? 'Completed' : 'Mark complete'}">` +
-      `${wsIc('check', 12)}</button><div class="kb-title">` +
-      `${esc(it.title || '(untitled)')}</div></div>` +
-      (meta || (it.who || []).length
-        ? `<div class="kb-meta"><span class="kb-ml">${meta}</span>${people(it)}</div>`
+      `${wsIc('check', 12)}</button>${name}` +
+      (can && !(ren && ren.id === it.id)
+        ? `<span class="kb-q">` +
+          (due ? '' : quick('due', 'clock', 'Give it a date')) +
+          (who || !many ? '' : quick('who', 'user', 'Give it to someone')) +
+          quick('more', 'more', 'More') +
+          `</span>`
         : '') +
-      ((it.prog | 0) > 0 && (it.prog | 0) < 100 && !it.done
-        ? `<div class="kb-prog"><span style="width:${it.prog | 0}%"></span></div>`
+      `</div>` +
+      (meta || who ? `<div class="kb-meta"><span class="kb-ml">${meta}</span>${who}</div>` : '') +
+      (prog > 0 && prog < 100 && !it.done
+        ? `<div class="kb-prog"><span style="width:${prog}%"></span></div>`
         : '') +
       `</article>`
     );
   }
+  // where a task shows: a ticked one keeps its old place while it is held
+  function placed(t) {
+    const h = held.get(t.id);
+    if (!h) return t;
+    if (t.col === h.to && !!t.done === h.on) return { ...t, ...h.from };
+    held.delete(t.id); // moved or undone by something else meanwhile
+    return t;
+  }
+  // a done column has the newest on top; what is not ticked off comes before all of them
+  const newest = (a, b) =>
+    a.done && b.done ? b.done - a.done : (a.done ? 1 : 0) - (b.done ? 1 : 0);
   function board() {
     const cols = WSD.cfg().cols,
-      all = WSD.tasks(),
-      can = WS.canEdit(),
-      wip = WSD.cfg().wip || {};
+      all = WSD.tasks()
+        .map(placed)
+        .sort((a, b) => (a.ord || 0) - (b.ord || 0)),
+      can = WS.canEdit();
+    many = several();
     return (
       cols
         .map((col) => {
           const ts = all.filter((t) => WSD.colOf(t).id === col.id),
-            shown = ts.filter(WS.pass);
+            shown = ts.filter((t) => (ren && ren.id === t.id) || WS.pass(t));
+          let list = shown,
+            more = 0;
+          if (col.dn) {
+            shown.sort(newest);
+            const first = shown.filter((t) => !t.done).length + LAST;
+            more = WS.filter.q ? 0 : Math.max(0, shown.length - first);
+            if (more && !allDone.has(col.id))
+              list = shown.filter((t, i) => i < first || (ren && ren.id === t.id));
+          }
           return (
             `<section class="kb-col ws-tone" style="${wsTone(col.h)}" data-col="${esc(col.id)}" aria-label="${esc(col.n)}">` +
-            `<div class="kb-ch"><i class="ws-dot"></i><span class="kb-cn" title="${esc(col.n)}">` +
-            `${esc(col.n)}` +
-            (col.dn ? `<em title="Tasks here count as done">done</em>` : '') +
-            `</span><span class="kb-cc">${shown.length}` +
+            `<div class="kb-ch"><span class="kb-cn" title="${esc(col.n)}">${esc(col.n)}</span>` +
+            (col.dn
+              ? `<i class="kb-dn" title="Tasks here count as done">${wsIc('check', 14)}</i>`
+              : '') +
+            `<span class="kb-cc">${shown.length}` +
             (shown.length !== ts.length ? '/' + ts.length : '') +
             `</span>` +
             (can
@@ -90,15 +156,20 @@ const WTK = (function () {
                 `${wsIc('more', 16)}</button>`
               : '') +
             `</div>` +
-            `<div class="kb-list" data-list="${esc(col.id)}">${shown.map(cardHtml).join('')}</div>` +
+            `<div class="kb-list" data-list="${esc(col.id)}">` +
+            list.map((t) => cardHtml(WSD.item(t.id))).join('') +
+            `</div>` +
+            (more
+              ? `<button type="button" class="kb-add" data-a="older" data-col="${esc(col.id)}">` +
+                (allDone.has(col.id) ? 'Show fewer' : `Show ${more} more`) +
+                `</button>`
+              : '') +
             (can
               ? adding === col.id
                 ? `<div class="kb-comp">` +
-                  `<textarea rows="2" placeholder="What needs to be done?" aria-label="New task title" data-comp="${esc(col.id)}">` +
-                  `</textarea><div class="row">` +
-                  `<button type="button" class="wsbtn pri" data-a="compadd">Add task</button>` +
-                  `<button type="button" class="wsbtn gh" data-a="compx">Cancel</button>` +
-                  `</div></div>`
+                  `<textarea rows="1" placeholder="What needs to be done?"` +
+                  ` aria-label="New task title" data-comp="${esc(col.id)}"></textarea>` +
+                  `<small>Enter adds it and starts the next one</small></div>`
                 : `<button type="button" class="kb-add" data-a="add" data-col="${esc(col.id)}">` +
                   `${wsIc('plus', 15)}Add task</button>`
               : '') +
@@ -111,6 +182,10 @@ const WTK = (function () {
         : '')
     );
   }
+  const fit = (t) => {
+    t.style.height = 'auto';
+    if (t.scrollHeight) t.style.height = t.scrollHeight + 2 + 'px';
+  };
   function drawBoard() {
     if (!host) return;
     const b = host.querySelector('.kb-board');
@@ -118,9 +193,14 @@ const WTK = (function () {
     const keepT = b.querySelector('textarea[data-comp]'),
       keepV = keepT ? keepT.value : '';
     const sl = b.scrollLeft,
-      lists = [...b.querySelectorAll('.kb-list')].map((l) => [l.dataset.list, l.scrollTop]);
+      lists = [...b.querySelectorAll('.kb-list')].map((l) => [l.dataset.list, l.scrollTop]),
+      had = document.activeElement,
+      on = had && had.matches('.kb-card') && b.contains(had) ? had.dataset.id : '';
     const empty = !WSD.tasks().length;
+    dirty = false;
+    drawing = true;
     b.innerHTML = board();
+    drawing = false;
     b.scrollLeft = sl;
     lists.forEach(([c, t]) => {
       const l = b.querySelector('.kb-list[data-list="' + CSS.escape(c) + '"]');
@@ -132,8 +212,23 @@ const WTK = (function () {
       const t = b.querySelector('textarea[data-comp]');
       if (t) {
         t.value = keepV;
+        fit(t);
         t.focus();
       }
+    } else if (ren) {
+      const t = b.querySelector('.kb-ren');
+      if (t) {
+        t.value = ren.v;
+        fit(t);
+        t.focus();
+        t.setSelectionRange(ren.a, ren.b);
+      } else ren = null;
+    } else if (on) focusCard(on);
+    const mb = host.querySelector('[data-a="mine"]');
+    if (mb) {
+      mb.hidden = !several() && !mine();
+      mb.classList.toggle('on', mine());
+      mb.setAttribute('aria-pressed', mine());
     }
     const fb = host.querySelector('[data-a="filter"]');
     if (fb) {
@@ -141,6 +236,10 @@ const WTK = (function () {
       const d = fb.querySelector('.ws-filtdot');
       if (d) d.hidden = !WS.filterActive();
     }
+  }
+  function focusCard(id) {
+    const c = host.querySelector(`.kb-card[data-id="${CSS.escape(id)}"]`);
+    if (c) c.focus({ preventScroll: true });
   }
   function render(h) {
     host = h;
@@ -152,6 +251,8 @@ const WTK = (function () {
       `${wsIc('search', 15)}` +
       `<input type="search" data-a="q" placeholder="Search tasks" value="${esc(WS.filter.q)}` +
       `" aria-label="Search tasks"></span>` +
+      `<button type="button" class="wsbtn" data-a="mine" title="Show only your tasks" hidden>` +
+      `${wsIc('user', 15)}Mine</button>` +
       `<button type="button" class="wsbtn" data-a="filter">` +
       `${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button>` +
       `<span class="sp"></span>` +
@@ -169,8 +270,9 @@ const WTK = (function () {
   /* --- dragging cards between columns --- */
   function ptDown(e) {
     const card = e.target.closest('.kb-card');
-    if (!card || e.button > 0 || !WS.canEdit() || adding) return;
-    if (e.target.closest('button,a,input,textarea')) return;
+    if (!card || e.button > 0 || !WS.canEdit()) return;
+    // (a card can be dragged by the buttons that show over it, too)
+    if (e.target.closest('button:not(.kb-q button),a,input,textarea')) return;
     const st = {
       id: card.dataset.id,
       x: e.clientX,
@@ -189,6 +291,9 @@ const WTK = (function () {
   function begin(st) {
     if (st.go) return;
     st.go = true;
+    held.delete(st.id);
+    const t = WSD.item(st.id);
+    st.done = (t && t.done) || Date.now();
     const r = st.el.getBoundingClientRect();
     st.dx = st.x - r.left;
     st.dy = st.y - r.top;
@@ -249,8 +354,18 @@ const WTK = (function () {
     }
     const list = col.querySelector('.kb-list'),
       cards = [...list.querySelectorAll('.kb-card:not(.kb-ph)')];
+    // a done column sorts itself, so there the gap opens where the card will end up
+    const dn = (WSD.cfg().cols.find((c) => c.id === col.dataset.col) || {}).dn;
     let before = null;
     for (const c of cards) {
+      if (dn) {
+        const t = WSD.item(c.dataset.id);
+        if (t && t.done && t.done <= drag.done) {
+          before = c;
+          break;
+        }
+        continue;
+      }
       const r = c.getBoundingClientRect();
       if (drag.py < r.top + r.height / 2) {
         before = c;
@@ -310,8 +425,14 @@ const WTK = (function () {
     if (col) {
       const it = WSD.item(st.id),
         L = WSD.colTasks(col).filter((t) => t.id !== st.id && WS.pass(t));
-      const nx = st.el.nextElementSibling,
-        pv = st.el.previousElementSibling;
+      // the nearest card on each side that really is in this column (not one that is still held)
+      const near = (el, side) => {
+        while (el && !L.some((t) => t.id === el.dataset.id)) el = el[side];
+        return el;
+      };
+      const nx = near(st.el.nextElementSibling, 'nextElementSibling'),
+        pv = near(st.el.previousElementSibling, 'previousElementSibling'),
+        dn = (WSD.cfg().cols.find((c) => c.id === col) || {}).dn;
       let idx;
       if (nx && nx.dataset.id) {
         idx = L.findIndex((t) => t.id === nx.dataset.id);
@@ -323,7 +444,7 @@ const WTK = (function () {
       const oldIdx = WSD.colTasks(col)
         .filter(WS.pass)
         .findIndex((t) => t.id === st.id);
-      if (it && (WSD.colOf(it).id !== col || idx !== oldIdx)) {
+      if (it && (WSD.colOf(it).id !== col || (!dn && idx !== oldIdx))) {
         /* a filtered board hides some cards: translate the visible position into a position in the
            full column */
         const full = WSD.colTasks(col).filter((t) => t.id !== st.id),
@@ -449,15 +570,16 @@ const WTK = (function () {
       cols: [...cols, { id: wsId(), n: n.trim().slice(0, 40), h: h == null ? 212 : h }],
     });
   }
-  async function cardMenu(x, y, id) {
+  async function cardMenu(at, id, o) {
     const it = WSD.item(id);
     if (!it) return;
     const cols = WSD.cfg().cols,
       t = WD.today();
     const v = await wsMenu(
-      { left: x, right: x, top: y, bottom: y, width: 0 },
+      at,
       [
         { v: 'open', t: 'Open', ic: 'task' },
+        { v: 'ren', t: 'Rename', ic: 'edit', k: 'F2' },
         { v: 'done', t: it.done ? 'Mark as not done' : 'Mark complete', ic: 'check' },
         { sep: 1 },
         { hdr: 1, t: 'Move to' },
@@ -468,32 +590,34 @@ const WTK = (function () {
           t: (it.who || []).includes(me.email) ? 'Unassign me' : 'Assign to me',
           ic: 'user',
         },
+        ...(several() ? [{ v: 'who', t: 'People…', ic: 'user' }] : []),
         { v: 'today', t: 'Due today', ic: 'clock' },
         { v: 'tomorrow', t: 'Due tomorrow', ic: 'clock' },
         { v: 'week', t: 'Due next week', ic: 'clock' },
+        { v: 'due', t: 'Another date…', ic: 'event' },
         { sep: 1 },
         { v: 'dup', t: 'Duplicate', ic: 'copy' },
         { v: 'del', t: 'Delete', ic: 'trash', danger: true },
       ],
-      { w: 210 },
+      { w: 210, ...o },
     );
     if (!v) return;
+    WSD.stopUndo();
     if (v === 'open') wsItemDialog(id);
-    else if (v === 'done') {
-      const dc = cols.find((c) => c.dn);
-      if (it.done) WSD.moveTask(id, (cols.find((c) => !c.dn) || cols[0]).id, 1e9);
-      else if (dc) WSD.moveTask(id, dc.id, 1e9);
-      else WSD.setItem(id, { done: Date.now(), prog: 100 });
-    } else if (v.startsWith('c:')) WSD.moveTask(id, v.slice(2), 1e9);
+    else if (v === 'ren') rename(id);
+    else if (v === 'who') pickWho(at, id);
+    else if (v === 'due') pickDue(at, id);
+    else if (v === 'done') tick(id);
+    else if (v.startsWith('c:')) WSD.moveTask(id, v.slice(2), 1e9);
     else if (v === 'me')
       WSD.setItem(id, {
         who: (it.who || []).includes(me.email)
           ? it.who.filter((w) => w !== me.email)
           : [...(it.who || []), me.email],
       });
-    else if (v === 'today') WSD.setItem(id, { due: t });
-    else if (v === 'tomorrow') WSD.setItem(id, { due: WD.add(t, 1) });
-    else if (v === 'week') WSD.setItem(id, { due: WD.add(t, 7 - WD.dow(t)) });
+    else if (v === 'today') setDue(id, t);
+    else if (v === 'tomorrow') setDue(id, WD.add(t, 1));
+    else if (v === 'week') setDue(id, WD.add(t, 7 - WD.dow(t)));
     else if (v === 'dup') {
       const cp = { ...it };
       delete cp.id;
@@ -510,6 +634,91 @@ const WTK = (function () {
       )
         WSD.delItem(id);
     }
+  }
+  /* --- changing a task on its card --- */
+  function setDue(id, due) {
+    const it = WSD.item(id);
+    if (it) WSD.setItem(id, due && it.start && it.start > due ? { due, start: due } : { due });
+  }
+  async function pickDue(btn, id) {
+    const due = await wsPickDue(btn, (WSD.item(id) || {}).due);
+    if (due === undefined) return;
+    WSD.stopUndo();
+    setDue(id, due);
+  }
+  function pickWho(btn, id) {
+    WSD.stopUndo();
+    wsPickWho(
+      btn,
+      () => (WSD.item(id) || {}).who || [],
+      (who) => WSD.setItem(id, { who }),
+    );
+  }
+  function tick(id) {
+    const it = WSD.item(id),
+      h = held.get(id);
+    if (!it || !WS.canEdit()) return;
+    WSD.stopUndo();
+    if (h) {
+      clearTimeout(h.timer);
+      held.delete(id);
+      WSD.setItem(id, h.from);
+      return;
+    }
+    const { col, ord, done = null, prog = null } = it;
+    WSD.tick(id);
+    const now = WSD.item(id);
+    if (!now || now.col === col) return;
+    held.set(id, {
+      from: { col, ord, done, prog },
+      to: now.col,
+      on: !!now.done,
+      timer: setTimeout(() => {
+        held.delete(id);
+        redraw();
+      }, HOLD),
+    });
+  }
+  function rename(id) {
+    const it = WSD.item(id);
+    if (!it || !WS.canEdit()) return;
+    closeTyping();
+    const v = it.title || '';
+    ren = { id, v, a: v.length, b: v.length };
+    drawBoard();
+  }
+  // Keeps what is being typed, a new name or a new task, and ends the typing.
+  function closeTyping() {
+    if (ren) {
+      const { id, v } = ren,
+        title = v.replace(/\s+/g, ' ').trim();
+      ren = null;
+      const it = WSD.item(id);
+      if (it && title && title !== it.title) {
+        WSD.stopUndo();
+        WSD.setItem(id, { title });
+      }
+    }
+    if (adding) {
+      const t = host.querySelector('textarea[data-comp]');
+      if (t) {
+        const v = t.value;
+        t.value = ''; // first, as a redraw carries over what is in the box
+        addTasks(v);
+      }
+      adding = null;
+    }
+  }
+  // redraws now, or when the mouse button is up again
+  function redraw() {
+    if (press || (drag && drag.go)) dirty = true;
+    else drawBoard();
+  }
+  function startAdding(col) {
+    closeTyping();
+    const cols = WSD.cfg().cols;
+    adding = col || (cols.find((c) => !c.dn) || cols[0]).id;
+    drawBoard();
   }
   /* --- the filter panel (shared by Tasks, Timeline and Calendar) --- */
   function filterPanel(btn) {
@@ -589,7 +798,34 @@ const WTK = (function () {
   window.wsFilterPanel = filterPanel;
   /* --- events --- */
   document.addEventListener('pointerdown', (e) => {
-    if (host && host.contains(e.target) && WS.tab === 'tasks') ptDown(e);
+    if (!host || !host.contains(e.target) || WS.tab !== 'tasks') return;
+    press = true;
+    touch = e.pointerType === 'touch';
+    ending = !!(ren || adding);
+    ptDown(e);
+  });
+  // the click comes right after this, and then the board may be drawn again
+  const lift = () => {
+    if (press)
+      setTimeout(() => {
+        press = false;
+        if (dirty) redraw();
+      }, 0);
+  };
+  document.addEventListener('pointerup', lift);
+  document.addEventListener('pointercancel', lift);
+  window.addEventListener('blur', lift);
+  // the button was let go where the page could not see it
+  document.addEventListener('pointermove', (e) => {
+    if (press && e.pointerType === 'mouse' && !e.buttons) lift();
+  });
+  document.addEventListener('focusout', (e) => {
+    if (drawing || !host || !host.contains(e.target)) return;
+    if (!e.target.matches('.kb-ren,textarea[data-comp]')) return;
+    // the whole window lost the focus: the cursor is still here when you come back
+    if (document.activeElement === e.target) return;
+    closeTyping();
+    redraw();
   });
   document.addEventListener('click', async (e) => {
     if (!host || WS.tab !== 'tasks' || !host.contains(e.target)) return;
@@ -604,21 +840,21 @@ const WTK = (function () {
       return;
     }
     if (b && b.dataset.a === 'new') {
-      wsItemDialog(null, { k: 'task' });
+      startAdding();
       return;
     }
     if (b && b.dataset.a === 'add') {
-      adding = b.dataset.col;
-      drawBoard();
+      startAdding(b.dataset.col);
       return;
     }
-    if (b && b.dataset.a === 'compx') {
-      adding = null;
-      drawBoard();
+    if (b && b.dataset.a === 'mine') {
+      WS.setFilter({ who: mine() ? [] : [mail()] });
       return;
     }
-    if (b && b.dataset.a === 'compadd') {
-      addFromComposer();
+    if (b && b.dataset.a === 'older') {
+      const c = b.dataset.col;
+      if (!allDone.delete(c)) allDone.add(c);
+      drawBoard();
       return;
     }
     if (b && b.dataset.a === 'newcol') {
@@ -630,37 +866,44 @@ const WTK = (function () {
       return;
     }
     if (b && b.dataset.a === 'check' && card) {
-      const it = WSD.item(card.dataset.id),
-        cols = WSD.cfg().cols,
-        dc = cols.find((c) => c.dn);
-      if (!it) return;
-      if (it.done) WSD.moveTask(it.id, (cols.find((c) => !c.dn) || cols[0]).id, 1e9);
-      else if (dc) WSD.moveTask(it.id, dc.id, 1e9);
-      else WSD.setItem(it.id, { done: Date.now(), prog: 100 });
+      tick(card.dataset.id);
       return;
     }
-    if (card && Date.now() > suppress && !e.target.closest('button')) wsItemDialog(card.dataset.id);
+    if (!card || Date.now() <= suppress) return;
+    const id = card.dataset.id;
+    if (b && b.dataset.a === 'due') pickDue(b, id);
+    else if (b && b.dataset.a === 'who') pickWho(b, id);
+    else if (b && b.dataset.a === 'more') cardMenu(b, id, { right: true });
+    else if (e.target.closest('button,textarea')) return;
+    // A finger opens the task wherever it lands on the card: the name is most of a small card.
+    else if (!touch && WS.canEdit() && e.target.closest('.kb-name')) rename(id);
+    else if (!ending) wsItemDialog(id);
   });
-  function addFromComposer() {
-    const t = host.querySelector('textarea[data-comp]');
-    if (!t) return;
-    const v = t.value.trim();
-    if (!v) {
-      adding = null;
-      drawBoard();
-      return;
-    }
-    const lines = v
+  // one task for each line
+  function addTasks(text) {
+    const lines = text
       .split('\n')
       .map((x) => x.trim())
       .filter(Boolean);
+    if (!lines.length) return false;
+    const f = { k: 'task', col: adding };
+    // with "Mine" on, a new task is yours: otherwise it would be gone the moment you add it
+    if (mine()) f.who = [mail()];
+    let ids = [];
+    WSD.stopUndo();
     WSD.batch(() => {
-      lines.forEach((l) => WSD.addItem({ k: 'task', title: l.slice(0, 200), col: adding }));
+      ids = lines.map((l) => WSD.addItem({ ...f, title: l.slice(0, 200) }));
     });
+    if (ids.some((id) => id && !WS.pass(WSD.item(id)))) toast('Added, but the filter hides it');
+    return true;
+  }
+  function addFromComposer() {
+    const t = host.querySelector('textarea[data-comp]');
+    if (!t) return;
+    const v = t.value;
     t.value = '';
+    if (!addTasks(v)) adding = null;
     drawBoard();
-    const n = host.querySelector('textarea[data-comp]');
-    if (n) n.focus();
   }
   document.addEventListener(
     'keydown',
@@ -668,7 +911,7 @@ const WTK = (function () {
       if (!host || WS.tab !== 'tasks') return;
       const t = e.target;
       if (t.matches && t.matches('textarea[data-comp]')) {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
           e.preventDefault();
           addFromComposer();
         } else if (e.key === 'Escape') {
@@ -676,6 +919,25 @@ const WTK = (function () {
           adding = null;
           drawBoard();
         }
+        return;
+      }
+      if (ren && t.matches && t.matches('.kb-ren')) {
+        if (e.key === 'Enter' && e.isComposing) return;
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          const { id } = ren;
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.key === 'Escape') ren = null;
+          closeTyping();
+          drawBoard();
+          focusCard(id);
+        }
+        return;
+      }
+      if (t.classList && t.classList.contains('kb-card') && e.key === 'F2') {
+        e.preventDefault();
+        rename(t.dataset.id);
+        return;
       }
       if (t.classList && t.classList.contains('kb-card') && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
@@ -687,30 +949,47 @@ const WTK = (function () {
   document.addEventListener('input', (e) => {
     if (host && e.target.matches && e.target.matches('input[data-a="q"]') && WS.tab === 'tasks')
       WS.setFilter({ q: e.target.value });
+    if (host && host.contains(e.target) && e.target.matches('.kb-ren,textarea[data-comp]')) {
+      fit(e.target);
+      if (ren && e.target.matches('.kb-ren')) {
+        ren.v = e.target.value;
+        ren.a = e.target.selectionStart;
+        ren.b = e.target.selectionEnd;
+      }
+    }
+  });
+  document.addEventListener('selectionchange', () => {
+    const t = document.activeElement;
+    if (!ren || drawing || !t || !t.matches('.kb-ren')) return;
+    ren.a = t.selectionStart;
+    ren.b = t.selectionEnd;
   });
   document.addEventListener('contextmenu', (e) => {
     if (!host || WS.tab !== 'tasks' || !WS.canEdit()) return;
     const c = e.target.closest('.kb-card');
     if (!c || !host.contains(c)) return;
     e.preventDefault();
-    cardMenu(e.clientX, e.clientY, c.dataset.id);
+    const x = e.clientX,
+      y = e.clientY;
+    cardMenu({ left: x, right: x, top: y, bottom: y, width: 0 }, c.dataset.id);
   });
   return {
     render,
     reset() {
       drag = null;
       adding = null;
+      ren = null;
+      press = false;
+      held.forEach((h) => clearTimeout(h.timer));
+      held.clear();
+      allDone.clear();
     },
     update(ch, h) {
-      if (drag && drag.go) {
-        dirty = true;
-        return;
-      }
-      if (ch.items || ch.cfg || ch.filter || ch.people || ch.undo === undefined) drawBoard();
+      if (ch.items || ch.cfg || ch.filter || ch.people || ch.undo === undefined) redraw();
     },
     onKey(e) {
       if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        wsItemDialog(null, { k: 'task' });
+        if (WS.canEdit()) startAdding();
         return true;
       }
       if (e.key === '/') {

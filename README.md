@@ -131,7 +131,7 @@ Typst runs **in each student's browser**, so the server only syncs keystrokes an
 
 - **[Features and shortcuts](FEATURES.md):** everything it can do, and every keyboard shortcut.
 - **[Using the editor](GUIDE.md):** the full guide for students.
-- **[Hosting your own](DEPLOY.md):** server setup, every setting, admin tools and how it is secured.
+- **[Hosting your own](DEPLOY.md):** server setup, every setting, admin tools and how it is secured. Also how to [keep it alive](DEPLOY.md#keeping-it-alive), move it and hand it over.
 - **[Changing the code](DEVELOPING.md):** for programmers: what is where, how it works, and how to make it your own.
 
 The same pages are on the website at [typstaau.online/docs](https://typstaau.online/docs).

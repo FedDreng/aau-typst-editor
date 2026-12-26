@@ -97,6 +97,10 @@ const WSI = {
   dep: '<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a3 3 0 0 1 3 3v6.8"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   stats: '<path d="M4 20h16M6.5 20v-6M11 20V8M15.5 20v-9M20 20V4"/>',
+  sources:
+    '<path d="M12 6.2C10 4.7 7.3 4.2 3.5 4.5v13.6c3.8-.3 6.5.2 8.5 1.7 ' +
+    '2-1.5 4.7-2 8.5-1.7V4.5c-3.8-.3-6.5.2-8.5 1.7z"/>' +
+    '<path d="M12 6.2v13.6"/>',
   alert: '<path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17h.01"/>',
 };
 const wsIc = (n, s, cls) =>
@@ -111,6 +115,7 @@ const WS_VIEWS = [
   ['calendar', 'Calendar'],
   ['surveys', 'Surveys'],
   ['stats', 'Stats'],
+  ['sources', 'Sources'],
 ];
 /* the views that need the hidden workspace of the home page / a team (Projects is the dashboard
    itself) */
@@ -189,6 +194,19 @@ function wsPeopleList() {
   );
 }
 
+// the one place where a text changed: from `at`, `cut` characters became `add`
+function wsDiff(was, to) {
+  const max = Math.min(was.length, to.length);
+  let a = 0,
+    b = 0;
+  while (a < max && was[a] === to[a]) a++;
+  while (b < max - a && was[was.length - 1 - b] === to[to.length - 1 - b]) b++;
+  // (never between the two halves of an emoji)
+  if (a && /[\ud800-\udbff]/.test(was[a - 1])) a--;
+  if (b && /[\udc00-\udfff]/.test(was[was.length - b])) b--;
+  return { at: a, cut: was.length - a - b, add: to.slice(a, to.length - b) };
+}
+
 /* ---------- the shared store: tasks, milestones, events, canvas cards and connections live inside
    the project's Yjs document ---------- */
 const WSD = (function () {
@@ -200,6 +218,7 @@ const WSD = (function () {
     cfg: {},
     svs: new Map(),
     qs: new Map(),
+    srcs: new Map(),
   };
   let y = null,
     mI = null,
@@ -208,6 +227,7 @@ const WSD = (function () {
     mG = null,
     mS = null,
     mQ = null,
+    mR = null,
     um = null,
     obs = [];
   const subs = new Set();
@@ -231,6 +251,8 @@ const WSD = (function () {
     S.edges.clear();
     S.svs.clear();
     S.qs.clear();
+    S.srcs.clear();
+    mR.forEach((m, id) => S.srcs.set(id, snap(id, m)));
     mS.forEach((m, id) => S.svs.set(id, snap(id, m)));
     mQ.forEach((m, id) => S.qs.set(id, snap(id, m)));
     mI.forEach((m, id) => S.items.set(id, normItem(snap(id, m))));
@@ -275,7 +297,8 @@ const WSD = (function () {
     mG = y.getMap('wsCfg');
     mS = y.getMap('wsSv');
     mQ = y.getMap('wsQs');
-    um = new Y.UndoManager([mI, mC, mE, mG, mS, mQ], {
+    mR = y.getMap('wsSrc');
+    um = new Y.UndoManager([mI, mC, mE, mG, mS, mQ, mR], {
       trackedOrigins: new Set([ORIGIN]),
       captureTimeout: 500,
     });
@@ -285,6 +308,7 @@ const WSD = (function () {
     watch('edges', mE, S.edges);
     watch('svs', mS, S.svs);
     watch('qs', mQ, S.qs);
+    watch('srcs', mR, S.srcs);
     const fg = () => {
       S.cfg = mG.toJSON();
       emit({ cfg: 1, local: false });
@@ -308,12 +332,13 @@ const WSD = (function () {
       um = null;
     }
     y = null;
-    mI = mC = mE = mG = mS = mQ = null;
+    mI = mC = mE = mG = mS = mQ = mR = null;
     S.items.clear();
     S.cards.clear();
     S.edges.clear();
     S.svs.clear();
     S.qs.clear();
+    S.srcs.clear();
     S.cfg = {};
   }
   const can = () => !!(y && proj && proj.canEdit);
@@ -347,6 +372,7 @@ const WSD = (function () {
       tz: c.tz || '',
       guests: !!c.guests,
       wip: c.wip || {},
+      mlog: c.mlog && c.mlog.c ? c.mlog : null, // the project with the meeting log (meetings.js)
       stats: c.stats && typeof c.stats === 'object' ? c.stats : {}, // see stats.js
     };
   };
@@ -414,6 +440,19 @@ const WSD = (function () {
     setItem(id, f) {
       return patch(mI, id, f);
     },
+    // Text several people can type in at once: kept as shared text, of which only what changed is
+    // sent. (It was a plain string before, and still is until somebody types in it.)
+    typeItem(id, k, text) {
+      return tx(() => {
+        const m = mI.get(id),
+          t = m && m.get(k);
+        if (!m || String(t == null ? '' : t) === text) return;
+        if (!(t instanceof Y.Text)) return m.set(k, new Y.Text(text));
+        const { at, cut, add } = wsDiff(t.toString(), text);
+        if (cut) t.delete(at, cut);
+        if (add) t.insert(at, add);
+      });
+    },
     delItem(id) {
       tx(() => {
         mI.delete(id);
@@ -425,7 +464,12 @@ const WSD = (function () {
               d.filter((x) => x !== id),
             );
         }
-        for (const [cid, c] of mC.entries()) if (c.get('ref') === id) WSD.delCard(cid);
+        for (const [cid, c] of mC.entries())
+          if (c.get('ref') === id) WSD.delCard(cid);
+          // and the item it is in a to-do list on the canvas (see todo-lists.js)
+          else if (c.get('type') === 'todo')
+            for (const k of [...c.keys()])
+              if (k.startsWith('r:') && (c.get(k) || {}).ref === id) c.delete(k);
       });
     },
     colTasks: (colId) => sortTasks().filter((t) => (colOf(t) || {}).id === colId),
@@ -466,6 +510,16 @@ const WSD = (function () {
         }
         patch(mI, id, p);
       });
+    },
+    // ticks a task off (it moves to the done column), or back on
+    tick(id) {
+      const it = S.items.get(id),
+        cols = cfg().cols,
+        dc = cols.find((c) => c.dn);
+      if (!it) return;
+      if (it.done) WSD.moveTask(id, (cols.find((c) => !c.dn) || cols[0]).id, 1e9);
+      else if (dc) WSD.moveTask(id, dc.id, 1e9);
+      else WSD.setItem(id, { done: Date.now(), prog: 100 });
     },
     cards: () => [...S.cards.values()],
     card: (id) => S.cards.get(id),
@@ -582,6 +636,29 @@ const WSD = (function () {
         }
         patch(mQ, id, { ord });
       });
+    },
+    /* sources (sources.js): { type, key, f: the BibTeX fields, tags, by, at }, and next to them
+       's:<email>' = 1 (reading) or 2 (read), and 'n:<id>' = a note { by, at, p: page, t: text }.
+       Each of those is a key of its own, so two people never overwrite each other's. */
+    srcs: () => [...S.srcs.values()],
+    src: (id) => S.srcs.get(id),
+    addSrcs(list) {
+      const ids = [];
+      return tx(() => {
+        for (const f of list) {
+          const id = wsId() + ids.length;
+          put(mR, id, Object.assign({ by: me && me.email, at: Date.now() }, f));
+          ids.push(id);
+        }
+      })
+        ? ids
+        : null;
+    },
+    setSrc(id, f) {
+      return patch(mR, id, f);
+    },
+    delSrcs(ids) {
+      tx(() => ids.forEach((id) => mR.delete(id)));
     },
     undo() {
       if (um && um.undoStack.length) um.undo();

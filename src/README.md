@@ -12,9 +12,10 @@ Readable source for the parts of the page that are bundled or shared. Nothing in
 | [`build.js`](build.js), `package.json`, `package-lock.json` | | Build the two bundles above (see below). |
 | [`wslib.js`](wslib.js) | the page, and the server | Dates, repeating events and the `.ics` calendar feed. |
 | [`svlib.js`](svlib.js) | the page, and the server | Survey questions: checking answers, summaries, CSV and the Typst data file. |
+| [`biblib.js`](biblib.js) | the page, and the server | BibTeX: reading and writing it, knowing the same source again, and adding sources to a `.bib` file. |
 | [`finallib.js`](finallib.js) | the page | The `.final` screenplay format: reading, writing, Fountain conversion and script statistics. Plain JavaScript, so it also runs in Node.js. |
 
-The last three are plain scripts with no build step: the page includes them with an include line (see [`../page/README.md`](../page/README.md)), and the server loads `wslib.js` and `svlib.js` with `require`. Change them and reload.
+The last four are plain scripts with no build step: the page includes them with an include line (see [`../page/README.md`](../page/README.md)), and the server loads `wslib.js`, `svlib.js` and `biblib.js` with `require`. Change them and reload.
 
 ## The two bundles
 

@@ -10,6 +10,8 @@ const { notifyComments } = require('../rooms.js');
 const { belongsTo, findDoc } = require('../projects.js');
 const { notify, present } = require('../updates.js');
 const { emailHash, pubUser } = require('../accounts.js');
+const { atOut, namedIn, names, peopleOf } = require('../mentions.js');
+const { decide, readSug, undecide } = require('../suggestions.js');
 
 // The code a notification links to. Only the owner and the team members get the edit code; anyone
 // else in a comment thread (a supervisor, say) gets the comment code, so a notification never
@@ -22,6 +24,19 @@ const mayNotify = (email, d) =>
   !d.codesAt ||
   belongsTo(d, email) ||
   (((db.users[email] || {}).seenDoc || {})[d.id] || 0) > d.codesAt;
+
+// Tells everyone `c` names, also when they have the project open (they may be looking elsewhere).
+// `before`: who was named already, when a comment is changed.
+function tellNamed(d, me, c, before = []) {
+  for (const e of new Set((c.at || []).map((x) => x.e)))
+    if (e !== me.email && !before.includes(e) && mayNotify(e, d))
+      notify(e, {
+        kind: 'mention',
+        title: me.name + ' mentioned you in ' + d.title,
+        text: c.text.slice(0, 120),
+        doc: codeFor(e, d),
+      });
+}
 
 async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
   const [d, edit, role] = findDoc(key, req, me);
@@ -40,6 +55,7 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
         ...pubUser(v),
         time: x.time,
         text: x.text,
+        at: atOut(x, me),
         mine: x.by === me.email,
         canDelete: x.by === me.email || edit,
       };
@@ -55,7 +71,14 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
       to: c.to,
       quote: c.quote,
       text: c.text,
+      at: atOut(c, me),
       resolved: !!c.resolved,
+      sug: c.sug && {
+        was: c.sug.was,
+        to: c.sug.to,
+        done: c.sug.done,
+        by: c.sug.by && ((db.users[c.sug.by] || {}).name || c.sug.by),
+      },
       mine: c.by === me.email,
       canDelete: c.by === me.email || edit,
       canResolve: c.by === me.email || edit,
@@ -69,12 +92,24 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
   const cid = parts[4],
     act = parts[5];
   if (!cid && m === 'GET') return send(res, 200, d.comments.map(out));
+  // who can be named with @ (never their emails)
+  if (cid === 'people' && m === 'GET')
+    return send(
+      res,
+      200,
+      peopleOf(d)
+        .filter((u) => u.email !== me.email)
+        .map((u) => ({ name: u.name, ...pubUser(u) }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
   if (!cid && m === 'POST') {
     const text = clean(j.text, 2000),
       file = clean(j.file, 120),
       from = clean(j.from, 300),
-      to = clean(j.to, 300);
-    if (!text) return send(res, 400, { error: 'Write a comment first' });
+      to = clean(j.to, 300),
+      sug = readSug(j.sug); // a suggested edit (then the comment itself may be empty)
+    if (j.sug && !sug) return send(res, 400, { error: 'Change something in the text first' });
+    if (!text && !sug) return send(res, 400, { error: 'Write a comment first' });
     if (!file || !from || !to) return send(res, 400, { error: 'Select some text to comment on' });
     const c = {
       id: code(10),
@@ -85,35 +120,58 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
       to,
       quote: clean(j.quote, 300),
       text,
+      at: namedIn(d, text),
       resolved: false,
       replies: [],
     };
+    if (sug) c.sug = sug;
     d.comments.push(c);
     if (d.comments.length > 2000) d.comments.shift();
     notify(
       d.owner,
-      me.email !== d.owner && !present(d.owner, d)
+      me.email !== d.owner && !present(d.owner, d) && !names(c, d.owner)
         ? {
             kind: 'comment',
-            title: me.name + ' commented on ' + d.title,
-            text: text.slice(0, 120),
+            title: me.name + (sug ? ' suggested a change in ' : ' commented on ') + d.title,
+            text: (text || sug.to || 'Remove: ' + sug.was).slice(0, 120),
             doc: d.editCode,
           }
         : null,
     ) || 0;
+    tellNamed(d, me, c);
     save();
     notifyComments(d);
     return send(res, 200, out(c));
   }
   const c = d.comments.find((x) => x.id === cid);
   if (!c) return send(res, 404, { error: 'Comment not found' });
+  if (m === 'POST' && ['accept', 'reject', 'reopen'].includes(act)) {
+    if (!c.sug) return send(res, 400, { error: 'This is not a suggestion' });
+    if (!edit) return send(res, 403, { error: 'Only editors can decide on a suggestion' });
+    if (act === 'reopen') undecide(d, c);
+    else {
+      decide(d, c, me, act === 'accept');
+      if (c.by !== me.email && !present(c.by, d) && mayNotify(c.by, d))
+        notify(c.by, {
+          kind: 'comment',
+          title: `${me.name} ${act}ed your suggestion in ${d.title}`,
+          text: (c.sug.to || 'Remove: ' + c.sug.was).slice(0, 120),
+          doc: codeFor(c.by, d),
+        });
+    }
+    save();
+    notifyComments(d);
+    return send(res, 200, out(c));
+  }
   if (m === 'POST' && act === 'reply') {
     const text = clean(j.text, 2000);
     if (!text) return send(res, 400, { error: 'Write a reply first' });
     c.replies = c.replies || [];
-    c.replies.push({ id: code(10), by: me.email, time: Date.now(), text });
-    new Set([c.by, d.owner, ...c.replies.map((r) => r.by)]).forEach((e) => {
-      if (e !== me.email && !present(e, d) && mayNotify(e, d))
+    const r = { id: code(10), by: me.email, time: Date.now(), text, at: namedIn(d, text) };
+    c.replies.push(r);
+    tellNamed(d, me, r);
+    new Set([c.by, d.owner, ...c.replies.map((x) => x.by)]).forEach((e) => {
+      if (e !== me.email && !names(r, e) && !present(e, d) && mayNotify(e, d))
         notify(e, {
           kind: 'reply',
           title: me.name + ' replied in ' + d.title,
@@ -136,6 +194,7 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
       Object.assign(c, { file, from, to });
     }
     if (typeof j.resolved === 'boolean') {
+      if (c.sug) return send(res, 400, { error: 'Accept or reject the suggestion instead' });
       if (!(edit || c.by === me.email))
         return send(res, 403, { error: 'Only the author or an editor can resolve this' });
       c.resolved = j.resolved;
@@ -145,7 +204,10 @@ async function commentsRoute({ req, res, parts, kind, key, m, j, me }) {
         return send(res, 403, { error: 'You can only edit your own comments' });
       const t = clean(j.text, 2000);
       if (!t) return send(res, 400, { error: 'The comment cannot be empty' });
+      const before = (c.at || []).map((x) => x.e);
       c.text = t;
+      c.at = namedIn(d, t);
+      tellNamed(d, me, c, before);
     }
     save();
     notifyComments(d);
@@ -357,6 +419,7 @@ async function chatRoute({ req, res, parts, key, m, j, me }) {
       ...pubUser(u),
       time: c.time,
       text: c.text,
+      at: atOut(c, me),
       mine: c.by === me.email,
     };
   };
@@ -366,8 +429,9 @@ async function chatRoute({ req, res, parts, key, m, j, me }) {
       .trim()
       .slice(0, 1500);
     if (!text) return send(res, 400, { error: 'Write a message first' });
-    const c = { id: code(10), by: me.email, time: Date.now(), text };
+    const c = { id: code(10), by: me.email, time: Date.now(), text, at: namedIn(d, text) };
     d.chat.push(c);
+    tellNamed(d, me, c);
     if (d.chat.length > 1000) d.chat.shift();
     save();
     notifyComments(d, 5);

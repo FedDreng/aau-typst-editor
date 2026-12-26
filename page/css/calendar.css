@@ -11,6 +11,9 @@
   display: inline-flex;
   gap: 4px;
 }
+.cal-nav[hidden] {
+  display: none;
+}
 .cal-main {
   flex: 1;
   min-height: 0;

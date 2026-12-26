@@ -1,5 +1,5 @@
 /*
- * Starting up: start() runs after the login check and opens the dashboard, or
+ * Starting up: start() runs after the login check and opens the Dashboard, or
  * the project in the address.
  */
 
@@ -20,9 +20,11 @@ async function start(u) {
       toast(e.message);
     }
   }
-  await showDash();
-  // on a phone the site opens on Quick notes (the Projects page is under it)
-  if (qnStartsHere()) qnOpen();
+  // on a phone the site opens on the notes, with the Projects page under them
+  const notes = qnStartsHere();
+  await showDash(!notes);
+  if (notes) paOpen('notes');
+  piAsk();
 }
 // The version history is only shown in the Version control panel, so it is only asked for while
 // that panel is open (it used to be fetched, and the side bar drawn again, every 8 seconds)

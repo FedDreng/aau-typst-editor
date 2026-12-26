@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AAU Typst Editor</title>
 <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png">
+<link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14161c" media="(prefers-color-scheme: dark)">
@@ -28,6 +29,8 @@
 /* include css/tools.css */
 /* include css/phone.css */
 /* include css/dashboard.css */
+/* include css/home.css */
+/* include css/phone-app.css */
 /* include css/dialogs.css */
 /* include css/preview-and-tiles.css */
 /* include css/panels-and-wrapped.css */
@@ -35,10 +38,12 @@
 /* include css/standup.css */
 /* include css/tasks.css */
 /* include css/calendar.css */
+/* include css/meetings.css */
 /* include css/timeline.css */
 /* include css/canvas.css */
 /* include css/surveys.css */
 /* include css/stats.css */
+/* include css/sources.css */
 /* include css/screenplay.css */
 /* include css/finishing-touches.css */
 </style>
@@ -114,6 +119,7 @@
         <button id="tblbtn" title="Table editor" aria-label="Table editor"><svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4 10h16M4 14.5h16M9.5 10v9"/></svg></button>
         <button id="chartbtn" title="Chart: bars or lines from your numbers (click inside a chart to edit it)" aria-label="Chart editor"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M8.5 16v-4M13 16V7.5M17.5 16v-6.5"/></svg></button>
         <button id="cbtn" title="Comment on selection (Ctrl/Cmd+Shift+L)" aria-label="Add comment"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5zM12 7.5v6M9 10.5h6"/></svg></button>
+        <button id="sbtn" title="Suggest a change to the selection (Ctrl/Cmd+Shift+X)" aria-label="Suggest a change"><svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17zM13.5 8.5l3 3M14 20h6"/></svg></button>
         <span id="conn"></span>
       </span>
     </div>
@@ -170,6 +176,7 @@
 // include js/app/new-codes.js
 // include js/editor/preview-to-source.js
 // include js/workspace/wslib.js
+// include js/workspace/biblib.js
 // include js/workspace/store.js
 // include js/workspace/linked.js
 // include js/workspace/quick-notes.js
@@ -178,16 +185,20 @@
 // include js/workspace/palette.js
 // include js/workspace/standup.js
 // include js/workspace/project-settings.js
+// include js/workspace/rich-text.js
+// include js/workspace/meetings.js
 // include js/workspace/item-dialog.js
 // include js/workspace/tasks.js
 // include js/workspace/calendar.js
 // include js/workspace/timeline.js
+// include js/workspace/todo-lists.js
 // include js/workspace/canvas.js
 // include js/app/drop-folders.js
 // include js/surveys/svlib.js
 // include js/surveys/surveys.js
 // include js/surveys/survey-data.js
 // include js/workspace/stats.js
+// include js/workspace/sources.js
 // include js/screenplay/finallib.js
 // include js/screenplay/setup.js
 // include js/screenplay/editor.js
@@ -208,6 +219,7 @@
 // include js/editor/name-tags.js
 // include js/editor/people-bar.js
 // include js/app/login-actions.js
+// include js/app/seasons.js
 // include js/app/accounts.js
 // include js/app/projects.js
 // include js/editor/sidebar.js
@@ -218,16 +230,22 @@
 // include js/editor/compile.js
 // include js/editor/downloads.js
 // include js/dashboard/dashboard.js
+// include js/dashboard/home.js
+// include js/dashboard/trash.js
 // include js/app/dialogs.js
 // include js/editor/uploads.js
 // include js/editor/preview.js
 // include js/app/theme.js
+// include js/editor/mentions.js
 // include js/editor/comments.js
+// include js/editor/suggestions.js
 // include js/editor/outline.js
 // include js/editor/panes-and-zoom.js
 // include js/editor/text-to-source.js
 // include js/dashboard/thumbnails.js
 // include js/editor/citations.js
+// include js/workspace/phone-app.js
+// include js/workspace/phone-install.js
 // include js/app/boot.js
 // include js/editor/search-chat-export.js
 // include js/app/accessibility.js

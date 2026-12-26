@@ -208,6 +208,7 @@ async function loadChat() {
     const r = await api('GET', 'chat/' + code);
     if (!proj || proj.code !== code) return;
     chatMsgs = r;
+    atTell('chat', code, r);
   } catch {
     return;
   }
@@ -238,7 +239,7 @@ function chatHtml() {
   return (
     `<div class="fh"><h3>Chat</h3></div><div id="chlist" class="chl"></div>` +
     `<div class="cmrep">` +
-    `<textarea id="chin" rows="1" placeholder="Message the group…">` +
+    `<textarea id="chin" rows="1" placeholder="Message the group… (@ to mention)">` +
     `${esc(drafts.chat || '')}</textarea><button id="chsend">Send</button>` +
     `</div>`
   );
@@ -254,7 +255,7 @@ function paintChat() {
             `<div class="chm${m.mine ? ' me' : ''}">` +
             `${m.mine ? '' : avatarHtml(m, 22)}<div class="chb"><small>` +
             `${m.mine ? 'You' : esc(m.name)} · ${fmtT(m.time)}</small><div>` +
-            `${esc(m.text).replace(/\n/g, '<br>')}</div></div></div>`,
+            `${atHtml(m).replace(/\n/g, '<br>')}</div></div></div>`,
         )
         .join('')
     : '<p class="hint">No messages yet. Say hi to your group.</p>';
@@ -316,8 +317,8 @@ function pkgsHtml() {
     `Click one to insert its import at the cursor.</p><div id="pklist">` +
     `<p class="hint">Loading…</p></div><p class="hint">` +
     `<a href="https://typst.app/universe" target="_blank" rel="noopener">Browse ` +
-    `Typst Universe</a> for more. Packages that are not bundled need to be added ` +
-    `to the server's pkg folder.</p>`
+    `Typst Universe</a> for more. Write the import line of any package there, and it is ` +
+    `fetched by itself.</p>`
   );
 }
 async function bindPkgs() {

@@ -1,0 +1,481 @@
+/*
+ * The phone app: Notes and Stats, and the bar at the bottom that is there on the Projects page too.
+ * (An open note is .qned in dashboard.css: the computer has it as well.)
+ */
+
+#pabar {
+  display: none;
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  body.qnOk:not(.inEd):not(.paKb):not(:has(> .modal)):not(:has(> #wrap)) #pabar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    /* the bottom of what can be seen (paFit), which is not always the bottom of the page */
+    top: calc(var(--pat, 0px) + var(--pah, 100%) - 58px - env(safe-area-inset-bottom, 0px));
+    z-index: 62;
+    display: flex;
+    box-sizing: border-box;
+    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+  /* room for the bar under the projects */
+  body.qnOk:not(.inEd) #dash #dmain {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  body.qnOk:not(.inEd) #toast {
+    bottom: calc(
+      100% - var(--pat, 0px) - var(--pah, 100%) + 72px + env(safe-area-inset-bottom, 0px)
+    );
+    z-index: 67;
+  }
+  /* the bar has Notes */
+  #dash #dside [data-d="quicknotes"] {
+    display: none;
+  }
+  .qnundo {
+    bottom: calc(
+      100% - var(--pat, 0px) - var(--pah, 100%) + 136px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  /* an open note takes the whole screen */
+  .qned {
+    top: var(--pat, 0);
+    bottom: auto;
+    height: var(--pah, 100%);
+    background: var(--bg);
+  }
+  .qnedc {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg);
+  }
+}
+/* a window opens over the page, and the yearly summary instead of it */
+body.paOn > .modal {
+  z-index: 69;
+}
+body:has(> #wrap) #pa {
+  display: none;
+}
+#pabar button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 560;
+}
+#pabar button[aria-current] {
+  color: color-mix(in srgb, var(--accent) 72%, var(--text));
+}
+#pa {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--pat, 0);
+  z-index: 61;
+  height: var(--pah, 100%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top, 0px) 0 calc(58px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  color: var(--text);
+}
+.paKb #pa {
+  padding-bottom: 0;
+}
+.pah {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: auto;
+  padding: 16px 10px 8px 20px;
+  border: 0;
+  background: none;
+}
+.pah h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+.pah button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.pasc {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 16px 20px;
+}
+/* ---- notes ---- */
+.pafind {
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  margin: 0 0 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text);
+  font: inherit;
+}
+.pafind[hidden] {
+  display: none;
+}
+.palist h2 {
+  margin: 16px 4px 8px;
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--muted);
+}
+.palist h2:first-child {
+  margin-top: 6px;
+}
+.panote {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.42;
+  text-align: left;
+}
+.panote:active {
+  background: color-mix(in srgb, var(--text) 7%, var(--panel));
+}
+.panote.qnx span {
+  -webkit-line-clamp: 4;
+}
+.panote.qnx b + span {
+  -webkit-line-clamp: 3;
+  font-size: 15px;
+}
+.panote small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.paadd {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+.paadd textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  max-height: 38dvh;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 11px 16px;
+  border: 1px solid var(--border);
+  border-radius: 23px;
+  outline: none;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* less than 16px and phones zoom in on it */
+  line-height: 22px;
+  resize: none;
+}
+.paadd textarea:focus {
+  border-color: var(--accent);
+}
+.paadd button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-t);
+}
+.paadd button:disabled {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--muted);
+  opacity: 1;
+}
+.paempty {
+  padding: 15vh 24px 0;
+  text-align: center;
+  color: var(--muted);
+}
+.paempty b {
+  color: var(--text);
+  font-size: 17px;
+}
+.paempty p {
+  margin: 6px 0 14px;
+  line-height: 1.45;
+}
+/* ---- stats ---- */
+.pawho {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 2px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pawho button {
+  flex: none;
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 560;
+}
+.pawho button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-t);
+}
+.pastats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pastats .paempty,
+.pacard.wide,
+.paall {
+  grid-column: 1 / -1;
+}
+.pacard {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.pacard h2 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pacard > b {
+  display: block;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+.pacard.hero > b {
+  font-size: 44px;
+}
+.pacard em {
+  margin-left: 5px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 560;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.pacard p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.pacard .late {
+  color: var(--err);
+}
+.pabarl {
+  display: block;
+  height: 6px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.pabarl > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.pabarl.good > i {
+  background: hsl(145 55% 42%);
+}
+.pabarl.warn > i {
+  background: hsl(32 90% 52%);
+}
+.padays {
+  display: flex;
+  gap: 8px;
+  height: 92px;
+  margin-top: 14px;
+}
+.padays span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.padays i {
+  width: 100%;
+  max-width: 30px;
+  flex: none;
+  max-height: 70px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 45%, var(--panel));
+}
+.padays .on i {
+  background: var(--accent);
+}
+.padays small {
+  flex: none;
+  height: 22px;
+  padding-top: 6px;
+  box-sizing: border-box;
+  font-size: 12px;
+  color: var(--muted);
+}
+.padays .on small {
+  color: var(--text);
+  font-weight: 650;
+}
+.panext {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  color: var(--muted);
+}
+.panext + .panext {
+  border-top: 1px solid var(--border);
+}
+.panext span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 15px;
+}
+.panext small {
+  flex: none;
+  font-size: 13px;
+}
+.paall {
+  margin: 0;
+  padding: 13px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* ---- "Put it on your home screen" ---- */
+.pins {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--pat, 0);
+  z-index: 68;
+  height: var(--pah, 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.55);
+}
+.pins > div {
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  margin: 12px;
+  padding: 24px 20px 20px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: center;
+}
+.pins img {
+  border-radius: 14px;
+}
+.pins h2 {
+  margin: 12px 0 6px;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.pins p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.pins ol {
+  margin: 16px 0 0;
+  padding: 14px 16px 14px 38px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  font-size: 15px;
+  line-height: 1.9;
+  text-align: left;
+}
+.pins ol .wsi {
+  width: 19px;
+  height: 19px;
+  vertical-align: -4px;
+}
+.pinsb {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+.pinsb button {
+  flex: 1;
+  height: 48px;
+  margin: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 620;
+}

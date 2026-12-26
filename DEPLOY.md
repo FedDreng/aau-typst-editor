@@ -11,6 +11,8 @@ This guide takes you from an empty rented server to a working editor for your gr
 3. Run `sudo bash /opt/aau-typst-editor/deploy/setup-mail.sh` so that new accounts get a 6-digit code by email.
 4. Open the address, create your account, send the link to your group.
 
+Already running? [Keeping it alive](#keeping-it-alive) says what runs out and when, how to hand it over, and what to do if it is down.
+
 ## What you need
 
 - **A server (VPS)** running **Ubuntu 24.04 LTS** (it is also called "Noble Numbat"; not 22.04 "Jammy Jellyfish"). 1 CPU and 1 GB of memory is enough for a group; 2 GB is comfortable. 20 GB of disk is plenty. The compiler runs in each student's browser, so the server only stores and syncs.
@@ -130,10 +132,10 @@ Open your address in the browser, press "Create account" and use your student em
 
 - *"Account already exists" for your own address?* Somebody registered it before email checks were on. Press "Forgot your password?"; the code goes to the real owner of the address.
 - *More administrators:* edit `ADMIN_EMAILS` in `/etc/aau-typst/aau-typst.env` (comma separated), then `sudo systemctl restart aau-typst`. Having two administrators means you are never locked out.
-- *Upload alerts:* if one person uploads a lot of large files in a short time (by default 5 files over 2 MB, or 40 MB in total, within 10 minutes), every administrator gets a message in their Inbox, at most once an hour per person. To change the limits add `UPLOAD_ALERT_FILE_MB`, `UPLOAD_ALERT_COUNT`, `UPLOAD_ALERT_TOTAL_MB` or `UPLOAD_ALERT_MINUTES` to the settings file.
+- *Upload alerts:* if one person uploads a lot of large files in a short time (by default 5 files over 2 MB, or 40 MB in total, within 10 minutes), every administrator gets a message on their Dashboard, at most once an hour per person. To change the limits add `UPLOAD_ALERT_FILE_MB`, `UPLOAD_ALERT_COUNT`, `UPLOAD_ALERT_TOTAL_MB` or `UPLOAD_ALERT_MINUTES` to the settings file.
 - *Everybody can sign up* with an `@student.aau.dk` address (to also allow staff, set `ALLOWED_DOMAIN=aau.dk` in the same file).
 
-Tell your group the address. They create an account (with the emailed code), then you create a team and invite them (their invitations show up in their Inbox), as described in the [guide](GUIDE.md#sharing-teams-and-codes).
+Tell your group the address. They create an account (with the emailed code), then you create a team and invite them (their invitations show up on their Dashboard), as described in the [guide](GUIDE.md#sharing-teams-and-codes).
 
 ## GitHub (optional)
 
@@ -188,6 +190,8 @@ sudo systemctl start aau-typst
 
 (To restore from a file on your computer, copy it to the server first with `scp the-file.tar.gz root@SERVER_IP:` and use `~/the-file.tar.gz` in the `tar` line.) The backup files hold everyone's projects and password hashes: keep them private.
 
+Two things are not in a backup: the settings file (see [Keeping it alive](#keeping-it-alive)) and the automatic older versions of projects.
+
 ## Updating
 
 When there is a new version on GitHub, fetch it into the folder you cloned in step 3 and hand that folder to the update script:
@@ -203,6 +207,153 @@ sudo bash /opt/aau-typst-editor/deploy/update.sh ~/aau-typst-editor
 It takes a backup first, replaces the program, restarts, and checks that the editor answers. If the new version does not start, it **puts the old version back by itself**. Your data and settings are never replaced. The previous version stays in `/opt/aau-typst-editor.previous`. A new version may convert your data the first time it starts (it keeps a copy of the old file next to it).
 
 Ubuntu's own security updates, Node.js and Caddy update themselves (Ubuntu daily, Node.js and Caddy on Sundays).
+
+## Keeping it alive
+
+The editor looks after itself for a long time: it needs no programmer, no GitHub and no AI to keep running. When a site like this disappears, it is usually because a bill was not paid or nobody else could log in.
+
+**What runs out**
+
+| What | When | What happens, and what to do |
+| --- | --- | --- |
+| The server | Every month or year; see your hosting company | The site goes offline, and after a while the company **deletes the server with everything on it**. Turn on automatic payment, and use an email address you still read after you graduate. |
+| The domain | Usually every year; see where you bought it | The address stops working, and later somebody else can buy it. Turn on automatic renewal. |
+| The email account that sends the codes | When its password changes or the account closes | New people cannot sign up and nobody can reset a password. Run `setup-mail.sh` again. |
+| Node.js 22 | Gets security fixes until 30 April 2027 | It keeps working after that, but unsafe. See [Big updates](#big-updates). |
+| Ubuntu 24.04 | Gets security fixes until May 2029 | The same. The easiest way is to [move to a new server](#moving-to-a-new-server). |
+| The https certificate | Every few months | Nothing to do: it renews itself. |
+
+**Once a month (five minutes)**
+
+1. Run the health report: `sudo bash /opt/aau-typst-editor/deploy/status.sh`. It should say `active` for the editor and the web server, the newest backup should be from last night, and the disk should not be nearly full.
+2. Copy the newest backup to your own computer (see [Backups](#backups)), or press **Download full backup** in the Admin tools.
+
+**Do this once**
+
+- **Save the settings file too.** The backups hold accounts and projects, but not the settings: the email password, the GitHub secret and the list of administrators. Keep a private copy of `/etc/aau-typst/aau-typst.env`, for example in a password manager. Without it you can still restore everything, but you set up email and GitHub again.
+- **Have a second person who can get in**, as described below.
+
+### Handing it over to somebody else
+
+Choose somebody you trust completely: whoever has the server can read every project on it. They need:
+
+1. **The hosting account and the domain**, or at least that the bills keep being paid. Most companies can transfer both to another customer; do not share your password.
+2. **A way into the server.** They make an SSH key on their own computer (step 1) and send you the public part, one line that starts with `ssh-`. On the server, put that line between the quotes and run:
+
+   ```
+   echo 'ssh-ed25519 AAAA... name' >> ~/.ssh/authorized_keys
+   ```
+
+   Let them try to log in while you are still around.
+3. **To be an administrator:** add their address to `ADMIN_EMAILS` in the settings file and restart (step 5).
+4. **The email account and the GitHub App**, if they belong to you personally. The new person can make their own: run `setup-mail.sh` again, and follow [GitHub](#github-optional) again.
+5. **This guide**, and [DEVELOPING.md](https://github.com/FedDreng/aau-typst-editor/blob/main/DEVELOPING.md) if they want to change the program.
+
+Tell the people who use the site that somebody else runs it now.
+
+### If the site is down
+
+1. Can you log in with `ssh`? If not, look at the hosting company's website: is the server switched on, and is the bill paid? Most have a "restart" button and a "console" that works even when `ssh` does not.
+2. If you can, run `sudo bash /opt/aau-typst-editor/deploy/status.sh` and compare with [If something fails](#if-something-fails).
+3. `sudo reboot` is safe: everything starts again by itself.
+4. Did it break right after an update? Go back to the version before it (your data stays as it is):
+
+   ```
+   sudo rsync -a --delete /opt/aau-typst-editor.previous/ /opt/aau-typst-editor/ && sudo systemctl restart aau-typst
+   ```
+
+5. Is the server gone? Rent a new one, install the editor (steps 1 to 4), and restore your newest backup (see [Backups](#backups)).
+
+## Moving to a new server
+
+For a cheaper company, a bigger server, or a newer Ubuntu. Everything comes along: accounts, projects, settings and older versions. Plan an hour in which nobody writes, and tell people beforehand. Keep the old server until you have seen the new one work.
+
+**1. Rent the new server** as in step 1, with its firewall open for 80 and 443. In the commands below, `OLD_IP` and `NEW_IP` are the addresses of the two servers.
+
+**2. On the old server:** stop the editor, so that nothing changes any more, and pack everything into one file. This needs about as much free disk space as the data takes (`df -h /`).
+
+```
+sudo systemctl disable --now aau-typst
+sudo tar -czf ~/move.tar.gz -C / --exclude=var/lib/aau-typst/cache --exclude=var/lib/aau-typst/pkgcache --exclude=var/lib/aau-typst/backups var/lib/aau-typst etc/aau-typst
+sudo chown "$USER" ~/move.tar.gz
+```
+
+**3. On your own computer:** copy the file over. It holds everybody's projects and your passwords, so keep it private.
+
+```
+scp root@OLD_IP:move.tar.gz .
+scp move.tar.gz root@NEW_IP:
+```
+
+**4. Point the web address to `NEW_IP`** (step 2 of this guide), and wait until `nslookup your-address` shows it.
+
+**5. On the new server:** put the settings in place first and then install. The installer finds them and asks no questions.
+
+```
+sudo apt-get update && sudo apt-get install -y git
+sudo tar -xzf ~/move.tar.gz -C / etc/aau-typst
+git clone https://github.com/FedDreng/aau-typst-editor.git
+cd aau-typst-editor
+sudo bash deploy/install-ubuntu.sh
+```
+
+(If you changed the program, use your own copy instead of the one from GitHub.)
+
+**6. Then put the data in place:**
+
+```
+sudo systemctl stop aau-typst
+sudo tar -xzf ~/move.tar.gz -C / var/lib/aau-typst
+sudo chown -R aau:aau /var/lib/aau-typst
+sudo systemctl start aau-typst
+sudo bash /opt/aau-typst-editor/deploy/status.sh
+```
+
+**7. Check it:** log in with your usual password, open a project, and have somebody else do the same. No https yet? `sudo systemctl restart caddy` makes it try again.
+
+**8. Afterwards:** delete `move.tar.gz` in all three places. Wait a week before you cancel the old server.
+
+**Going back:** point the address to the old server again and run `sudo systemctl enable --now aau-typst` there. What people wrote on the new server does not come along.
+
+## Big updates
+
+Small updates install themselves. These do not, because they can break something. Make a backup first (`sudo bash /opt/aau-typst-editor/deploy/backup.sh`), and pick a quiet day, not the week of a deadline.
+
+### A newer Node.js
+
+The program that runs the editor. Do this before a version stops getting security fixes (the dates are at https://nodejs.org/en/about/previous-releases). The even numbers (24, 26) are the ones with long support. The editor is used daily with version 22; newer ones have not been tried yet, so check it afterwards. For version 24:
+
+```
+sudo sed -i 's/node_[0-9]*\.x/node_24.x/' /etc/apt/sources.list.d/nodesource.list
+sudo apt-get update && sudo apt-get install -y nodejs
+node -v
+sudo systemctl restart aau-typst
+```
+
+Then log in, open a project, type something and reload the page. To go back, run the same commands with `node_22.x`, and `sudo apt-get install -y --allow-downgrades 'nodejs=22.*'` as the install command.
+
+A new server gets the version in the line `NODE_MAJOR=22` in `deploy/install-ubuntu.sh`; change the number there before you install.
+
+### A newer Ubuntu
+
+Move to a new server with the newer version instead of upgrading the old one: the site keeps its old home until the new one works. Take a version with "LTS" in its name.
+
+### Newer Typst packages
+
+Nothing to do for most people: a package that does not come with the editor is fetched the first time somebody uses it, in the version they write. To have a newer one offered in the Packages tab, see "Bundle a Typst package" in [DEVELOPING.md](https://github.com/FedDreng/aau-typst-editor/blob/main/DEVELOPING.md#common-changes).
+
+### A newer Typst
+
+This one needs a programmer. The editor has Typst 0.15.1 built in, and reports keep compiling the same way for as long as it stays there, so there is no hurry. Be careful: a new Typst can change how existing reports look, or stop them from compiling. [DEVELOPING.md](https://github.com/FedDreng/aau-typst-editor/blob/main/DEVELOPING.md#updating-the-typst-compiler) says which files are involved.
+
+## Closing down
+
+If nobody wants to run it any more, close it kindly:
+
+1. **Tell everybody at least a month before**, and not in the weeks before a hand-in.
+2. **Ask them to save their work:** open each project and press **Download**, once for the PDF and once for the **ZIP**. The ZIP has every file, and can be used on typst.app or in another copy of this editor (**Import zip**).
+3. **Take a last full backup** for the people who forget, and decide how long you keep it. It holds personal data, so do not keep it forever.
+4. Follow [Uninstall](#uninstall), delete the data and the backups, and cancel the server and the domain.
 
 ## Moving projects from your own computer (optional)
 
@@ -319,6 +470,7 @@ When the editor runs as a service these live in `/etc/aau-typst/aau-typst.env` (
 | `data.json` | Accounts (password hashes only), sessions (hashed), teams, the project list, comments, chat. |
 | `docs/` | One `.ystate` file per project with its live text. |
 | `uploads/`, `repos/` | Files uploaded to projects, and each project's git history. |
+| `versions/` | The automatic versions of each project (at most 60 days). Deleted pictures are kept here with hard links. Not in the nightly backup file. |
 | `surveys/` | The answers to surveys, one file per survey (the questions themselves live in the project). |
 | `thumbs/`, `avatars/` | Project thumbnails and profile pictures. |
 | `backups/` | The editor's own daily copy of `data.json` and `docs/` (the newest 14 days). |
@@ -368,7 +520,7 @@ Report security problems to whoever runs your server; if that is you, update wit
 500 MB of uploaded files per project (a saved version can be restored up to 250 MB), 12 MB per file, 64 MB of text per project, 5000 accounts, 1000 chat messages per project, sessions last 30 days. At most 200 code emails are sent per hour (all users together), which protects your email account's daily quota. The package cache keeps at most 500 MB.
 
 ### Where the workspace is stored
-The workspace lives in the live document of its hidden project (`wsItems`, `wsCards`, `wsEdges`, `wsCfg`, `wsSv`, `wsQs`), made the first time you open one of the tabs. `GET /api/ws/me` and `GET /api/ws/<team code>` return it. It needs no extra setup. The calendar feed adds one route, `/cal/<token>.ics` (no sign-in, rate-limited, cached for a minute), and one editor-only API, `/api/cal/<code>`.
+The workspace lives in the live document of its hidden project (`wsItems`, `wsCards`, `wsEdges`, `wsCfg`, `wsSv`, `wsQs`, `wsSrc`), made the first time you open one of the tabs. `GET /api/ws/me` and `GET /api/ws/<team code>` return it. It needs no extra setup. The calendar feed adds one route, `/cal/<token>.ics` (no sign-in, rate-limited, cached for a minute), and one editor-only API, `/api/cal/<code>`.
 
 ### Files in this folder
 
@@ -377,7 +529,7 @@ The workspace lives in the live document of its hidden project (`wsItems`, `wsCa
 - `server/`: the server's code, one file per topic; [server/README.md](server/README.md) is a map of it
 - `vendor/libs.js`: the libraries the server uses (WebSocket, Yjs, git, email), bundled into one file so no `npm install` is needed
 - `collab.js`, `spell-worker.js`: the code editor with live editing, and the spell checker, built from `src/`
-- `typst-all-in-one.js` and `typst/`: the Typst compiler (typst.ts 0.8.0-rc4, Typst 0.14; WebAssembly in `typst/`)
+- `typst-all-in-one.js` and `typst/`: the Typst compiler (typst.ts 0.8.0-rc4, Typst 0.15.1; WebAssembly in `typst/`)
 - `templates/`, `pkg/`, `fonts/`: AAU template, a Screenplay template, bundled Typst packages, and fonts (including Courier Prime for screenplays) (`fonts/typst/` holds the 17 default Typst fonts with their licences)
 - `icons/`: logo in several sizes (the favicon is embedded in the page), and `link-preview.png`, the picture apps show when someone shares the address
 - `README.md`: the short introduction on GitHub; `FEATURES.md`: the feature overview and keyboard shortcuts; `GUIDE.md`: the user guide

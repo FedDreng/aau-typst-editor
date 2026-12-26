@@ -1,0 +1,220 @@
+/* ---------- Sources (page/js/workspace/sources.js) ---------- */
+.sr-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sr-row {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.sr-row.on {
+  border-color: var(--accent);
+}
+.sr-row > input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.sr-main {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.sr-t {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sr-t:hover {
+  color: var(--accent);
+  border: 0;
+}
+.sr-m {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sr-c {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.sr-c:not(:empty) {
+  margin-top: 7px;
+}
+.sr-c button.ws-chip {
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+}
+.sr-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sr-n:hover {
+  color: var(--text);
+  border: 0;
+}
+.sr-r {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+.sr-who {
+  position: relative;
+  display: inline-flex;
+  opacity: 0.6;
+}
+.sr-who.done {
+  opacity: 1;
+}
+.sr-who .wsi {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  padding: 1px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: #00875a;
+  color: #fff;
+  stroke-width: 3.4;
+}
+.sr-a {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.sr-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin: 8px 16px 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--wst);
+  font-size: 13px;
+}
+.sr-pick[hidden] {
+  display: none;
+}
+/* the window of one source */
+.sr-one h4 {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.sr-one .sr-c:not(:empty) {
+  margin-top: 0;
+}
+.sr-st {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.sr-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.sr-note {
+  display: flex;
+  gap: 9px;
+}
+.sr-note > div {
+  flex: 1;
+  min-width: 0;
+}
+.sr-note small {
+  color: var(--muted);
+}
+.sr-nt {
+  font-size: 13.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sr-new {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sr-new textarea {
+  flex: 1;
+  min-width: 0;
+}
+.modal .card .sr-new input {
+  flex: none;
+  width: 72px;
+}
+.sr-imp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .sr-row {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+  .sr-main {
+    flex-basis: calc(100% - 26px);
+  }
+  .sr-r {
+    flex: 1;
+    padding-left: 26px;
+  }
+  .sr-new {
+    flex-wrap: wrap;
+  }
+  .sr-new textarea {
+    flex-basis: 100%;
+  }
+}
+.modal .card .sr-del {
+  margin-right: auto;
+  color: var(--err);
+}
+/* the Cite window: the team's sources under the project's own */
+.cit-h {
+  margin: 10px 2px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}

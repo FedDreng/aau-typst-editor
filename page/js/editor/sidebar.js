@@ -552,7 +552,8 @@ function render(force) {
       : 'none';
     document.querySelector('#rail [data-tab=script]').style.display = spHasFinal() ? '' : 'none';
     if (sideTab === 'script' && !spHasFinal()) sideTab = 'files';
-    $('cbtn').style.display = proj.canComment ? 'inline-flex' : 'none';
+    for (const b of ['cbtn', 'sbtn'])
+      $(b).style.display = proj.canComment ? 'inline-flex' : 'none';
     toolVis();
     if (sideTab === 'comments' && !proj.canComment) sideTab = 'files';
     if (sideTab === 'files') {
@@ -607,8 +608,9 @@ function render(force) {
           '<div class="row"><input id="cmsg" placeholder="Commit message">' +
           '<button data-act="commit">Commit</button></div>';
       h += '<h3>GitHub</h3><div class="gh">' + ghHtml(ed) + '</div>';
+      if (ed) h += autoVersHtml();
       h +=
-        '<h3>History</h3>' +
+        '<h3>Commits</h3>' +
         (commits
           .map(
             (c) =>
@@ -872,6 +874,8 @@ const acts = {
   },
   newcodes: () => newCodes(),
   addcomment: () => addComment(),
+  addsug: () => addSuggestion(),
+  sug: (el) => sugDecide(el),
   cgo: (el) => gotoComment(el.dataset.id),
   async cresolve(el) {
     const c = comments.find((x) => x.id === el.dataset.id);
@@ -880,10 +884,13 @@ const acts = {
     await loadComments();
   },
   async cdel(el) {
+    const what = (comments.find((x) => x.id === el.dataset.id) || {}).sug
+      ? 'suggestion'
+      : 'comment';
     if (
       !(await askConfirm(
-        'Delete this comment?',
-        'The comment and its replies are removed for everyone.',
+        `Delete this ${what}?`,
+        `The ${what} and its replies are removed for everyone.`,
         { ok: 'Delete', danger: true },
       ))
     )
@@ -1155,7 +1162,13 @@ const acts = {
     say('Committed');
     await loadHistory();
   },
-  showcommit: (el) => showCommit(el.dataset.oid),
+  showcommit: (el) => showVersion('git', el.dataset.oid),
+  showauto: (el) => showVersion('auto', el.dataset.t),
+  autoday(el) {
+    const k = el.dataset.k;
+    if (!autoOpen.delete(k)) autoOpen.add(k);
+    render(true);
+  },
   leave() {
     team = null;
     tdata = null;

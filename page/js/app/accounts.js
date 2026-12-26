@@ -76,7 +76,7 @@ function renderAcct() {
     return;
   }
   $('acct').style.display = '';
-  $('acctbtn').innerHTML = avatarHtml(me, 32);
+  $('acctbtn').innerHTML = avatarHtml(me, 32) + seasonHtml(new Date());
   $('acctbtn').title = me.name + ' (' + me.email + ')';
   fillAvatars($('acctbtn'));
 }

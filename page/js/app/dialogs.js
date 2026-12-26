@@ -249,7 +249,7 @@ async function openTeamSettings(tc, focusInvite) {
         `<p class="mm" id="imsg">` +
         esc(
           note ||
-            'They get the invitation in their Inbox and join when they accept it. No ' +
+            'They get the invitation on their Dashboard and join when they accept it. No ' +
               'email is sent, so let them know.',
         ) +
         `</p>` +
@@ -432,7 +432,7 @@ async function openTeamSettings(tc, focusInvite) {
                 {
                   v: 'delete',
                   t: 'Delete the team and ' + (n === 1 ? 'its project' : 'all ' + n + ' projects'),
-                  d: 'Their files and history are deleted for everyone. This cannot be undone.',
+                  d: 'Whoever created a project can restore it from their own trash for 30 days',
                 },
               ],
             );
@@ -442,12 +442,13 @@ async function openTeamSettings(tc, focusInvite) {
             !(await askType(
               'Type the team name to delete it',
               mode === 'delete'
-                ? 'Everything in the team, including its ' +
+                ? 'The team and its ' +
                     n +
                     ' project' +
                     (n === 1 ? '' : 's') +
-                    ', is deleted for every member and cannot be restored.'
-                : 'The team is removed and its members lose access to it.',
+                    ' disappear for every member. Its canvas, tasks and calendar are deleted for good.'
+                : 'The team is removed and its members lose access to it. ' +
+                    'Its canvas, tasks and calendar are deleted for good.',
               t.name,
               { ok: 'Delete team' },
             ))

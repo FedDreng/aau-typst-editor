@@ -138,7 +138,12 @@ function logout() {
   token = null;
   store.set('aau:token', '');
   teardown();
+  paReset();
   pvcClear(); // the previews and pictures kept in this browser
+  homeOn = false;
+  homeData = null;
+  homePick = homeMonth = '';
+  homeUpdOpen = false;
   me = null;
   $('acct').style.display = 'none';
   $('acctmenu').hidden = true;

@@ -1,5 +1,6 @@
 /*
- * Calendar (WCAL): month, week and day views of tasks, milestones and events,
+ * Calendar (WCAL): month, week and day views of tasks, milestones and events
+ * (and the list of meetings, which is in meetings.js),
  * and the dialog for the calendar feed that other calendar apps can subscribe
  * to.
  */
@@ -25,7 +26,7 @@ const WCAL = (function () {
     anchor = WD.today();
   try {
     const m = localStorage.getItem('aau:ws:calmode');
-    if (m === 'month' || m === 'week' || m === 'day') mode = m;
+    if (m === 'month' || m === 'week' || m === 'day' || m === 'log') mode = m;
   } catch {}
   const D = (s) => String(s).slice(0, 10),
     isT = (s) => String(s).length > 10;
@@ -45,6 +46,7 @@ const WCAL = (function () {
   };
   const small = () => !!(window.matchMedia && matchMedia('(max-width:640px)').matches);
   function span() {
+    if (mode === 'log') return { from: WD.today(), to: WD.today() };
     if (mode === 'day') return { from: anchor, to: anchor };
     if (mode === 'week') {
       const s = WD.weekStart(anchor);
@@ -60,6 +62,7 @@ const WCAL = (function () {
     return a;
   };
   function title() {
+    if (mode === 'log') return 'Meetings';
     if (mode === 'month') return wsFmtD(anchor, { month: 'long', year: 'numeric' });
     if (mode === 'day')
       return wsFmtD(anchor, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -332,10 +335,19 @@ const WCAL = (function () {
     if (!b) return;
     const sc = b.querySelector('.cw-scroll');
     if (sc && keep == null) keep = sc.scrollTop;
+    const isLog = mode === 'log';
+    host.querySelector('.cal-nav').hidden = isLog;
+    const nw = host.querySelector('.cal-new');
+    if (nw) nw.textContent = isLog ? 'New meeting' : 'New event';
     const sp = span(),
       list = entries(sp);
     b.className = 'cal-main ' + mode;
-    b.innerHTML = mode === 'month' ? monthHtml(sp, list) : gridHtml(sp, list);
+    if (isLog) {
+      const was = b.querySelector('.mt'),
+        top = was ? was.scrollTop : 0;
+      b.innerHTML = WSMT.html();
+      b.querySelector('.mt').scrollTop = top;
+    } else b.innerHTML = mode === 'month' ? monthHtml(sp, list) : gridHtml(sp, list);
     const tt = host.querySelector('.cal-title');
     if (tt) tt.textContent = title();
     host
@@ -372,8 +384,11 @@ const WCAL = (function () {
       localStorage.setItem('aau:ws:calmode', m);
     } catch {}
     draw();
+    // (the file in a project, if somebody's last change did not get there)
+    if (m === 'log') WSMT.refresh();
   };
   const go = (d) => {
+    if (mode === 'log') return;
     anchor = d;
     keep = null;
     draw();
@@ -414,8 +429,9 @@ const WCAL = (function () {
       if (!sc) return false;
       if (sc === 'one') {
         WSD.batch(() => {
-          WSD.setItem(it.id, { rr: { ...it.rr, x: [...(it.rr.x || []), rid] } });
-          const cp = { ...it };
+          const cp = { ...it },
+            lost = WSMT.split(it, rid, cp);
+          WSD.setItem(it.id, { rr: { ...it.rr, x: [...(it.rr.x || []), rid] }, ...lost });
           delete cp.id;
           delete cp.rr;
           cp.start = ns;
@@ -432,7 +448,7 @@ const WCAL = (function () {
       if (rr.d && dd) rr.d = rr.d.map((x) => (((x + dd) % 7) + 7) % 7).sort();
       if (rr.x && dd) rr.x = rr.x.map((x) => WD.add(x, dd));
       const en = isT(st) ? shift(st, 0, dur) : WD.add(st, Math.round(dur / 1440));
-      WSD.setItem(it.id, { start: st, end: en, rr });
+      WSD.setItem(it.id, { start: st, end: en, rr, ...WSMT.shift(it, dd) });
       return true;
     }
     WSD.setItem(it.id, { start: ns, end: ne });
@@ -819,7 +835,8 @@ const WCAL = (function () {
       return;
     }
     if (a === 'new') {
-      newEvent();
+      if (mode === 'log') WSMT.make();
+      else newEvent();
       return;
     }
     if (a === 'more' || a === 'godate') {
@@ -827,10 +844,11 @@ const WCAL = (function () {
       setMode('day');
       return;
     }
+    if (mode === 'log' && WSMT.click(e)) return;
     if (Date.now() < suppress) return;
     const ev = e.target.closest('.cm-ev,.cw-ev');
     if (ev) {
-      wsItemDialog(ev.dataset.id);
+      wsItemDialog(ev.dataset.id, { day: ev.dataset.rid || null });
       return;
     }
     const cell = e.target.closest('.cm-cell,.cw-adc');
@@ -850,7 +868,7 @@ const WCAL = (function () {
       const el = e.target.closest('.cm-ev,.cw-ev');
       if (el && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
-        wsItemDialog(el.dataset.id);
+        wsItemDialog(el.dataset.id, { day: el.dataset.rid || null });
       }
     },
     true,
@@ -865,6 +883,7 @@ const WCAL = (function () {
       WS.tab === 'calendar' &&
       !drag &&
       mode !== 'month' &&
+      mode !== 'log' &&
       !document.querySelector('.modal')
     )
       draw();
@@ -884,7 +903,8 @@ const WCAL = (function () {
       `<span class="ws-seg" role="group" aria-label="View">` +
       `<button type="button" data-mode="month">Month</button>` +
       `<button type="button" data-mode="week">Week</button>` +
-      `<button type="button" data-mode="day">Day</button></span>` +
+      `<button type="button" data-mode="day">Day</button>` +
+      `<button type="button" data-mode="log" title="Agendas and what was said">Meetings</button></span>` +
       `<span class="sp"></span>` +
       `<span class="ws-search">${wsIc('search', 15)}` +
       `<input type="search" data-a="q" placeholder="Search" value="${esc(WS.filter.q)}` +
@@ -896,7 +916,7 @@ const WCAL = (function () {
       `<span class="lbl">Feed</span></button>` +
       (WS.canEdit()
         ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}` +
-          `<span class="lbl">New event</span></button>`
+          `<span class="lbl cal-new">New event</span></button>`
         : '') +
       `</div><div class="cal-main"></div>`;
     keep = null;
@@ -936,6 +956,10 @@ const WCAL = (function () {
         setMode('day');
         return true;
       }
+      if (k === 'l') {
+        setMode('log');
+        return true;
+      }
       if (e.key === 'ArrowLeft') {
         step(-1);
         return true;
@@ -945,7 +969,8 @@ const WCAL = (function () {
         return true;
       }
       if (k === 'n') {
-        newEvent();
+        if (mode === 'log') WSMT.make();
+        else newEvent();
         return true;
       }
       if (e.key === '/') {
@@ -957,7 +982,9 @@ const WCAL = (function () {
       }
       return false;
     },
+    showLog: () => setMode('log'),
     goto(d) {
+      if (mode === 'log') mode = 'month';
       anchor = d;
       keep = null;
       if (host) draw();

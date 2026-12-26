@@ -21,23 +21,28 @@ On a Mac, use <kbd>Cmd</kbd> wherever this page says <kbd>Ctrl</kbd>, and <kbd>O
 
 ### Working together
 
+- **Dashboard:** the first page you see: what others did, your open tasks and comments in numbers, your favorites and recent projects, and a small calendar of everything planned in all your teams. [More](GUIDE.md#dashboard)
 - **Write at the same time** as your group, live, and see where everybody is: point at a picture at the top for the file and line they are on.
-- **Teams** that share all their projects, with invitations in your Inbox. Move a project from your own projects to a team, or between teams. [More](GUIDE.md#sharing-teams-and-codes)
-- **Edit, view-only and supervisor links**, where supervisors can read and comment but not change anything, optionally only on some pages. [More](GUIDE.md#sharing-teams-and-codes)
-- **Comments** on selected text, a **chat** per project, and an **Updates** list of what others did. [More](GUIDE.md#sharing-teams-and-codes)
+- **Teams** that share all their projects, with invitations on your Dashboard. Move a project from your own projects to a team, or between teams, and sort the projects by date, name or person. [More](GUIDE.md#sharing-teams-and-codes)
+- **Edit, view-only and supervisor links**, where supervisors can read, comment and suggest changes but not change anything, optionally only on some pages. [More](GUIDE.md#sharing-teams-and-codes)
+- **Suggested edits:** say how a piece of text should read, and accept or reject what others suggest. Supervisors can suggest too. [More](GUIDE.md#sharing-teams-and-codes)
+- **Comments** on selected text, a **chat** per project, **@names** in both, and a list of **what others did while you were away**. [More](GUIDE.md#sharing-teams-and-codes)
+- **Automatic versions** every 10 minutes, and a **trash** that keeps deleted projects for 30 days. [More](GUIDE.md#automatic-versions-and-the-trash)
 - **Version history** for every project, and **GitHub** push and pull. [More](GUIDE.md#git-and-github)
 
 ### Planning: the workspace
 
-Your home page and every team page have a workspace that the whole team edits live. [More](GUIDE.md#workspace-canvas-tasks-timeline-calendar-surveys-and-stats)
+Your home page and every team page have a workspace that the whole team edits live. [More](GUIDE.md#workspace-canvas-tasks-timeline-calendar-surveys-stats-and-sources)
 
 - **Canvas:** an endless board for notes, links, pictures, documents, tasks, groups, columns and boards inside boards. [More](GUIDE.md#canvas)
 - **Tasks:** a Kanban board with priorities, tags, people, dates, checklists and dependencies. [More](GUIDE.md#tasks)
 - **Timeline:** a Gantt chart of every task with dates and milestones. [More](GUIDE.md#timeline)
 - **Calendar:** lectures, exams and meetings with deadlines, and a feed you can subscribe to in Google, Apple or Outlook calendar. [More](GUIDE.md#calendar)
+- **Meeting log:** an agenda and notes for every meeting, all of them in one list, and in one document that keeps itself up to date (for the appendix, say). A point becomes a task with one click. [More](GUIDE.md#meetings-and-the-meeting-log)
 - **Stand-up:** a slideshow for the daily meeting: today's calendar, what is late or stuck, and per person what they finished, are working on and have coming up. [More](GUIDE.md#stand-up)
 - **Surveys:** build a questionnaire, share a link, attach a consent form, and put the answers straight into your report, as charts, tables or numbers. [More](GUIDE.md#surveys-like-google-forms-with-the-results-inside-your-report)
 - **Stats:** the time left until the deadline, the report's length in normal pages and how it grew, tasks done and to do, who wrote how much and when, milestones and every project's figures, sources, comments and versions, with charts. [More](GUIDE.md#stats)
+- **Sources:** one list of the team's books, articles and websites, with notes, tags and who has read what. Import from Zotero, and add them to any project's bibliography. [More](GUIDE.md#sources)
 
 ### More
 
@@ -91,6 +96,7 @@ Your home page and every team page have a workspace that the whole team edits li
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd> | Cite: search your references and insert one |
 | <kbd>@</kbd> | Suggests your labels and reference keys |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Comment on the selected text |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd> | Suggest a change to the selected text |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>B</kbd> | Bookmark the line (press again to remove) |
 
 ### Preview
@@ -108,7 +114,7 @@ These work on the home page and team pages.
 | Shortcut | What it does |
 | --- | --- |
 | <kbd>Ctrl</kbd> + <kbd>K</kbd> | Search and commands |
-| <kbd>Alt</kbd> + <kbd>1</kbd> … <kbd>7</kbd> | Projects, Canvas, Tasks, Timeline, Calendar, Surveys, Stats |
+| <kbd>Alt</kbd> + <kbd>1</kbd> … <kbd>8</kbd> | Projects, Canvas, Tasks, Timeline, Calendar, Surveys, Stats, Sources |
 | <kbd>1</kbd> … <kbd>7</kbd> | The same, when you are not typing |
 | <kbd>Ctrl</kbd> + <kbd>1</kbd> … <kbd>7</kbd> | The same, where the browser allows it (an installed web app) |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Next / previous view (Projects included), when nothing is selected |
@@ -153,6 +159,7 @@ These work on the home page and team pages.
 | <kbd>T</kbd> | Jump to today (Timeline and Calendar) |
 | <kbd>←</kbd> / <kbd>→</kbd> | Previous / next (Timeline and Calendar) |
 | <kbd>D</kbd> / <kbd>W</kbd> / <kbd>M</kbd> | Day / week / month (Timeline and Calendar) |
+| <kbd>L</kbd> | The list of meetings (Calendar) |
 | <kbd>Ctrl</kbd> + <kbd>Enter</kbd> | Save and close the task or event you are editing |
 
 ### Stand-up

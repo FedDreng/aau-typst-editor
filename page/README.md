@@ -15,7 +15,7 @@ And one script runs beside the page: [`typst-worker.js`](typst-worker.js), the T
 - **`index.html` lists the files.** Inside its `<style>` there is a line `/* include css/base.css */` for every style file, and inside its `<script>` a line `// include js/app/start.js` for every script file. The server replaces each of those lines with the file it names, in that order. A path is relative to the file the line is in. A script can also take in a whole file as text: `/* include-text <path> */ ''` becomes the text of that file, in quotes. That is how `js/screenplay/setup.js` gets the screenplay layout from `templates/screenplay/files/screenplay.typ`, so there is only one copy of it.
 - **It is one script.** Every file can call the functions of every other file (no `import` or `export`). Code that runs straight away, outside a function, can only use what the files before it have set up, so **the order of the include lines matters**. The same goes for the styles: a later rule wins over an earlier one.
 - **No build step.** Change a file, reload the page: the server notices within two seconds. If an include line names a file that is not there, the server keeps serving the last page that worked and says so in its log, and `deploy/update.sh` refuses to install such a release.
-- **Shared code.** `src/wslib.js` (dates and the calendar feed), `src/svlib.js` (survey questions) and `src/finallib.js` (the screenplay format) also run in Node.js (the server uses the first two), so they live in `src/` and the page includes them from there (see `js/workspace/wslib.js`). A `'use strict';` at the top of an included file is left out, because the page's script does not use strict mode.
+- **Shared code.** `src/wslib.js` (dates and the calendar feed), `src/svlib.js` (survey questions), `src/biblib.js` (BibTeX) and `src/finallib.js` (the screenplay format) also run in Node.js (the server uses the first three), so they live in `src/` and the page includes them from there (see `js/workspace/wslib.js`). A `'use strict';` at the top of an included file is left out, because the page's script does not use strict mode.
 - **Formatting** is [Prettier](https://prettier.io) with the settings in [`../.prettierrc.json`](../.prettierrc.json): run `npx prettier --write .` in the top folder. `index.html` itself is left as it is (see [`../.prettierignore`](../.prettierignore)). Prettier never breaks a string, so long HTML is written as short pieces joined with `+`, about one element per line.
 - **Security.** The server sends a Content-Security-Policy that lists a fingerprint of each script inside the page, and nothing else may run. So add code to these files, not to `<script>` tags elsewhere or to `onclick="…"` attributes.
 
@@ -65,7 +65,7 @@ The ones you will meet most often:
 
 | File | Lines | What it does |
 | --- | ---: | --- |
-| [`app/start.js`](js/app/start.js) | 83 | The first lines of the script. Shortcuts used everywhere: $ finds an element by id, store reads and writes localStorage without ever failing, esc makes text safe to put in HTML. Then the state of the page (who is logged in, the open project, its files, ...) and api(), which sends a request to the server with your login token. |
+| [`app/start.js`](js/app/start.js) | 84 | The first lines of the script. Shortcuts used everywhere: $ finds an element by id, store reads and writes localStorage without ever failing, esc makes text safe to put in HTML. Then the state of the page (who is logged in, the open project, its files, ...) and api(), which sends a request to the server with your login token. |
 | [`app/login.js`](js/app/login.js) | 109 | The login screen: which fields it shows while you log in, sign up, type the emailed code or reset a password (authUi), and the "What do we store about you?" note. Also two small helpers: team codes that stay hidden until clicked (tcReveal), and whether Vim keys are on (vimOn). What the login buttons do is in login-actions.js. |
 | [`app/wrapped.js`](js/app/wrapped.js) | 382 | Poking someone, the team's contributions heatmap, and Wrapped: your half year in numbers, offered at the end of each semester. |
 | [`app/dropdown-and-spelling.js`](js/app/dropdown-and-spelling.js) | 151 | The drop-down lists the page draws itself (ddOpen; ddOn says what each one does when you pick something), and the glue to the spell checker: languages and your personal dictionary. |
@@ -74,12 +74,13 @@ The ones you will meet most often:
 | [`app/new-codes.js`](js/app/new-codes.js) | 73 | New codes for a project, so that links shared before stop working, and what the other open pages of the project do then. |
 | [`app/drop-folders.js`](js/app/drop-folders.js) | 366 | .typ files and folders dropped (or chosen) on the dashboard become projects; inside an open project, dropped folders keep their structure. |
 | [`app/dropdowns.js`](js/app/dropdowns.js) | 88 | Drop-downs (&lt;select>) open as a menu inside the page, never as the browser's own pop-up. |
-| [`app/login-actions.js`](js/app/login-actions.js) | 147 | What the login buttons do (log in, sign up, send a new code, forgot password), the notice that this is an unofficial student project, and logging out. |
+| [`app/login-actions.js`](js/app/login-actions.js) | 152 | What the login buttons do (log in, sign up, send a new code, forgot password), the notice that this is an unofficial student project, and logging out. |
+| [`app/seasons.js`](js/app/seasons.js) | 63 | The small decoration on your own picture at Christmas, New Year, Easter and Halloween. |
 | [`app/accounts.js`](js/app/accounts.js) | 248 | Pictures of people and teams, the account menu (with the Change password dialog), and who you are to the people editing with you. |
-| [`app/projects.js`](js/app/projects.js) | 445 | Opening a project (and closing the one before): joining its live document, showing uploaded files (pictures, PDFs), opening a file in the editor, and the people in the header. |
-| [`app/dialogs.js`](js/app/dialogs.js) | 531 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes (also one you type), a new project from a template, team settings and sharing. |
+| [`app/projects.js`](js/app/projects.js) | 450 | Opening a project (and closing the one before): joining its live document, showing uploaded files (pictures, PDFs), opening a file in the editor, and the people in the header. |
+| [`app/dialogs.js`](js/app/dialogs.js) | 532 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes (also one you type), a new project from a template, team settings and sharing. |
 | [`app/theme.js`](js/app/theme.js) | 153 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
-| [`app/boot.js`](js/app/boot.js) | 248 | Starting up: start() runs after the login check and opens the dashboard, or the project in the address. Also starting the Typst compiler in its worker (`$typst`). |
+| [`app/boot.js`](js/app/boot.js) | 250 | Starting up: start() runs after the login check and opens the Dashboard, or the project in the address. Also starting the Typst compiler in its worker (`$typst`). |
 | [`app/accessibility.js`](js/app/accessibility.js) | 26 | Buttons that only show a symbol are named after their tooltip, so screen readers can say what they do. |
 
 **The Typst editor and its preview**
@@ -103,9 +104,9 @@ The ones you will meet most often:
 | [`editor/follow-cursor.js`](js/editor/follow-cursor.js) | 134 | The preview follows the cursor: when it moves, and when it stays where it is. |
 | [`editor/follow-match.js`](js/editor/follow-match.js) | 389 | Finding the cursor's place in the preview: the words of the source, the words of the preview, and which belong together. |
 | [`editor/name-tags.js`](js/editor/name-tags.js) | 53 | The name tags on collaborators' cursors: open while they move or type, then folded into a small flag so they do not cover the text. |
-| [`editor/people-bar.js`](js/editor/people-bar.js) | 213 | The people bar at the top: one picture per person; pointing at one shows their name and the file and line they are on. |
-| [`editor/sidebar.js`](js/editor/sidebar.js) | 1235 | The editor's side bar: the file tree, version control and GitHub (push, pull, choosing a repository), and the panel behind each button of the rail. |
-| [`editor/history.js`](js/editor/history.js) | 103 | History: the saved versions of a project, and what changed in each. |
+| [`editor/people-bar.js`](js/editor/people-bar.js) | 214 | The people bar at the top: one picture per person; pointing at one shows their name and the file and line they are on. |
+| [`editor/sidebar.js`](js/editor/sidebar.js) | 1248 | The editor's side bar: the file tree, version control and GitHub (push, pull, choosing a repository), and the panel behind each button of the rail. |
+| [`editor/history.js`](js/editor/history.js) | 165 | History: the automatic versions and the commits of a project, what changed since each, and putting one back. |
 | [`editor/preview-cache.js`](js/editor/preview-cache.js) | 159 | Opening a project quickly: the last preview and the uploaded pictures are kept in the browser, so the preview shows at once. |
 | [`editor/compile.js`](js/editor/compile.js) | 175 | Compiling the preview: when an edit is compiled (`schedule`), and `compile()` itself, which asks Typst for the preview and shows it, or the errors. |
 | [`editor/typst-queue.js`](js/editor/typst-queue.js) | 138 | The one Typst compiler: calls wait their turn (`withTypst`), a crashed compiler is replaced by a fresh one, and the project's files are handed over before each compile (`prepare`). |
@@ -113,12 +114,14 @@ The ones you will meet most often:
 | [`editor/downloads.js`](js/editor/downloads.js) | 169 | The Download button: PDF, PDF/A, and the project as a .zip. |
 | [`editor/uploads.js`](js/editor/uploads.js) | 240 | Uploading files by dragging them in or choosing them, and putting a picture in where it is dropped in the editor. |
 | [`editor/preview.js`](js/editor/preview.js) | 91 | Putting a whole preview on the page: separate pages with gaps between them, with scripts and unsafe links taken out. |
-| [`editor/comments.js`](js/editor/comments.js) | 249 | Comments on the text: they stay attached to their words when the text around them changes. Writing, replying, resolving and jumping to a comment. |
+| [`editor/mentions.js`](js/editor/mentions.js) | 155 | @names in comments and chat: the list to pick from, names that stand out, and a message when somebody names you. |
+| [`editor/comments.js`](js/editor/comments.js) | 259 | Comments on the text: they stay attached to their words when the text around them changes. Writing, replying, resolving and jumping to a comment. |
+| [`editor/suggestions.js`](js/editor/suggestions.js) | 164 | Suggested edits: the window to write one, how they look in the text and in the Comments tab, and accepting or rejecting them. |
 | [`editor/outline.js`](js/editor/outline.js) | 79 | The outline: the headings of the document in the side bar. |
 | [`editor/panes-and-zoom.js`](js/editor/panes-and-zoom.js) | 293 | Dragging the panes to resize them (remembered), and zooming the preview. |
 | [`editor/text-to-source.js`](js/editor/text-to-source.js) | 171 | Double-click text in the preview to jump to it in the source, and links in the preview that scroll to their page. |
-| [`editor/citations.js`](js/editor/citations.js) | 285 | Citations: putting in @key from the project's .bib file, and adding a new source. |
-| [`editor/search-chat-export.js`](js/editor/search-chat-export.js) | 690 | Search and replace across files, the chat, the packages panel, exporting pages as PNG or SVG, turning spell checking on or off, a few shortcuts, and the admin tools. |
+| [`editor/citations.js`](js/editor/citations.js) | 328 | Citations: putting in @key from the project's .bib file, and adding a new source. |
+| [`editor/search-chat-export.js`](js/editor/search-chat-export.js) | 691 | Search and replace across files, the chat, the packages panel, exporting pages as PNG or SVG, turning spell checking on or off, a few shortcuts, and the admin tools. |
 
 **The dashboard (Projects)**
 
@@ -126,7 +129,9 @@ The ones you will meet most often:
 | --- | ---: | --- |
 | [`dashboard/zip-import.js`](js/dashboard/zip-import.js) | 322 | Importing a project from a .zip file (for example one exported from typst.app): drop it on the dashboard or press Import zip. |
 | [`dashboard/team-order.js`](js/dashboard/team-order.js) | 79 | Dragging your teams into the order you like (kept on the server, so it follows you to other devices). |
-| [`dashboard/dashboard.js`](js/dashboard/dashboard.js) | 688 | The dashboard: teams in the side bar, folders and projects in the main area, moving projects between folders and teams, searching, and the Back and Share buttons. |
+| [`dashboard/dashboard.js`](js/dashboard/dashboard.js) | 636 | The dashboard: teams in the side bar, folders and projects in the main area, moving projects between folders and teams, sorting, searching, and the Back and Share buttons. |
+| [`dashboard/home.js`](js/dashboard/home.js) | 286 | The Dashboard, the first page: what others did, a few numbers, favorites, the projects and teams you used last, the small calendar and what is coming up. (The rest of the code says "dashboard" for the Projects page around it.) |
+| [`dashboard/trash.js`](js/dashboard/trash.js) | 73 | The trash: deleted projects, which can be put back for 30 days. |
 | [`dashboard/thumbnails.js`](js/dashboard/thumbnails.js) | 104 | Thumbnails for the dashboard: a picture of a project's first page, made after it compiles. |
 
 **The workspace: Canvas, Tasks, Timeline, Calendar**
@@ -134,20 +139,27 @@ The ones you will meet most often:
 | File | Lines | What it does |
 | --- | ---: | --- |
 | [`workspace/wslib.js`](js/workspace/wslib.js) | 10 | WSLIB: dates, repeating events and the .ics calendar feed. The code is in src/wslib.js, which the server uses too; the include line puts it here. |
-| [`workspace/store.js`](js/workspace/store.js) | 633 | The workspace (Canvas, Tasks, Timeline, Calendar and Surveys around the Typst editor) starts here: its icons and colours, people (names and pictures for assignees), and the shared store. Tasks, milestones, events, canvas cards and connections live inside the project's Yjs document, so everyone sees a change at once. |
+| [`workspace/biblib.js`](js/workspace/biblib.js) | 10 | BIBLIB: reading and writing BibTeX. The code is in src/biblib.js, which the server uses too; the include line puts it here. |
+| [`workspace/store.js`](js/workspace/store.js) | 710 | The workspace (Canvas, Tasks, Timeline, Calendar and Surveys around the Typst editor) starts here: its icons and colours, people (names and pictures for assignees), and the shared store. Tasks, milestones, events, canvas cards and connections live inside the project's Yjs document, so everyone sees a change at once. |
 | [`workspace/linked.js`](js/workspace/linked.js) | 282 | Live links between a screenplay and the canvas, which are in different projects: a second live connection to the other project, reading and changing a character in a .final file, characters' pictures, and the notes on a board, group or column linked to a script. |
-| [`workspace/quick-notes.js`](js/workspace/quick-notes.js) | 279 | Quick notes: notes kept apart from any project or canvas (in your own workspace's document), the phone start page where you write them, the Quick notes tab of the Projects page where you put them on a canvas, and the + button. |
-| [`workspace/ui.js`](js/workspace/ui.js) | 281 | Small parts the workspace views share: floating panels, menus, dialogs, and how dates, times and short Markdown are shown. |
-| [`workspace/shell.js`](js/workspace/shell.js) | 741 | The workspace shell (WS): the views and the tab bar, keyboard shortcuts (Ctrl/Alt+1..6, Ctrl+Tab, Ctrl+K), recently opened projects, the projects of the home page or team, and the workspace side bar. |
-| [`workspace/palette.js`](js/workspace/palette.js) | 231 | The command palette (Ctrl/Cmd+K): jump to any project, file, task or view. Also the cheat sheet of keyboard shortcuts. |
+| [`workspace/quick-notes.js`](js/workspace/quick-notes.js) | 287 | Quick notes: notes kept apart from any project or canvas (in your own workspace's document), the window to read and change one, and the Quick notes tab of the Projects page where you put them on a canvas. |
+| [`workspace/phone-app.js`](js/workspace/phone-app.js) | 399 | The phone app: the site opens on your notes, with a bar at the bottom for Notes, Stats and Projects. |
+| [`workspace/phone-install.js`](js/workspace/phone-install.js) | 78 | Asks people on a phone to put the site on their home screen, where it opens like an app (its name and icon are in [app.webmanifest](app.webmanifest)). |
+| [`workspace/ui.js`](js/workspace/ui.js) | 286 | Small parts the workspace views share: floating panels, menus, dialogs, and how dates, times and short Markdown are shown. |
+| [`workspace/shell.js`](js/workspace/shell.js) | 748 | The workspace shell (WS): the views and the tab bar, keyboard shortcuts (Ctrl/Alt+1..8, Ctrl+Tab, Ctrl+K), recently opened projects, the projects of the home page or team, and the workspace side bar. |
+| [`workspace/palette.js`](js/workspace/palette.js) | 235 | The command palette (Ctrl/Cmd+K): jump to any project, file, task or view. Also the cheat sheet of keyboard shortcuts. |
 | [`workspace/standup.js`](js/workspace/standup.js) | 581 | The stand-up: a slideshow that goes through the day's tasks, milestones and events, for a team's daily meeting. |
-| [`workspace/stats.js`](js/workspace/stats.js) | 806 | Stats (WST): the deadline, the report's length in normal pages and how it grew, tasks, who wrote how much, milestones and projects, with SVG charts and their tooltips. |
-| [`workspace/project-settings.js`](js/workspace/project-settings.js) | 97 | The workspace's project settings (who sees it, exporting it as JSON), and the Documents tab: which tasks and cards point at the file that is open. |
-| [`workspace/item-dialog.js`](js/workspace/item-dialog.js) | 985 | The dialog for a task, milestone or event, and the tag manager. |
-| [`workspace/tasks.js`](js/workspace/tasks.js) | 734 | Tasks (WTK): a Kanban board. |
-| [`workspace/calendar.js`](js/workspace/calendar.js) | 1141 | Calendar (WCAL): month, week and day views of tasks, milestones and events, and the dialog for the calendar feed that other calendar apps can subscribe to. |
+| [`workspace/stats.js`](js/workspace/stats.js) | 809 | Stats (WST): the deadline, the report's length in normal pages and how it grew, tasks, who wrote how much, milestones and projects, with SVG charts and their tooltips. |
+| [`workspace/sources.js`](js/workspace/sources.js) | 743 | Sources (WSSRC): the team's books, articles and websites, with notes, tags and readers; importing them and adding them to a project. |
+| [`workspace/project-settings.js`](js/workspace/project-settings.js) | 99 | The workspace's project settings (who sees it, exporting it as JSON), and the Documents tab: which tasks and cards point at the file that is open. |
+| [`workspace/rich-text.js`](js/workspace/rich-text.js) | 140 | WSRT: a text with a little Markdown, for descriptions, agendas and meeting notes: drawn, and a text box while you type; several people can type at once. |
+| [`workspace/meetings.js`](js/workspace/meetings.js) | 305 | The meeting log (WSMT): agendas and what was said, the list of meetings in the Calendar, and the file in a project that keeps itself up to date. |
+| [`workspace/item-dialog.js`](js/workspace/item-dialog.js) | 1199 | The dialog for a task, milestone or event, and the tag manager. |
+| [`workspace/tasks.js`](js/workspace/tasks.js) | 1013 | Tasks (WTK): a Kanban board. |
+| [`workspace/calendar.js`](js/workspace/calendar.js) | 1168 | Calendar (WCAL): month, week and day views of tasks, milestones and events, and the dialog for the calendar feed that other calendar apps can subscribe to. |
 | [`workspace/timeline.js`](js/workspace/timeline.js) | 1002 | Timeline (WTL): a Gantt chart of the same tasks and milestones. |
-| [`workspace/canvas.js`](js/workspace/canvas.js) | 4328 | Canvas (WCV): an infinite board of notes, text, to-do lists, characters from screenplays, pictures, links, documents and tasks, in the spirit of JSON Canvas. Boards inside boards, connections, groups and columns, panning and zooming, the overview map, other people's pointers, copy and paste, and JSON Canvas import and export. |
+| [`workspace/todo-lists.js`](js/workspace/todo-lists.js) | 736 | To-do lists on the canvas (WTD): what is in a list, items that are tasks, and drawing, typing in and dragging the items on the card. |
+| [`workspace/canvas.js`](js/workspace/canvas.js) | 4280 | Canvas (WCV): an infinite board of notes, text, to-do lists, characters from screenplays, pictures, links, documents and tasks, in the spirit of JSON Canvas. Boards inside boards, connections, groups and columns, panning and zooming, the overview map, other people's pointers, copy and paste, and JSON Canvas import and export. |
 | [`workspace/prefetch.js`](js/workspace/prefetch.js) | 67 | A faster move from Projects to the other tabs: the workspace is looked up and fetched before the click. |
 
 **Surveys**
@@ -175,22 +187,26 @@ The ones you will meet most often:
 | File | Lines | What it does |
 | --- | ---: | --- |
 | [`base.css`](css/base.css) | 104 | The basics: colours for the light and dark themes (the --variables every other file uses), the page, the header bar, buttons and text fields. |
-| [`editor.css`](css/editor.css) | 1762 | The editor screen: the side bar and its icon rail, the GitHub and Download buttons in the header, the file tree, the panes and their bars, the settings and zoom menus, the outline, comments, the GitHub panel and repository picker, the picture viewer, the editor, the resize grips, the preview and its error list, people's pictures, the account menu, the login card and the history view. |
+| [`editor.css`](css/editor.css) | 1889 | The editor screen: the side bar and its icon rail, the GitHub and Download buttons in the header, the file tree, the panes and their bars, the settings and zoom menus, the outline, comments, the GitHub panel and repository picker, the picture viewer, the editor, the resize grips, the preview and its error list, people's pictures, the account menu, the login card and the history view. |
 | [`tools.css`](css/tools.css) | 1223 | The dashboard's side bar, and the editor's helpers: bookmarks, word counts, the table editor, the BibTeX helper, favourites, the main-document switch, poke pop-ups, the spelling menu, the page's own drop-downs, and cropping pictures. |
-| [`phone.css`](css/phone.css) | 247 | Phone layout: on narrow screens the editor and the preview take turns, and the dashboard's side bar becomes a row at the top. |
-| [`dashboard.css`](css/dashboard.css) | 528 | Importing a .zip, compiler errors inside the editor, dragging teams into order, the supervisor's page range, and the dashboard: the folder path, folders and the list of projects. |
+| [`phone.css`](css/phone.css) | 145 | Phone layout: on narrow screens the editor and the preview take turns, and the dashboard's side bar becomes a row at the top. |
+| [`phone-app.css`](css/phone-app.css) | 481 | The phone app: Notes, Stats and the bar at the bottom. |
+| [`dashboard.css`](css/dashboard.css) | 712 | Importing a .zip, compiler errors inside the editor, dragging teams into order, the supervisor's page range, and the dashboard: the folder path, folders and the list of projects. |
+| [`home.css`](css/home.css) | 300 | The Dashboard behind the logo. |
 | [`dialogs.css`](css/dialogs.css) | 246 | Dialogs (the page's own replacements for the browser's pop-ups), the toast message at the bottom, and the drop zone for files. |
 | [`preview-and-tiles.css`](css/preview-and-tiles.css) | 294 | The pages of the preview, the project and folder tiles on the dashboard, and other people's cursors in the editor. |
 | [`panels-and-wrapped.css`](css/panels-and-wrapped.css) | 881 | The search, chat, notes and packages panels, more of the phone layout, the dashboard search, focus rings, the activity heatmap, Wrapped, and the notes on the login page. |
-| [`workspace.css`](css/workspace.css) | 980 | The workspace around the editor (Canvas, Tasks, Timeline, Calendar, Surveys): its colours and sizes, the tab bar in the header, the workspace layer and its side bar, building blocks shared by the views, floating panels and menus, the command palette and dialogs. |
+| [`workspace.css`](css/workspace.css) | 983 | The workspace around the editor (Canvas, Tasks, Timeline, Calendar, Surveys): its colours and sizes, the tab bar in the header, the workspace layer and its side bar, building blocks shared by the views, floating panels and menus, the command palette and dialogs. |
 | [`standup.css`](css/standup.css) | 496 | The stand-up slideshow: the full-screen slides, the progress bar, the number tiles, the columns of tasks and their chips, each person's timer, and the bar of dots and buttons at the bottom. Also the "Start the stand-up" button near the top of the workspace side bar. |
-| [`tasks.css`](css/tasks.css) | 836 | The dialog for a task, milestone or event, and the Tasks board (Kanban columns and cards). |
-| [`calendar.css`](css/calendar.css) | 737 | The calendar: month, week and day views, and the dialog for the calendar feed. |
+| [`tasks.css`](css/tasks.css) | 943 | The dialog for a task, milestone or event, and the Tasks board (Kanban columns and cards). |
+| [`calendar.css`](css/calendar.css) | 740 | The calendar: month, week and day views, and the dialog for the calendar feed. |
+| [`meetings.css`](css/meetings.css) | 115 | The meeting log, and the notes of a meeting in its window. |
 | [`timeline.css`](css/timeline.css) | 579 | The timeline: a Gantt chart of tasks and milestones. |
-| [`canvas.css`](css/canvas.css) | 1442 | The canvas: cards (notes, text, to-do lists, pictures, links, documents, tasks), groups, connections, selection handles, other people's pointers, the floating tools, boards and columns. |
+| [`canvas.css`](css/canvas.css) | 1617 | The canvas: cards (notes, text, to-do lists, pictures, links, documents, tasks), groups, connections, selection handles, other people's pointers, the floating tools, boards and columns. |
 | [`surveys.css`](css/surveys.css) | 1770 | Surveys: the first-run screen and the list, the question builder, settings, the answers, and survey data inside a report. |
 | [`stats.css`](css/stats.css) | 459 | The Stats tab: tiles, charts (with their colours for the light and dark theme), tables. |
+| [`sources.css`](css/sources.css) | 220 | The Sources tab, the window of one source, and the team's sources in the Cite window. |
 | [`screenplay.css`](css/screenplay.css) | 1390 | The screenplay writing view for .final files: the sheets of paper, the highlighter's colours, the toolbar, the other views, and the screenplay panel in the side bar (characters, locations, scenes). |
-| [`finishing-touches.css`](css/finishing-touches.css) | 320 | Small fixes that come last so they win over the rules before them: icon buttons all the same size, menus that never squash their buttons, the profile button, an empty timeline, the preview bar, and the team-code pill. |
+| [`finishing-touches.css`](css/finishing-touches.css) | 354 | Small fixes that come last so they win over the rules before them: icon buttons all the same size, menus that never squash their buttons, the profile button, an empty timeline, the preview bar, and the team-code pill. |
 
 The list of include lines in `index.html` gives the order the files run in, which is not the order of the tables above.

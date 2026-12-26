@@ -54,13 +54,14 @@ const WST = (function () {
   }
 
   /* ---- what the page shows, worked out from the data ---- */
-  function facts() {
-    const s = set(),
-      today = WD.today(),
-      tasks = WSD.tasks(),
-      ms = WSD.items().filter((i) => i.k === 'ms' && i.due),
-      projects = (st && st.projects) || [],
-      members = (st && st.members) || [];
+  // s: the stats settings, items: the workspace's tasks, milestones and events, got: the server's
+  // answer (the phone's Stats page asks with those of a workspace that is not open)
+  function facts(s = set(), items = WSD.items(), got = st) {
+    const today = WD.today(),
+      tasks = items.filter((i) => i.k === 'task'),
+      ms = items.filter((i) => i.k === 'ms' && i.due),
+      projects = (got && got.projects) || [],
+      members = (got && got.members) || [];
     // the report: the chosen project, else the longest
     const report =
       projects.find((p) => codeIs(p, s.report)) ||
@@ -364,7 +365,7 @@ const WST = (function () {
               : left === 0
                 ? 'Today'
                 : -left + (left === -1 ? ' day ago' : ' days ago'),
-          `${esc(F.dlMs ? F.dlMs.t || 'Milestone' : 'Deadline')}: ${esc(nice(dl))} · ` +
+          `${esc(F.dlMs ? F.dlMs.title || 'Milestone' : 'Deadline')}: ${esc(nice(dl))} · ` +
             `${Math.round(used * 100)}% of the time used`,
           bar(used, left < 7 ? 'warn' : ''),
         )
@@ -639,7 +640,7 @@ const WST = (function () {
                     : -k + (k === -1 ? ' day ago' : ' days ago');
             return (
               `<div class="st-m${m.done ? ' done' : k < 0 ? ' late' : ''}">` +
-              `${wsIc(m.done ? 'check' : 'flag', 14)}<b>${esc(m.t || 'Milestone')}</b>` +
+              `${wsIc(m.done ? 'check' : 'flag', 14)}<b>${esc(m.title || 'Milestone')}</b>` +
               `<span>${esc(nice(d))} · ${esc(when)}</span></div>`
             );
           })
@@ -723,7 +724,7 @@ const WST = (function () {
           .map(
             (m) =>
               `<option value="ms:${esc(m.id)}"${s.dlMs === m.id ? ' selected' : ''}>Milestone: ` +
-              `${esc(m.t || 'Milestone')} (${esc(nice(WD.day(m.due)))})</option>`,
+              `${esc(m.title || 'Milestone')} (${esc(nice(WD.day(m.due)))})</option>`,
           )
           .join('') +
         `</select><input type="date" data-f="deadline" value="${esc(s.deadline || '')}"></label>` +
@@ -791,6 +792,8 @@ const WST = (function () {
         );
       return true;
     },
+    facts,
+    fmt: { pages, fmt1, fmtN, nice, hm },
     // for tests
     _facts: facts,
     _set: (x) => {

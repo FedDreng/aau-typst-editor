@@ -21,6 +21,7 @@ function activityCompute(me) {
   const since0 = me.seen || Date.now() - 7 * 864e5,
     items = [],
     nm = (e) => (db.users[e] || {}).name || e;
+  const named = (c) => (c.at || []).some((x) => x.e === me.email);
   const isM = (t) => !!t && (t.members || []).includes(me.email);
   for (const d of Object.values(db.docs)) {
     if (d.ws || !(d.owner === me.email || (d.team && isM(db.teams[d.team])))) continue;
@@ -32,14 +33,46 @@ function activityCompute(me) {
     };
     Object.entries(d.edits || {}).forEach(([e, t]) => add('edit', e, t, 'edited the project'));
     (d.comments || []).forEach((c) => {
-      add('comment', c.by, c.time, 'commented: ' + c.text.slice(0, 80));
+      add(
+        'comment',
+        c.by,
+        c.time,
+        (named(c) ? 'mentioned you: ' : c.sug ? 'suggested a change: ' : 'commented: ') +
+          (c.text || c.sug.to || c.sug.was).slice(0, 80),
+      );
       (c.replies || []).forEach((r) =>
-        add('reply', r.by, r.time, 'replied: ' + r.text.slice(0, 80)),
+        add(
+          'reply',
+          r.by,
+          r.time,
+          (named(r) ? 'mentioned you: ' : 'replied: ') + r.text.slice(0, 80),
+        ),
       );
     });
-    (d.chat || []).forEach((c) => add('chat', c.by, c.time, 'in chat: ' + c.text.slice(0, 80)));
+    (d.chat || []).forEach((c) =>
+      add(
+        'chat',
+        c.by,
+        c.time,
+        (named(c) ? 'mentioned you in chat: ' : 'in chat: ') + c.text.slice(0, 80),
+      ),
+    );
   }
   return items.sort((a, b) => b.time - a.time).slice(0, 60);
+}
+/* What the Dashboard lists: the unread notes to this person (a mention, a poke, …) and what others
+   did in their projects, newest first. A comment on your own project is both: then only the note.
+   Invitations are not in it, they have buttons of their own there. */
+function newsFor(me) {
+  const notes = (me.notes || []).filter((n) => !n.read && n.kind !== 'invite'),
+    told = (x) => notes.some((n) => n.doc === x.code && Math.abs(n.time - x.time) < 1000);
+  return [
+    ...notes.map((n) => ({
+      ...{ kind: n.kind, time: n.time, text: n.title, title: n.text || '', code: n.doc },
+      from: n.kind === 'poke' ? n.from : undefined,
+    })),
+    ...activityFor(me).filter((x) => x.kind === 'edit' || !told(x)),
+  ].sort((a, b) => b.time - a.time);
 }
 // is this person looking at the project right now? (an open editor connection)
 const present = (email, d) => {
@@ -77,4 +110,4 @@ const notify = (email, o) => {
   if (u.notes.length > 60) u.notes.length = 60;
 };
 
-module.exports = { actCache, activityFor, notify, present, seenDoc };
+module.exports = { actCache, activityFor, newsFor, notify, present, seenDoc };

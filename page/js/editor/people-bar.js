@@ -124,7 +124,8 @@ function personChip(p) {
 
 function renderUsers() {
   if (!provider) return;
-  const list = peopleList();
+  // in a workspace the bar is only about the others: the gear has your place there
+  const list = peopleList().filter((p) => !(p.me && proj && proj.ws));
   const shown = list.length > PEOPLE_MAX + 1 ? list.slice(0, PEOPLE_MAX) : list;
   peopleMore = list.slice(shown.length).map((p) => p.s.user.name);
   const want = shown.map(personChip);

@@ -21,9 +21,14 @@ The server is one Node.js program with no database and no `npm install`. The lib
 | --- | --- |
 | [`api/account.js`](api/account.js) | Signing up, logging in, password reset, changing your password, your profile, notes, inbox |
 | [`api/projects.js`](api/projects.js) | Dashboard, folders, search, favourites, bookmarks, import, creating, changing, moving and deleting projects |
+| [`api/versions.js`](api/versions.js) | The automatic versions of a project: the list, what is in one, putting one back |
+| [`api/trash.js`](api/trash.js) | Deleted projects: the list, putting one back, deleting one for good |
 | [`api/files.js`](api/files.js) | Uploading, downloading, moving and deleting the uploaded files of a project (pictures, data files) |
 | [`api/teams.js`](api/teams.js) | Teams: creating them, inviting, members, settings |
-| [`api/social.js`](api/social.js) | Comments, chat, poke, Wrapped |
+| [`api/social.js`](api/social.js) | Comments and suggested edits, chat, poke, Wrapped |
+| [`api/sources.js`](api/sources.js) | The Sources tab: which sources each project has and how often it cites them, and adding sources to a project's `.bib` file |
+| [`api/meetings.js`](api/meetings.js) | The meeting log: puts the notes of a workspace's meetings into a project, as `meeting-log.typ` |
+| [`api/home.js`](api/home.js) | The Dashboard: the projects and teams you used last, what is planned in all your teams, and a few numbers |
 | [`api/stats.js`](api/stats.js) | The Stats tab: how long each project is, its figures, sources, comments and versions, and who typed how much per day |
 | [`api/tools.js`](api/tools.js) | The package list, DOI lookup, calendar feed settings |
 | [`api/admin.js`](api/admin.js) | Admin tools (only for `ADMIN_EMAILS`) |
@@ -38,12 +43,17 @@ The server is one Node.js program with no database and no `npm install`. The lib
 | [`accounts.js`](accounts.js) | Passwords, sessions, who may sign up, administrators. |
 | [`email.js`](email.js) | Sending sign-up and password-reset codes (SMTP or Resend). |
 | [`updates.js`](updates.js) | "While you were away" updates, notifications, who is in a project right now. |
+| [`mentions.js`](mentions.js) | @names in comments and chat: who can be named, and who a text names. |
+| [`suggestions.js`](suggestions.js) | Suggested edits: comments that say what the text should become. Accepting one changes the text here, once. |
 | [`activity.js`](activity.js) | Typing statistics for Wrapped and the team heatmap. |
 | [`git.js`](git.js) | Version history: a real git repository per project. |
+| [`versions.js`](versions.js) | Automatic versions: a copy every ten minutes while somebody writes, thinned out as they get older. Apart from the git history. |
+| [`trash.js`](trash.js) | The trash: deleted projects leave `db.docs` for `db.trash`, and are deleted for good after 30 days. |
 | [`github.js`](github.js) | The GitHub App, and pushing to or pulling from GitHub. |
 | [`surveys.js`](surveys.js) | Surveys: storing answers, and the public survey page. |
 | [`survey-data.js`](survey-data.js) | Putting survey answers into a project as a data file. |
 | [`calendar.js`](calendar.js) | The calendar feed (`.ics`) for Google, Apple and Outlook calendars. |
+| [`meeting-log.js`](meeting-log.js) | Makes that file: which meetings have notes, and the notes' Markdown as Typst. |
 | [`packages.js`](packages.js) | Downloading Typst packages that are not bundled. |
 | [`zip-import.js`](zip-import.js) | Importing a project from a `.zip` (for example from typst.app). |
 | [`backup.js`](backup.js) | The daily backup, and the full backup admins can download. |
@@ -51,7 +61,7 @@ The server is one Node.js program with no database and no `npm install`. The lib
 | [`page.js`](page.js) | The editor page with its Content-Security-Policy, and the `/docs` page. |
 | [`page-build.js`](page-build.js) | Puts the editor page together from the files in [`../page/`](../page/README.md): each include line becomes the file it names, and `/* include-text <path> */ ''` becomes the text of that file as a string. |
 
-`../src/wslib.js` (calendar dates and the `.ics` feed) and `../src/svlib.js` (survey questions) are shared with the web page, which includes the same files.
+`../src/wslib.js` (calendar dates and the `.ics` feed), `../src/svlib.js` (survey questions) and `../src/biblib.js` (BibTeX) are shared with the web page, which includes the same files.
 
 ## How the code fits together
 

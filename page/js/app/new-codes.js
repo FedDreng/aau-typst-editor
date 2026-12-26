@@ -63,11 +63,11 @@ async function codesRefresh() {
   } catch {}
 }
 
-// the link this page was opened with no longer works
+// the link this page was opened with no longer works, or you are no longer in the team
 function codesLost() {
   // (a moment later: this comes from the connection that showDash closes)
   setTimeout(() => {
     showDash();
-    toast('The link to this project was changed. Ask the people in it for a new one.');
+    toast('You can no longer open this with your link. Ask the people in it for a new one.');
   });
 }

@@ -29,6 +29,9 @@ async function packagesRoute({ res }) {
         })
         .filter(Boolean);
     } catch {}
+    // older versions stay in pkg/ for the projects that use them, but only the newest is offered
+    const newer = (a, b) => a.version.localeCompare(b.version, 'en', { numeric: true }) > 0;
+    list = list.filter((p) => !list.some((q) => q.name === p.name && newer(q, p)));
     pkgCache = list;
     pkgAt = Date.now();
   }

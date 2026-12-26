@@ -71,9 +71,10 @@ function wsFloat(anchor, node, o = {}) {
   const rs = () => close(),
     sc = (e) => {
       if (box.contains(e.target)) return;
+      // the view was redrawn under the panel and put its scroll position back
+      if (anchor.nodeType === 1 && !anchor.isConnected) return;
       if (e.target && e.target.contains && anchor.nodeType === 1 && e.target.contains(anchor)) {
-        if (!anchor.isConnected) close();
-        else place();
+        place();
         return;
       }
       close();
@@ -243,8 +244,8 @@ function wsRel(s) {
     ...(WD.day(s).slice(0, 4) !== t.slice(0, 4) ? { year: 'numeric' } : {}),
   });
 }
-/* a little Markdown for notes and descriptions: **bold**, *italic*, `code`, - lists, # headings,
-   links */
+/* a little Markdown for notes and descriptions: **bold**, *italic*, `code`, - lists, 1. lists,
+   # headings, links */
 function wsMd(src) {
   const inl = (s) =>
     esc(s)
@@ -256,26 +257,30 @@ function wsMd(src) {
         /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g,
         '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>',
       );
-  const out = [];
-  let list = false;
+  const out = [],
+    lists = []; // the lists we are in, outermost first: { tag, ind: how far it is indented }
+  const end = () => out.push(`</li></${lists.pop().tag}>`);
   for (const ln of String(src || '').split('\n')) {
     let m;
-    if ((m = /^\s*[-*]\s+(.*)$/.exec(ln))) {
-      if (!list) {
-        out.push('<ul>');
-        list = true;
+    if ((m = /^(\s*)([-*]|(\d{1,3})[.)])\s+(.*)$/.exec(ln))) {
+      const ind = m[1].replace(/\t/g, '  ').length,
+        tag = m[3] ? 'ol' : 'ul';
+      const top = () => lists[lists.length - 1] || { ind: -1 };
+      while (top().ind > ind) end();
+      if (top().ind === ind && top().tag !== tag) end();
+      if (top().ind === ind) out.push('</li>');
+      else {
+        lists.push({ tag, ind });
+        out.push(m[3] && +m[3] !== 1 ? `<ol start="${+m[3]}">` : `<${tag}>`);
       }
-      out.push('<li>' + inl(m[1]) + '</li>');
+      out.push('<li>' + inl(m[4]));
       continue;
     }
-    if (list) {
-      out.push('</ul>');
-      list = false;
-    }
+    while (lists.length) end();
     if ((m = /^(#{1,3})\s+(.*)$/.exec(ln))) out.push('<h4>' + inl(m[2]) + '</h4>');
     else if (!ln.trim()) out.push('<br>');
     else out.push('<p>' + inl(ln) + '</p>');
   }
-  if (list) out.push('</ul>');
+  while (lists.length) end();
   return out.join('');
 }

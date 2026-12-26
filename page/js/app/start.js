@@ -58,6 +58,7 @@ let sideTab = 'files', // which panel of the editor's side bar is open
   ctimer; // timer that starts the next compile shortly after typing stops
 const assetCache = new Map(); // uploaded files already downloaded for the compiler: name -> { size, v, data }
 let commits = []; // the version history shown in the History panel
+let autoVers = []; // and the versions the server keeps by itself
 
 /* ---------- api ---------- */
 async function api(m, u, b, raw) {

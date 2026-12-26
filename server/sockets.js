@@ -10,6 +10,7 @@ const { clientIp, limited } = require('./util.js');
 const { save } = require('./store.js');
 const { connect } = require('./rooms.js');
 const { findDoc } = require('./projects.js');
+const { keepOnOpen } = require('./versions.js');
 const { seenDoc } = require('./updates.js');
 const { userOf } = require('./accounts.js');
 const { server } = require('./router.js');
@@ -119,6 +120,7 @@ server.on('upgrade', (req, sock, head) => {
         if (seenDoc(me.email, d)) save();
       } catch {}
     });
+    keepOnOpen(d);
     connect(ws, d, edit);
     try {
       if (seenDoc(me.email, d)) save();

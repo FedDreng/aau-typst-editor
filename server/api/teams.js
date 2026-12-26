@@ -11,10 +11,22 @@ const { cleanText, code, limited, send } = require('../util.js');
 const { db, save, writeAtomic } = require('../store.js');
 const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
 const { dayOf } = require('../activity.js');
-const { probeBlocked, probeMiss } = require('../projects.js');
+const { findDoc, probeBlocked, probeMiss } = require('../projects.js');
+const { codesChanged } = require('../rooms.js');
 const { actCache, notify } = require('../updates.js');
 const { okDomain, pubUser } = require('../accounts.js');
-const { removeDoc } = require('./projects.js');
+const { removeDoc, trashDoc } = require('../trash.js');
+
+// After somebody left a team or was removed: what they still have open closes, if they may not open
+// it any more (the team's workspace), or could only edit it as a member.
+function leftTeam(team, email) {
+  const ok = (c) => {
+    const [d, edit] = findDoc(c.code, null, db.users[email]);
+    return !!d && (edit || !c.canEdit);
+  };
+  for (const d of Object.values(db.docs))
+    if (d.team === team) codesChanged(d, (c) => c.email !== email || ok(c));
+}
 
 async function teamavatarRoute({ req, res, raw, key, m, me }) {
   const tc = String(key || '').toUpperCase(),
@@ -150,7 +162,7 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
         notify(who, {
           kind: 'invite',
           title: me.name + ' invited you to ' + t.name,
-          text: 'Open Invitations on the home page to accept.',
+          text: 'You can accept it on the Dashboard.',
         });
       }
       save();
@@ -168,6 +180,7 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
     const who = String(j.email || '').toLowerCase();
     if (who === t.owner) return send(res, 400, { error: 'The owner cannot be removed' });
     t.members = t.members.filter((e) => e !== who);
+    leftTeam(c, who);
     save();
     return send(res, 200, { ok: true });
   }
@@ -177,6 +190,7 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
         error: 'The owner cannot leave. Make someone else the owner first.',
       });
     t.members = t.members.filter((e) => e !== me.email);
+    leftTeam(c, me.email);
     save();
     return send(res, 200, { ok: true });
   }
@@ -193,13 +207,16 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
     if (t.owner !== me.email)
       return send(res, 403, { error: 'Only the team owner can delete the team' });
     const wipe = new URL(req.url, 'http://x').searchParams.get('projects') === 'delete',
-      docs = Object.values(db.docs).filter((d) => d.team === c);
-    for (const d of docs) {
-      if (wipe || d.ws) removeDoc(d);
+      docs = Object.values(db.docs).filter((d) => d.team === c && !d.ws);
+    if (wipe) for (const d of docs) await trashDoc(d, me.email);
+    // what is left goes to the person who made it: to their personal projects, or their trash
+    for (const d of [...Object.values(db.docs), ...Object.values(db.trash)]) {
+      if (d.team !== c) continue;
+      if (d.ws) removeDoc(d);
       else {
         delete d.team;
         delete d.folder;
-      } // the project goes to the personal projects of the person who made it
+      }
     }
     for (const [id, f] of Object.entries(db.folders)) if (f.team === c) delete db.folders[id];
     db.invites = db.invites.filter((i) => i.team !== c);

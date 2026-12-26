@@ -627,7 +627,8 @@ main {
   align-items: center;
   gap: 8px;
 }
-#cbtn {
+#cbtn,
+#sbtn {
   display: none;
   width: 26px;
   height: 24px;
@@ -640,11 +641,13 @@ main {
   align-items: center;
   justify-content: center;
 }
-#cbtn:hover {
+#cbtn:hover,
+#sbtn:hover {
   background: rgba(127, 130, 150, 0.2);
   color: var(--text);
 }
-#cbtn svg {
+#cbtn svg,
+#sbtn svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -726,6 +729,64 @@ main {
   word-break: break-word;
   font-size: 13.5px;
   margin: 2px 0;
+}
+/* a suggested edit: the old and the new text in one, and the buttons under it */
+.sugd {
+  margin: 8px 0 6px;
+  padding: 6px 8px;
+  max-height: 12em;
+  overflow: auto;
+  border-radius: 6px;
+  background: rgba(127, 130, 150, 0.1);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cm .sugd {
+  cursor: pointer;
+}
+.sugd del {
+  background: rgba(230, 70, 70, 0.18);
+  text-decoration-color: rgba(230, 70, 70, 0.9);
+  border-radius: 3px;
+}
+.sugd ins {
+  background: rgba(40, 170, 100, 0.2);
+  text-decoration: none;
+  border-radius: 3px;
+}
+.sugd del + ins {
+  margin-left: 2px;
+}
+.sugf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.sugf small {
+  flex: 1;
+  color: var(--muted);
+}
+#side .sugf button {
+  margin: 0;
+  padding: 4px 12px;
+}
+.modal .card.sugcard {
+  width: min(620px, 94vw);
+}
+.sugcard textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.sugcard .sugd {
+  margin: 0;
 }
 .cmr {
   display: flex;
@@ -1671,6 +1732,28 @@ body.dragging #view {
 #hist[hidden] {
   display: none;
 }
+.vday,
+.vauto {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: baseline;
+  text-align: left;
+}
+.vday {
+  justify-content: space-between;
+}
+.vauto {
+  padding-left: 22px;
+}
+.vday small,
+.vauto small,
+.vhint {
+  color: var(--muted);
+}
+.vhint {
+  font-size: 12px;
+}
 .diff {
   font:
     12px/1.45 ui-monospace,
@@ -1759,4 +1842,48 @@ main[hidden],
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* @names in comments and chat (js/editor/mentions.js) */
+.atn {
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
+  font-weight: 600;
+}
+.atn.me {
+  padding: 0 4px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
+}
+.atlist {
+  position: fixed;
+  z-index: 130;
+  box-sizing: border-box;
+  min-width: 200px;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: 260px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.atlist [data-i] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.atlist [data-i] span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atlist [data-i]:hover,
+.atlist [aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }

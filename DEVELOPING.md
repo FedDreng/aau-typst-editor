@@ -30,6 +30,7 @@ Every setting is in the table in [DEPLOY.md](DEPLOY.md#settings), and in [`serve
 | [`vendor/`](vendor/README.md) | The libraries the server uses, bundled into one file. | No, rebuild it |
 | `*.br` | Pre-compressed copies of big files, sent to browsers that accept brotli. | Make them again when the file next to them changes (`npm run build` in `src/` does it for the two bundles) |
 | `templates/` | The templates offered for a new project. | Yes |
+| `test/` | Automatic tests: `node --test test/*.test.js`. | Add one with your change |
 | `pkg/` | Typst packages that come with the editor (`.tar.gz` as on packages.typst.org). | Add or remove packages |
 | `fonts/`, `dict/`, `icons/` | Fonts, spell-check dictionaries, the logo and the link-preview picture. | Add or replace |
 | [`deploy/`](DEPLOY.md) | The installer, service files, and the update, backup and status scripts for a server. | Yes |
@@ -71,10 +72,22 @@ To check a change, open a long report, type for a few minutes, and look at the P
 | Add a request to the API | See "Adding an API request" in [server/README.md](server/README.md). |
 | Add a setting | Read it from `process.env` in [`server/config.js`](server/config.js), export it, and add a row to the settings table in DEPLOY.md. |
 | Add a template | Make `templates/<id>/template.json` (`{"id", "name", "description"}`) and put the project's files in `templates/<id>/files/`. It shows up in the New project dialog within a minute. |
-| Bundle a Typst package | Download `<name>-<version>.tar.gz` from packages.typst.org into `pkg/`. Packages that are not there are fetched from packages.typst.org once and kept in `DATA_DIR/pkgcache/`. |
+| Bundle a Typst package | Download `<name>-<version>.tar.gz` from packages.typst.org into `pkg/`. Keep the older version too: projects that use it still need it, and the Packages tab only offers the newest. codly stays at 1.3.0, because 2.0 works differently and breaks the AAU template. Packages that are not there are fetched from packages.typst.org once and kept in `DATA_DIR/pkgcache/`. |
 | Add a spell-check language | Put `<lang>.aff`, `<lang>.dic` and their licence in `dict/`, and add the language to `SPELL_LANGS` in [`page/js/app/dropdown-and-spelling.js`](page/js/app/dropdown-and-spelling.js). |
 | Change the code editor (CodeMirror) | Change [`src/collab-entry.js`](src/collab-entry.js) (or autocomplete in [`src/typst-complete.js`](src/typst-complete.js)), then run `npm install` and `npm run build` in `src/`. See [src/README.md](src/README.md). |
 | Update the server's libraries | See [vendor/README.md](vendor/README.md). |
+
+## Updating the Typst compiler
+
+The compiler is [typst.ts](https://github.com/Myriad-Dreamin/typst.ts), which is Typst built for the browser. Each release says which Typst it contains. What belongs together:
+
+- `typst-all-in-one.js`: the library, with our changes. Its second line says which version it is and what was changed: the two WebAssembly modules are files of their own in `typst/`, the fonts come from `fonts/typst/`, and `__safeFn` at the top replaces code made from text, which the Content-Security-Policy forbids. A new version needs the same changes.
+- `typst/*.wasm`: the compiler and the renderer. They must come from the same release as the library. Their names end in a fingerprint, because browsers keep them for good: a new file needs a new name, also where the library loads it.
+- The `.br` copies of these files. Make them again, or browsers keep getting the old ones.
+- [`page/typst-worker.js`](page/typst-worker.js) and [`preview-diff.js`](page/js/editor/preview-diff.js), which use the incremental mode. This is the part most likely to break.
+- The version number in DEPLOY.md and in the second line of `typst-all-in-one.js`.
+
+Try it with the AAU template, and with a long report: type for a while, and compare the preview with a downloaded PDF.
 
 ## Making it your own
 
@@ -90,7 +103,18 @@ Running it with another name is fine: the code is public domain (see [LICENSE](L
 
 ## Before you share a change
 
-There are no automated tests, so:
+The tests in [`test/`](test/) watch the things that may never break. They test the server, not how the page looks or whether a document compiles, so try those yourself (step 5).
+
+| File | What it makes sure of |
+|---|---|
+| `login.test.js` | Signing up with the emailed code, logging in and out, wrong passwords, a new or forgotten password |
+| `saving.test.js` | Writing together, and that nothing gets lost: a restart, a crash, a damaged file, working offline, the trash, older versions |
+| `sharing.test.js` | Who can open what: the view-only, supervisor and edit codes, new codes, teams, your own workspace |
+| `home.test.js`, `sources.test.js`, `suggestions.test.js` | The Dashboard, Sources and suggested edits |
+| `meetings.test.js` | The meeting log: notes as Typst, and the file in a project |
+
+If one fails after a change, the change most likely broke that. The line with ✖ says what no longer works. Before you share a change:
+
 
 1. **Format** with [Prettier](https://prettier.io): `npx prettier --write .` in the top folder. It uses [`.prettierrc.json`](.prettierrc.json), and [`.prettierignore`](.prettierignore) keeps it away from bundles, downloaded files and the hand-kept `page/index.html`.
 2. **Check the syntax** of the server: `for f in server.js server/*.js server/api/*.js; do node --check "$f"; done`
@@ -98,7 +122,8 @@ There are no automated tests, so:
    ```bash
    node -e 'require("./server/page-build.js").buildPage(require("path").resolve("page/index.html"), process.cwd())'
    ```
-4. **Try it**: start the server, sign up, open a project in two windows and type in both, compile, and try what you changed. The browser's console should stay free of errors, including Content-Security-Policy errors.
+4. **Run the tests**: `node --test test/*.test.js`. They need nothing installed, and start a server of their own with an empty data folder, so they never touch real projects or send an email. It takes about half a minute; on a small server that is also running the site, add `--test-concurrency=1` after `--test`. Add one there when you add or fix something: `test/helper.js` starts the server and signs people up.
+5. **Try it**: start the server, sign up, open a project in two windows and type in both, compile, and try what you changed. The browser's console should stay free of errors, including Content-Security-Policy errors.
 
 `deploy/update.sh` runs checks 2 and 3 again before it installs a new version on a server.
 

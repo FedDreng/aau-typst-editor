@@ -46,10 +46,15 @@ const {
 } = require('./api/projects.js');
 const { teamavatarRoute, teamorderRoute, teamRoute } = require('./api/teams.js');
 const { chatRoute, commentsRoute, pokeRoute, wrappedRoute } = require('./api/social.js');
+const { sourcesRoute } = require('./api/sources.js');
+const { meetingsRoute } = require('./api/meetings.js');
+const { homeRoute } = require('./api/home.js');
 const { statsRoute } = require('./api/stats.js');
 const { calRoute, citeRoute, packagesRoute } = require('./api/tools.js');
 const { adminRoute } = require('./api/admin.js');
 const { svConsentRoute, svEditor, svSyncRoute } = require('./survey-data.js');
+const { trashRoute } = require('./api/trash.js');
+const { versionsRoute } = require('./api/versions.js');
 const { assetRoute } = require('./api/files.js');
 
 function serveStatic(req, res, p, u) {
@@ -91,6 +96,9 @@ function serveStatic(req, res, p, u) {
     cc = 'no-cache';
   } else if (p === '/spell-worker.js') {
     file = path.join(APP_DIR, 'spell-worker.js');
+    cc = 'no-cache';
+  } else if (p === '/app.webmanifest') {
+    file = path.join(APP_DIR, 'page', 'app.webmanifest');
     cc = 'no-cache';
   } else if (p === '/typst-worker.js') {
     file = path.join(APP_DIR, 'page', 'typst-worker.js');
@@ -328,12 +336,17 @@ async function route(req, res, p, raw) {
         .map((d) => ({ id: d.id, title: d.title, code: d.editCode })),
     );
   if (kind === 'git') return gitRoute(req, res, parts, j, me);
+  if (kind === 'versions') return versionsRoute(ctx);
+  if (kind === 'trash') return trashRoute(ctx);
   if (kind === 'templates' && m === 'GET') return send(res, 200, listTemplates());
   if (kind === 'activity') return activityRoute(ctx);
 
   if (kind === 'poke' && m === 'POST') return pokeRoute(ctx);
   if (kind === 'wrapped' && m === 'GET') return wrappedRoute(ctx);
+  if (kind === 'home' && m === 'GET') return homeRoute(ctx);
   if (kind === 'stats' && m === 'GET') return statsRoute(ctx);
+  if (kind === 'sources') return sourcesRoute(ctx);
+  if (kind === 'meetings') return meetingsRoute(ctx);
   if (kind === 'notes') return notesRoute(ctx);
   if (kind === 'chat') return chatRoute(ctx);
   if (kind === 'packages' && m === 'GET') return packagesRoute(ctx);

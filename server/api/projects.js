@@ -4,14 +4,13 @@
  * creating, changing, moving and deleting projects.
  */
 
-const fs = require('fs');
 const path = require('path');
 
-const { THUMBS_DIR, UPLOADS_DIR } = require('../config.js');
+const { THUMBS_DIR } = require('../config.js');
 const { cleanText, code, limited, send } = require('../util.js');
-const { db, docFile, rooms, save, writeAtomic } = require('../store.js');
+const { db, save, writeAtomic } = require('../store.js');
 const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
-const { calCache, codesChanged, withDoc } = require('../rooms.js');
+const { codesChanged, withDoc } = require('../rooms.js');
 const {
   belongsTo,
   findDoc,
@@ -21,40 +20,17 @@ const {
   newDoc,
   renewCodes,
 } = require('../projects.js');
-const { actCache, activityFor, notify } = require('../updates.js');
+const { actCache, newsFor, notify } = require('../updates.js');
 const { pubUser, trackUpload } = require('../accounts.js');
-const { svForget } = require('../surveys.js');
-const { calIdx, calSource } = require('../calendar.js');
-const { repoDir } = require('../git.js');
+const { calSource } = require('../calendar.js');
+const { trashDoc } = require('../trash.js');
 const { importZip } = require('../zip-import.js');
 
-// deleting a project: its live room, files, pictures, git copy and thumbnail
-function removeDoc(d) {
-  if (d.calToken) {
-    calIdx.delete(d.calToken);
-    calCache.delete(d.calToken);
-  }
-  svForget(d);
-  delete db.docs[d.id];
-  delete db.sizes[d.id];
-  const rm = rooms.get(d.id);
-  if (rm) {
-    rooms.delete(d.id);
-    for (const c of rm.conns.keys()) {
-      try {
-        c.close(1008, 'This project was deleted');
-      } catch {}
-    }
-    try {
-      rm.awareness.destroy();
-      rm.doc.destroy();
-    } catch {}
-  }
-  for (const x of [path.join(UPLOADS_DIR, d.id), repoDir(d.id)])
-    fs.rm(x, { recursive: true, force: true }, () => {});
-  for (const x of [path.join(THUMBS_DIR, d.id + '.png'), docFile(d.id)])
-    fs.rm(x, { force: true }, () => {});
-}
+// a person can have this many projects, the ones in the trash included (those still take space)
+const tooManyDocs = (me) =>
+  [...Object.values(db.docs), ...Object.values(db.trash)].filter(
+    (x) => x.owner === me.email && !x.ws,
+  ).length >= 600;
 async function searchRoute({ req, res, me, isMember }) {
   const q = String(new URL(req.url, 'http://x').searchParams.get('q') || '')
     .trim()
@@ -199,7 +175,8 @@ async function dashRoute({ req, res, me, isMember, liveFavs }) {
           pending: db.invites.filter((i) => i.team === tc).map((i) => i.email),
         }
       : null,
-    updates: activityFor(me).length,
+    updates: newsFor(me).length,
+    trash: Object.values(db.trash).filter(inScope).length,
     favIds: liveFavs(),
     favs: liveFavs()
       .map((id) => db.docs[id])
@@ -213,9 +190,7 @@ async function dashRoute({ req, res, me, isMember, liveFavs }) {
         owner: (db.users[d.owner] || {}).name || '',
         team: d.team ? (db.teams[d.team] || {}).name || '' : '',
       })),
-    inbox:
-      db.invites.filter((i) => i.email === me.email).length +
-      (me.notes || []).filter((n) => !n.read).length,
+    invites: db.invites.filter((i) => i.email === me.email).length,
     folders: Object.values(db.folders)
       .filter(inScope)
       .map((f) => ({ id: f.id, name: f.name, parent: f.parent || null })),
@@ -317,12 +292,10 @@ async function importRoute({ req, res, raw, me, isMember }) {
   const folder = q.get('folder') || null;
   if (folder && !sameScope(db.folders[folder], team, me.email))
     return send(res, 404, { error: 'Folder not found' });
-  if (
-    Object.values(db.docs).filter((x) => x.owner === me.email && !x.ws).length >= 600 ||
-    limited('import:' + me.email, 30, 3600e3)
-  )
+  if (tooManyDocs(me) || limited('import:' + me.email, 30, 3600e3))
     return send(res, 429, {
-      error: 'You have created a lot of projects. Delete unused ones or try again later.',
+      error:
+        'You have a lot of projects. Delete unused ones, also from the trash, or try again later.',
     });
   if (!raw || raw.length < 22)
     return send(res, 400, { error: 'That does not look like a zip file.' });
@@ -423,12 +396,10 @@ async function docRoute({ req, res, key, m, j, me, isMember, scopeOk }) {
     const tid = j.template ? String(j.template) : null;
     if (tid && !listTemplates().some((t) => t.id === tid))
       return send(res, 404, { error: 'Template not found' });
-    if (
-      Object.values(db.docs).filter((x) => x.owner === me.email && !x.ws).length >= 600 ||
-      limited('mkdoc:' + me.email, 120, 3600e3)
-    )
+    if (tooManyDocs(me) || limited('mkdoc:' + me.email, 120, 3600e3))
       return send(res, 429, {
-        error: 'You have created a lot of projects. Delete unused ones or try again later.',
+        error:
+          'You have a lot of projects. Delete unused ones, also from the trash, or try again later.',
       });
     const nd = newDoc(j.title, team, me.email, tid);
     if (folder) {
@@ -463,8 +434,7 @@ async function docRoute({ req, res, key, m, j, me, isMember, scopeOk }) {
   if (m === 'DELETE') {
     if (!scopeOk(d))
       return send(res, 403, { error: 'Only the owner or a team member can delete this project' });
-    removeDoc(d);
-    save();
+    await trashDoc(d, me.email);
     return send(res, 200, { ok: true });
   }
 
@@ -480,7 +450,6 @@ module.exports = {
   folderRoute,
   importRoute,
   moveRoute,
-  removeDoc,
   searchRoute,
   thumbRoute,
   wsRoute,

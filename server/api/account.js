@@ -296,6 +296,7 @@ async function avatarRoute({ req, res, raw, key, m, me }) {
 async function activityRoute({ res, m, me }) {
   if (m === 'POST') {
     me.seen = Date.now();
+    (me.notes || []).forEach((n) => (n.read = true));
     actCache.delete(me.email);
     save();
     return send(res, 200, { ok: true });
@@ -318,20 +319,20 @@ async function notesRoute({ res, key, m, me }) {
 
   return send(res, 404, { error: 'Not found' });
 }
+// the teams somebody is invited to
+const invitesOf = (email) =>
+  db.invites
+    .filter((i) => i.email === email)
+    .map((i) => ({
+      id: i.id,
+      team: i.team,
+      teamName: (db.teams[i.team] || {}).name || '(deleted team)',
+      by: (db.users[i.by] || {}).name || i.by,
+      time: i.time,
+    }));
 async function inboxRoute({ res, parts, key, m, me }) {
   const mine = db.invites.filter((i) => i.email === me.email);
-  if (m === 'GET')
-    return send(
-      res,
-      200,
-      mine.map((i) => ({
-        id: i.id,
-        team: i.team,
-        teamName: (db.teams[i.team] || {}).name || '(deleted team)',
-        by: (db.users[i.by] || {}).name || i.by,
-        time: i.time,
-      })),
-    );
+  if (m === 'GET') return send(res, 200, invitesOf(me.email));
   const inv = mine.find((i) => i.id === key);
   if (!inv) return send(res, 404, { error: 'Invitation not found' });
   const t = db.teams[inv.team];
@@ -357,6 +358,7 @@ module.exports = {
   activityRoute,
   avatarRoute,
   inboxRoute,
+  invitesOf,
   loginRoute,
   meRoute,
   notesRoute,

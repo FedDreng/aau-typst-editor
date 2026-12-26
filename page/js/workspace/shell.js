@@ -1,6 +1,6 @@
 /*
  * The workspace shell (WS): the views and the tab bar, keyboard shortcuts
- * (Ctrl/Alt+1..6, Ctrl+Tab, Ctrl+K), recently opened projects, the projects of
+ * (Ctrl/Alt+1..8, Ctrl+Tab, Ctrl+K), recently opened projects, the projects of
  * the home page or team, and the workspace side bar.
  */
 
@@ -29,7 +29,9 @@ const WS = {
     if (f.hideDone && it.done) return false;
     if (
       f.q &&
-      !((it.title || '') + ' ' + (it.desc || '')).toLowerCase().includes(f.q.toLowerCase())
+      !`${it.title || ''} ${it.desc || ''} ${WSMT.words(it)}`
+        .toLowerCase()
+        .includes(f.q.toLowerCase())
     )
       return false;
     if (it.k !== 'task') return true;
@@ -246,7 +248,7 @@ const WS = {
     });
   },
   renderTabs() {
-    const home = mode === 'dash' && !!me && !!(typeof dd !== 'undefined' && dd);
+    const home = mode === 'dash' && !!me && !!(typeof dd !== 'undefined' && dd) && onTeamPage();
     if (!home && !(proj && proj.ws && mode === 'editor')) {
       document.body.classList.remove('wsTabs');
       return;
@@ -304,7 +306,12 @@ function wsFitTabs() {
   nav.classList.remove('cmp');
   const a = nav.previousElementSibling,
     b2 = nav.nextElementSibling;
-  if (a && b2 && Math.min(a.offsetWidth, b2.offsetWidth) < 18) nav.classList.add('cmp');
+  if (!a || !b2) return;
+  // the room left beside the tabs: up to the logo, and up to the pictures and the gear
+  const n = nav.getBoundingClientRect(),
+    left = n.left - a.getBoundingClientRect().left,
+    right = b2.getBoundingClientRect().right - n.right;
+  if (Math.min(left, right) < 12) nav.classList.add('cmp');
 }
 window.addEventListener('resize', wsDeb(wsFitTabs, 60));
 try {
@@ -338,7 +345,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------- keyboard: Ctrl/Alt+1..6, Ctrl+Tab, Tab, Ctrl+K ---------- */
+/* ---------- keyboard: Ctrl/Alt+1..8, Ctrl+Tab, Tab, Ctrl+K ---------- */
 document.addEventListener(
   'keydown',
   (e) => {
@@ -361,7 +368,7 @@ document.addEventListener(
       return;
     }
     if (pal) return;
-    const dm = /^(?:Digit|Numpad)([1-7])$/.exec(code);
+    const dm = /^(?:Digit|Numpad)([1-8])$/.exec(code);
     if (dm) {
       const n = +dm[1],
         id = WS_VIEWS[n - 1][0],
@@ -516,9 +523,8 @@ function wsOpenProjectRef(n) {
 function wsGo(id) {
   if (mode === 'dash') {
     if (id === 'projects') {
-      inboxOpen = false;
+      homeOn = false;
       qnTab = false;
-      updOpen = false;
       loadDash();
       return;
     }
@@ -536,7 +542,9 @@ function wsDashKey(e) {
   if (document.querySelector('.modal') || wsTyping(e.target)) return;
   // Tab / Shift+Tab with nothing focused (or Ctrl+Tab) go on from Projects to Canvas / Surveys,
   // like they move between the views of the workspace
-  if (e.key === 'Tab' && !e.altKey && !e.metaKey && typeof dd !== 'undefined' && dd) {
+  // (not on the Dashboard, Favorites or Quick notes: those have no tabs)
+  if (typeof dd === 'undefined' || !dd || !onTeamPage()) return;
+  if (e.key === 'Tab' && !e.altKey && !e.metaKey) {
     const a = document.activeElement;
     if (e.ctrlKey || !a || a === document.body) {
       e.preventDefault();
@@ -545,12 +553,11 @@ function wsDashKey(e) {
       return;
     }
   }
-  const dm = /^(?:Digit|Numpad)([1-7])$/.exec(e.code || '');
+  const dm = /^(?:Digit|Numpad)([1-8])$/.exec(e.code || '');
   if (!dm) return;
   const mods = (e.ctrlKey ? 1 : 0) + (e.metaKey ? 1 : 0) + (e.altKey ? 1 : 0),
     mod = WS_MAC ? e.metaKey : e.ctrlKey;
   if (e.shiftKey || mods !== 1 || !(mod || (e.altKey && !WS_MAC))) return;
-  if (typeof dd === 'undefined' || !dd) return;
   e.preventDefault();
   e.stopPropagation();
   if (!e.repeat) wsGo(WS_VIEWS[+dm[1] - 1][0]);

@@ -40,7 +40,7 @@ function updateBadge() {
 function applyMarks() {
   if (!view || !proj || !ydoc) return;
   const marks = comments
-    .filter((c) => c.file === active && !c.resolved)
+    .filter((c) => c.file === active && !c.resolved && !c.sug)
     .map((c) => {
       const f = absOf(c.from, c.file),
         t = absOf(c.to, c.file);
@@ -48,6 +48,7 @@ function applyMarks() {
     })
     .filter(Boolean);
   C.setCommentMarks(view, marks);
+  applySuggestions();
 }
 async function loadComments() {
   if (!proj || !proj.canComment) return;
@@ -56,6 +57,11 @@ async function loadComments() {
     const r = await api('GET', 'comments/' + code);
     if (!proj || proj.code !== code) return;
     comments = r;
+    atTell(
+      'comment',
+      code,
+      r.flatMap((c) => [c, ...c.replies]),
+    );
   } catch {
     return;
   }
@@ -72,7 +78,9 @@ function commentsHtml() {
   let h =
     `<div class="fh"><h3>Comments</h3><span class="fbtns">` +
     `<button class="ib" data-act="addcomment" title="Comment on the selected text (Ctrl/Cmd+Shift+L)" ` +
-    `aria-label="Add comment">${IC.cmtplus}</button></span></div>` +
+    `aria-label="Add comment">${IC.cmtplus}</button>` +
+    `<button class="ib" data-act="addsug" title="Suggest a change to the selected text ` +
+    `(Ctrl/Cmd+Shift+X)" aria-label="Suggest a change">${IC.suggest}</button></span></div>` +
     `<div class="seg sm"><button data-cf="open" class="${cfilter === 'open' ? 'on' : ''}">Open ` +
     `${open.length}</button><button data-cf="done" class="${cfilter === 'done' ? 'on' : ''}">Resolved ` +
     `${done.length}</button></div>`;
@@ -80,28 +88,33 @@ function commentsHtml() {
     h +=
       cfilter === 'open'
         ? '<p class="hint">No open comments. Select some text in the editor and press ' +
-          'the comment icon (or Ctrl/Cmd+Shift+L) to leave one.</p>'
+          'the comment icon (or Ctrl/Cmd+Shift+L) to leave one, or the pencil (or ' +
+          'Ctrl/Cmd+Shift+X) to suggest a change.</p>'
         : '<p class="hint">Nothing resolved yet.</p>';
   h += list
     .map(
       (c) =>
         `<div class="cm${c.id === activeCid ? ' on' : ''}" data-cid="${c.id}">
     <div class="cmh" data-act="cgo" data-id="${c.id}">${avatarHtml(c, 26)}<div class="cmw"><b>${esc(c.name)}</b><small>${fmtT(c.time)} · ${esc(c.file)}</small></div><span class="cmx">` +
-        (c.canResolve
+        (c.canResolve && !c.sug
           ? `<button class="ib" data-act="cresolve" data-id="${c.id}" title="` +
             (c.resolved ? 'Reopen' : 'Mark as resolved') +
             `">${c.resolved ? IC.undo : IC.check}</button>`
           : '') +
         (c.canDelete
-          ? `<button class="ib" data-act="cdel" data-id="${c.id}" title="Delete comment">${IC.x}</button>`
+          ? `<button class="ib" data-act="cdel" data-id="${c.id}" title="${c.sug ? 'Delete suggestion' : 'Delete comment'}">${IC.x}</button>`
           : '') +
         `</span></div>
-    <blockquote class="cmq" data-act="cgo" data-id="${c.id}">${esc(c.quote)}</blockquote><div class="cmt">${esc(c.text)}</div>` +
+    ` +
+        (c.sug
+          ? sugHtml(c)
+          : `<blockquote class="cmq" data-act="cgo" data-id="${c.id}">${esc(c.quote)}` +
+            `</blockquote><div class="cmt">${atHtml(c)}</div>`) +
         c.replies
           .map(
             (r) =>
               `<div class="cmr">${avatarHtml(r, 22)}<div class="cmw"><b>${esc(r.name)}` +
-              `</b> <small>${fmtT(r.time)}</small><div class="cmt">${esc(r.text)}</div>` +
+              `</b> <small>${fmtT(r.time)}</small><div class="cmt">${atHtml(r)}</div>` +
               `</div>` +
               (r.canDelete
                 ? `<button class="ib" data-act="crdel" data-id="${c.id}" data-rid="${r.id}" title="Delete reply">` +
@@ -164,8 +177,8 @@ const askComment = (quote) =>
   modal((c, done) => {
     c.innerHTML =
       `<b>Add comment</b><blockquote class="cmq">${esc(quote.slice(0, 240))}` +
-      `</blockquote><textarea rows="4" placeholder="Write your comment…">` +
-      `</textarea><p class="mm">Press Ctrl+Enter to post.</p><div class="row">` +
+      `</blockquote><textarea rows="4" data-at placeholder="Write your comment…">` +
+      `</textarea><p class="mm">Type @ to mention someone. Press Ctrl+Enter to post.</p><div class="row">` +
       `<button data-r="x">Cancel</button>` +
       `<button class="primary" data-r="ok">Comment</button></div>`;
     const t = c.querySelector('textarea');
@@ -203,15 +216,12 @@ async function addComment() {
     fr = relEnc(Y.createRelativePositionFromTypeIndex(yt, from)),
     tr = relEnc(Y.createRelativePositionFromTypeIndex(yt, to, -1));
   const text = await askComment(quote);
-  if (!text) return;
+  if (text) await postComment({ file, from: fr, to: tr, quote: quote.slice(0, 300), text });
+}
+// saves a new comment or suggestion and shows it in the list
+async function postComment(c) {
   try {
-    const r = await api('POST', 'comments/' + proj.code, {
-      file,
-      from: fr,
-      to: tr,
-      quote: quote.slice(0, 300),
-      text,
-    });
+    const r = await api('POST', 'comments/' + proj.code, c);
     activeCid = r.id;
     cfilter = 'open';
     sideTab = 'comments';

@@ -52,6 +52,7 @@ function wsPalette() {
         run: () => wsFeedDialog(),
       },
       { t: 'Keyboard shortcuts', sub: 'Command', ic: 'kbd', k: '?', run: () => wsKeys() },
+      { t: 'Dashboard', sub: 'Command', ic: 'grid', run: () => homeLogo() },
       { t: 'All projects', sub: 'Command', ic: 'grid', run: () => showDash() },
       {
         t: 'Documentation',
@@ -72,11 +73,14 @@ function wsPalette() {
         (it.due || it.start ? ' · ' + wsRel(it.due || it.start) : ''),
       ic: it.k === 'task' ? 'task' : it.k === 'ms' ? 'ms' : 'event',
       run: () => WS.openItem(it.id),
-      w: (it.title || '') + ' ' + (it.desc || ''),
+      w: `${it.title || ''} ${it.desc || ''} ${WSMT.words(it)}`,
     }));
     const docs = [];
     // notes and to-do lists on the canvas, found by any of their text
-    const listText = (c) => (Array.isArray(c.todos) ? c.todos : []).map((x) => x && x.t).join('\n');
+    const listText = (c) =>
+      WTD.rows(c)
+        .map((r) => r.t)
+        .join('\n');
     const cards = WSD.cards()
       .filter(
         (c) => (c.type === 'text' && c.text) || (c.type === 'todo' && (c.label || listText(c))),
@@ -199,7 +203,7 @@ function wsKeys() {
       row(['Tab'], 'Next view, Projects included (when nothing is selected)') +
       row([M('Ctrl') + '+K'], 'Search and commands') +
       `<h5>Anywhere in the workspace</h5>` +
-      `${row(['N'], 'New task, note or event')}` +
+      `${row(['N'], 'New task, note, event or source')}` +
       row([M('Ctrl') + '+Z', M('Ctrl') + '+Shift+Z'], 'Undo / redo') +
       `${row(['?'], 'This list')}<h5>Canvas</h5>` +
       `${row(['V', 'H'], 'Select / hand tool')}` +

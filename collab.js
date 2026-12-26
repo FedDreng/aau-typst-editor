@@ -40598,6 +40598,271 @@ ${reason}`);
     }
   };
 
+  // node_modules/diff/libesm/util/string.js
+  function longestCommonPrefix(str1, str2) {
+    let i2;
+    for (i2 = 0; i2 < str1.length && i2 < str2.length; i2++) {
+      if (str1[i2] != str2[i2]) {
+        return str1.slice(0, i2);
+      }
+    }
+    return str1.slice(0, i2);
+  }
+  function longestCommonSuffix(str1, str2) {
+    let i2;
+    if (!str1 || !str2 || str1[str1.length - 1] != str2[str2.length - 1]) {
+      return "";
+    }
+    for (i2 = 0; i2 < str1.length && i2 < str2.length; i2++) {
+      if (str1[str1.length - (i2 + 1)] != str2[str2.length - (i2 + 1)]) {
+        return str1.slice(-i2);
+      }
+    }
+    return str1.slice(-i2);
+  }
+  function replacePrefix(string2, oldPrefix, newPrefix) {
+    if (string2.slice(0, oldPrefix.length) != oldPrefix) {
+      throw Error(`string ${JSON.stringify(string2)} doesn't start with prefix ${JSON.stringify(oldPrefix)}; this is a bug`);
+    }
+    return newPrefix + string2.slice(oldPrefix.length);
+  }
+  function replaceSuffix(string2, oldSuffix, newSuffix) {
+    if (!oldSuffix) {
+      return string2 + newSuffix;
+    }
+    if (string2.slice(-oldSuffix.length) != oldSuffix) {
+      throw Error(`string ${JSON.stringify(string2)} doesn't end with suffix ${JSON.stringify(oldSuffix)}; this is a bug`);
+    }
+    return string2.slice(0, -oldSuffix.length) + newSuffix;
+  }
+  function removePrefix(string2, oldPrefix) {
+    return replacePrefix(string2, oldPrefix, "");
+  }
+  function removeSuffix(string2, oldSuffix) {
+    return replaceSuffix(string2, oldSuffix, "");
+  }
+  function maximumOverlap(string1, string2) {
+    return string2.slice(0, overlapCount(string1, string2));
+  }
+  function overlapCount(a, b) {
+    let startA = 0;
+    if (a.length > b.length) {
+      startA = a.length - b.length;
+    }
+    let endB = b.length;
+    if (a.length < b.length) {
+      endB = a.length;
+    }
+    const map3 = Array(endB);
+    let k = 0;
+    map3[0] = 0;
+    for (let j = 1; j < endB; j++) {
+      if (b[j] == b[k]) {
+        map3[j] = map3[k];
+      } else {
+        map3[j] = k;
+      }
+      while (k > 0 && b[j] != b[k]) {
+        k = map3[k];
+      }
+      if (b[j] == b[k]) {
+        k++;
+      }
+    }
+    k = 0;
+    for (let i2 = startA; i2 < a.length; i2++) {
+      while (k > 0 && a[i2] != b[k]) {
+        k = map3[k];
+      }
+      if (a[i2] == b[k]) {
+        k++;
+      }
+    }
+    return k;
+  }
+  function segment(string2, segmenter2) {
+    const parts = [];
+    for (const segmentObj of Array.from(segmenter2.segment(string2))) {
+      const segment2 = segmentObj.segment;
+      if (parts.length && /\s/.test(parts[parts.length - 1]) && /\s/.test(segment2)) {
+        parts[parts.length - 1] += segment2;
+      } else {
+        parts.push(segment2);
+      }
+    }
+    return parts;
+  }
+  function trailingWs(string2, segmenter2) {
+    if (segmenter2) {
+      return leadingAndTrailingWs(string2, segmenter2)[1];
+    }
+    let i2;
+    for (i2 = string2.length - 1; i2 >= 0; i2--) {
+      if (!string2[i2].match(/\s/)) {
+        break;
+      }
+    }
+    return string2.substring(i2 + 1);
+  }
+  function leadingWs(string2, segmenter2) {
+    if (segmenter2) {
+      return leadingAndTrailingWs(string2, segmenter2)[0];
+    }
+    const match2 = string2.match(/^\s*/);
+    return match2 ? match2[0] : "";
+  }
+  function leadingAndTrailingWs(string2, segmenter2) {
+    if (!segmenter2) {
+      return [leadingWs(string2), trailingWs(string2)];
+    }
+    if (segmenter2.resolvedOptions().granularity != "word") {
+      throw new Error('The segmenter passed must have a granularity of "word"');
+    }
+    const segments = segment(string2, segmenter2);
+    const firstSeg = segments[0];
+    const lastSeg = segments[segments.length - 1];
+    const head = /\s/.test(firstSeg) ? firstSeg : "";
+    const tail = /\s/.test(lastSeg) ? lastSeg : "";
+    return [head, tail];
+  }
+
+  // node_modules/diff/libesm/diff/word.js
+  var extendedWordChars = "a-zA-Z0-9_\\u{AD}\\u{C0}-\\u{D6}\\u{D8}-\\u{F6}\\u{F8}-\\u{2C6}\\u{2C8}-\\u{2D7}\\u{2DE}-\\u{2FF}\\u{1E00}-\\u{1EFF}";
+  var tokenizeIncludingWhitespace = new RegExp(`[${extendedWordChars}]+|\\s+|[^${extendedWordChars}]`, "ug");
+  var WordDiff = class extends Diff {
+    equals(left, right, options) {
+      if (options.ignoreCase) {
+        left = left.toLowerCase();
+        right = right.toLowerCase();
+      }
+      return left.trim() === right.trim();
+    }
+    tokenize(value, options = {}) {
+      let parts;
+      if (options.intlSegmenter) {
+        const segmenter2 = options.intlSegmenter;
+        if (segmenter2.resolvedOptions().granularity != "word") {
+          throw new Error('The segmenter passed must have a granularity of "word"');
+        }
+        parts = segment(value, segmenter2);
+      } else {
+        parts = value.match(tokenizeIncludingWhitespace) || [];
+      }
+      const tokens2 = [];
+      let prevPart = null;
+      parts.forEach((part) => {
+        if (/\s/.test(part)) {
+          if (prevPart == null) {
+            tokens2.push(part);
+          } else {
+            tokens2.push(tokens2.pop() + part);
+          }
+        } else if (prevPart != null && /\s/.test(prevPart)) {
+          if (tokens2[tokens2.length - 1] == prevPart) {
+            tokens2.push(tokens2.pop() + part);
+          } else {
+            tokens2.push(prevPart + part);
+          }
+        } else {
+          tokens2.push(part);
+        }
+        prevPart = part;
+      });
+      return tokens2;
+    }
+    join(tokens2) {
+      return tokens2.map((token, i2) => {
+        if (i2 == 0) {
+          return token;
+        } else {
+          return token.replace(/^\s+/, "");
+        }
+      }).join("");
+    }
+    postProcess(changes, options) {
+      if (!changes || options.oneChangePerToken) {
+        return changes;
+      }
+      let lastKeep = null;
+      let insertion = null;
+      let deletion = null;
+      changes.forEach((change) => {
+        if (change.added) {
+          insertion = change;
+        } else if (change.removed) {
+          deletion = change;
+        } else {
+          if (insertion || deletion) {
+            dedupeWhitespaceInChangeObjects(lastKeep, deletion, insertion, change, options.intlSegmenter);
+          }
+          lastKeep = change;
+          insertion = null;
+          deletion = null;
+        }
+      });
+      if (insertion || deletion) {
+        dedupeWhitespaceInChangeObjects(lastKeep, deletion, insertion, null, options.intlSegmenter);
+      }
+      return changes;
+    }
+  };
+  var wordDiff = new WordDiff();
+  function dedupeWhitespaceInChangeObjects(startKeep, deletion, insertion, endKeep, segmenter2) {
+    if (deletion && insertion) {
+      const [oldWsPrefix, oldWsSuffix] = leadingAndTrailingWs(deletion.value, segmenter2);
+      const [newWsPrefix, newWsSuffix] = leadingAndTrailingWs(insertion.value, segmenter2);
+      if (startKeep) {
+        const commonWsPrefix = longestCommonPrefix(oldWsPrefix, newWsPrefix);
+        startKeep.value = replaceSuffix(startKeep.value, newWsPrefix, commonWsPrefix);
+        deletion.value = removePrefix(deletion.value, commonWsPrefix);
+        insertion.value = removePrefix(insertion.value, commonWsPrefix);
+      }
+      if (endKeep) {
+        const commonWsSuffix = longestCommonSuffix(oldWsSuffix, newWsSuffix);
+        endKeep.value = replacePrefix(endKeep.value, newWsSuffix, commonWsSuffix);
+        deletion.value = removeSuffix(deletion.value, commonWsSuffix);
+        insertion.value = removeSuffix(insertion.value, commonWsSuffix);
+      }
+    } else if (insertion) {
+      if (startKeep) {
+        const ws = leadingWs(insertion.value, segmenter2);
+        insertion.value = insertion.value.substring(ws.length);
+      }
+      if (endKeep) {
+        const ws = leadingWs(endKeep.value, segmenter2);
+        endKeep.value = endKeep.value.substring(ws.length);
+      }
+    } else if (startKeep && endKeep) {
+      const newWsFull = leadingWs(endKeep.value, segmenter2), [delWsStart, delWsEnd] = leadingAndTrailingWs(deletion.value, segmenter2);
+      const newWsStart = longestCommonPrefix(newWsFull, delWsStart);
+      deletion.value = removePrefix(deletion.value, newWsStart);
+      const newWsEnd = longestCommonSuffix(removePrefix(newWsFull, newWsStart), delWsEnd);
+      deletion.value = removeSuffix(deletion.value, newWsEnd);
+      endKeep.value = replacePrefix(endKeep.value, newWsFull, newWsEnd);
+      startKeep.value = replaceSuffix(startKeep.value, newWsFull, newWsFull.slice(0, newWsFull.length - newWsEnd.length));
+    } else if (endKeep) {
+      const endKeepWsPrefix = leadingWs(endKeep.value, segmenter2);
+      const deletionWsSuffix = trailingWs(deletion.value, segmenter2);
+      const overlap = maximumOverlap(deletionWsSuffix, endKeepWsPrefix);
+      deletion.value = removeSuffix(deletion.value, overlap);
+    } else if (startKeep) {
+      const startKeepWsSuffix = trailingWs(startKeep.value, segmenter2);
+      const deletionWsPrefix = leadingWs(deletion.value, segmenter2);
+      const overlap = maximumOverlap(startKeepWsSuffix, deletionWsPrefix);
+      deletion.value = removePrefix(deletion.value, overlap);
+    }
+  }
+  var WordsWithSpaceDiff = class extends Diff {
+    tokenize(value) {
+      const regex = new RegExp(`(\\r?\\n)|[${extendedWordChars}]+|[^\\S\\n\\r]+|[^${extendedWordChars}]`, "ug");
+      return value.match(regex) || [];
+    }
+  };
+  var wordsWithSpaceDiff = new WordsWithSpaceDiff();
+  function diffWordsWithSpace(oldStr, newStr, options) {
+    return wordsWithSpaceDiff.diff(oldStr, newStr, options);
+  }
+
   // node_modules/diff/libesm/diff/line.js
   var LineDiff = class extends Diff {
     constructor() {
@@ -42458,6 +42723,24 @@ gennemsnitlig gennemsnitlig
       backgroundColor: "rgba(245,190,50,.28)",
       boxShadow: "inset 0 -1.5px 0 rgba(225,160,30,.7)"
     },
+    // Suggested edits: what would go is struck through, what would come stands after it in green
+    ".cm-sug-del": {
+      backgroundColor: "rgba(230,70,70,.16)",
+      textDecoration: "line-through",
+      textDecorationColor: "rgba(230,70,70,.9)",
+      borderRadius: "3px",
+      cursor: "pointer"
+    },
+    ".cm-sug-ins": {
+      backgroundColor: "rgba(40,170,100,.18)",
+      boxShadow: "inset 0 -1.5px 0 rgba(40,170,100,.7)",
+      borderRadius: "3px",
+      whiteSpace: "pre-wrap",
+      margin: "0 1px 0 2px",
+      cursor: "pointer"
+    },
+    ".cm-sug-del.on": { backgroundColor: "rgba(230,70,70,.32)" },
+    ".cm-sug-ins.on": { backgroundColor: "rgba(40,170,100,.36)" },
     ".cm-searchMatch": {
       backgroundColor: "rgba(255,200,0,.28)",
       outline: "1px solid rgba(255,200,0,.5)"
@@ -42484,6 +42767,73 @@ gennemsnitlig gennemsnitlig
     },
     provide: (f) => EditorView.decorations.from(f)
   });
+  var NewText = class extends WidgetType {
+    constructor(id2, text2, on2) {
+      super();
+      Object.assign(this, { id: id2, text: text2, on: on2 });
+    }
+    eq(o) {
+      return o.id === this.id && o.text === this.text && o.on === this.on;
+    }
+    toDOM() {
+      const el = document.createElement("span");
+      el.className = "cm-sug-ins" + (this.on ? " on" : "");
+      el.dataset.cid = this.id;
+      el.textContent = this.text;
+      el.title = "Suggested text";
+      return el;
+    }
+    ignoreEvent() {
+      return false;
+    }
+  };
+  var setSugs = StateEffect.define();
+  function suggestionDecorations(doc3, list) {
+    const out = [];
+    for (const s of list) {
+      if (doc3.sliceString(s.from, s.from + s.was.length) !== s.was) continue;
+      let p = s.from;
+      for (const d of s.parts) {
+        if (d.added) {
+          const widget = new NewText(s.id, d.value, s.on);
+          out.push(Decoration.widget({ widget, side: 1 }).range(p));
+        } else {
+          const end = p + d.value.length;
+          if (d.removed)
+            out.push(
+              Decoration.mark({
+                class: "cm-sug-del" + (s.on ? " on" : ""),
+                attributes: { "data-cid": s.id }
+              }).range(p, end)
+            );
+          p = end;
+        }
+      }
+    }
+    return Decoration.set(out, true);
+  }
+  var sugField = StateField.define({
+    create: () => ({ list: [], decos: Decoration.none }),
+    update(v, tr) {
+      let list = v.list;
+      if (tr.docChanged && list.length)
+        list = list.map((s) => {
+          const here = [1, -1].map((side) => tr.changes.mapPos(s.from, side)), fits = (p) => tr.newDoc.sliceString(p, p + s.was.length) === s.was;
+          return { ...s, from: here.find(fits) ?? here[1] };
+        });
+      for (const e of tr.effects)
+        if (e.is(setSugs))
+          list = e.value.map((s) => ({ ...s, parts: diffWordsWithSpace(s.was, s.to) }));
+      return list === v.list ? v : { list, decos: suggestionDecorations(tr.newDoc, list) };
+    },
+    provide: (f) => EditorView.decorations.from(f, (v) => v.decos)
+  });
+  function setSuggestions(view, list) {
+    try {
+      view.dispatch({ effects: setSugs.of(list || []) });
+    } catch {
+    }
+  }
   var setDiags = StateEffect.define();
   function diagnosticDecorations(state, diags) {
     const doc3 = state.doc, len = doc3.length, decos = [], worstOnLine = /* @__PURE__ */ new Map();
@@ -42682,6 +43032,7 @@ gennemsnitlig gennemsnitlig
             onError: opts.onSpellError
           }),
           markField,
+          sugField,
           bookmarkField,
           EditorView.updateListener.of((u) => {
             if (opts.onUpdate && (u.docChanged || u.selectionSet)) opts.onUpdate(u);
@@ -42705,6 +43056,14 @@ gennemsnitlig gennemsnitlig
               key: "Mod-Alt-m",
               run: () => {
                 if (opts.onComment) opts.onComment();
+                return true;
+              },
+              preventDefault: true
+            },
+            {
+              key: "Mod-Shift-x",
+              run: () => {
+                if (opts.onSuggest) opts.onSuggest();
                 return true;
               },
               preventDefault: true
@@ -42759,7 +43118,9 @@ gennemsnitlig gennemsnitlig
     WebsocketProvider,
     makeEditor,
     diffLines,
+    diffWords: diffWordsWithSpace,
     setCommentMarks,
+    setSuggestions,
     setVim,
     setBookmarks,
     bookmarkLines,

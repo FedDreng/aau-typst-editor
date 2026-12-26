@@ -145,6 +145,25 @@
   outline: none;
   border-color: var(--accent);
 }
+/* the same text while nobody types in it, with its lists and so on (rich-text.js) */
+.ws-rtv {
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--wsb);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ws-rtv[tabindex] {
+  cursor: text;
+}
+.ws-rtv[tabindex]:hover,
+.ws-rtv:focus-visible {
+  border-color: var(--border);
+  outline: none;
+}
 .ws-bar2 {
   height: 5px;
   border-radius: 3px;
@@ -470,6 +489,32 @@
     overflow: auto;
   }
 }
+/* the parts a task does not have yet, as small buttons */
+.ws-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+.ws-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wst);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+.ws-add:hover {
+  color: var(--text);
+}
 /* the board */
 .kb-hint {
   margin: 0 16px 6px;
@@ -507,26 +552,36 @@
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--wsb);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: color-mix(in srgb, var(--cs) 6%, var(--wsb));
+  border: 1px solid color-mix(in srgb, var(--cs) 34%, var(--border));
   border-radius: 14px;
-  padding: 8px 8px 6px;
+  padding: 0 8px 6px;
+  overflow: hidden;
   transition:
     background 0.15s,
     border-color 0.15s;
 }
 .kb-col.over {
   background: color-mix(in srgb, var(--cs) 10%, var(--wsb));
-  border-color: color-mix(in srgb, var(--cs) 45%, var(--border));
+  border-color: color-mix(in srgb, var(--cs) 70%, var(--border));
 }
+/* a coloured top, like the lists and columns on the canvas */
 .kb-ch {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 4px 8px;
+  gap: 7px;
+  height: 40px;
+  margin: 0 -8px 8px;
+  padding: 0 8px 0 14px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--cs) 16%, var(--panel));
+}
+.kb-dn {
+  display: inline-flex;
 }
 .kb-cn {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 680;
   flex: 0 1 auto;
   min-width: 0;
@@ -535,21 +590,9 @@
   white-space: nowrap;
   letter-spacing: -0.005em;
 }
-.kb-cn em {
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-left: 7px;
-  color: var(--c);
-  background: var(--cb);
-  padding: 2px 6px;
-  border-radius: 999px;
-}
 .kb-cc {
   font-size: 12px;
-  color: var(--muted);
+  opacity: 0.85;
   font-weight: 600;
   flex: 1;
 }
@@ -590,11 +633,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.kb-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
 .kb-trow {
   display: flex;
   gap: 9px;
@@ -605,9 +643,93 @@
   min-width: 0;
   font-size: 13.5px;
   line-height: 1.38;
-  font-weight: 520;
-  word-break: break-word;
+  font-weight: 560;
+  overflow-wrap: anywhere;
   letter-spacing: -0.005em;
+}
+@media (hover: hover) {
+  .kb-name {
+    cursor: text;
+  }
+}
+.kb-ren {
+  flex: 1;
+  min-width: 0;
+  margin: -3px -5px;
+  padding: 2px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.38;
+  font-weight: 560;
+  letter-spacing: -0.005em;
+  resize: none;
+  overflow: hidden;
+}
+.kb-ren:focus {
+  outline: none;
+}
+/* the buttons over the end of the name, while the mouse is on the card */
+.kb-q {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  display: none;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--wsh1);
+}
+.kb-card:hover .kb-q,
+.kb-q:has(:focus-visible) {
+  display: inline-flex;
+}
+body.kb-dragging .kb-q {
+  display: none;
+}
+.kb-q button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 25px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.kb-q button:hover {
+  background: var(--wst);
+  color: var(--text);
+}
+/* a finger cannot hover: "⋯" is always there, and has the rest in its menu */
+@media (hover: none) {
+  .kb-q {
+    position: static;
+    display: inline-flex;
+    margin: -3px -5px -3px 0;
+    background: none;
+    box-shadow: none;
+  }
+  .kb-q button {
+    width: 32px;
+  }
+  .kb-q [data-a="due"],
+  .kb-q [data-a="who"] {
+    display: none;
+  }
+}
+.kb-who {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 .kb-chk {
   flex: none;
@@ -652,6 +774,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-left: 26px;
 }
 .kb-ml {
   display: flex;
@@ -676,29 +799,12 @@
 .kb-m.ok {
   color: hsl(145 50% 38%);
 }
-.kb-due.late {
-  color: var(--err);
-}
-.kb-due.soon {
-  color: hsl(32 85% 42%);
-}
-.kb-due.ok {
-  color: hsl(145 50% 38%);
-}
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .kb-due.soon {
-    color: hsl(38 90% 62%);
-  }
-  :root:not([data-theme="light"]) .kb-m.ok,
-  :root:not([data-theme="light"]) .kb-due.ok {
+  :root:not([data-theme="light"]) .kb-m.ok {
     color: hsl(145 55% 60%);
   }
 }
-:root[data-theme="dark"] .kb-due.soon {
-  color: hsl(38 90% 62%);
-}
-:root[data-theme="dark"] .kb-m.ok,
-:root[data-theme="dark"] .kb-due.ok {
+:root[data-theme="dark"] .kb-m.ok {
   color: hsl(145 55% 60%);
 }
 .kb-pri.p1 {
@@ -751,8 +857,13 @@
 .kb-comp {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 5px;
+  margin: 6px 0 4px;
+}
+.kb-comp small {
+  padding-left: 3px;
+  font-size: 11.5px;
+  color: var(--muted);
 }
 .kb-comp textarea {
   width: 100%;
@@ -771,10 +882,6 @@
 }
 .kb-comp textarea:focus {
   outline: none;
-}
-.kb-comp .row {
-  display: flex;
-  gap: 6px;
 }
 .kb-newcol {
   flex: 0 0 220px;

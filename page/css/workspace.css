@@ -131,8 +131,8 @@ body.wsTabs #wstabs {
   padding: 0 9px;
 }
 /* inside a project the logo alone is enough (it still goes back to the projects); the name
-   "AAU Typst Editor" only shows on the projects page */
-body.inEd header .logo .lt {
+   "AAU Typst Editor" shows on the other pages, the workspace's tabs too */
+body.inEd:not(.wsHome) header .logo .lt {
   display: none;
 }
 @media (max-width: 1180px) {
@@ -148,7 +148,7 @@ body.inEd header .logo .lt {
   }
 }
 @media (max-width: 980px) {
-  body.inEd header .logo span {
+  body.inEd:not(.wsHome) header .logo span {
     display: none;
   }
   body.inEd #htitle {
@@ -585,6 +585,9 @@ body.wsOn #mvtoggle {
   text-align: center;
   color: var(--muted);
   padding: 30px;
+}
+.ws-empty .wsbtn {
+  vertical-align: middle;
 }
 .ws-empty b {
   display: block;

@@ -84,7 +84,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-/* the header of a workspace: no share / download / git, the tabs of the home page instead */
+/* the header of a workspace: no share / download / git, the tabs and the gear of the home page instead */
 function wsChrome() {
   const ws = mode === 'editor' && !!proj && !!proj.ws;
   if (ws)
@@ -92,6 +92,8 @@ function wsChrome() {
       const e = $(i);
       if (e) e.style.display = 'none';
     }
+  // your own picture is in the corner already, so the gear stays where it is on the Projects page
+  if (ws) $('gear').style.display = 'inline-flex';
   document.body.classList.toggle('wsHome', ws);
   WS.renderTabs();
 }

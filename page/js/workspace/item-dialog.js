@@ -35,6 +35,62 @@ function wsDue(it) {
   const cls = it.done ? 'ok' : d < 0 ? 'late' : d <= 1 ? 'soon' : '';
   return { cls, label: wsRel(it.due) };
 }
+/* the quick choices for a date; gives the new date, null for none, or undefined for no change */
+async function wsPickDue(btn, now) {
+  const t = WD.today(),
+    dow = WD.dow(t);
+  const day = (n, name) => {
+    const v = WD.add(t, n);
+    return { v, t: name, sub: n > 1 ? wsFmtD(v) : '', ic: 'clock', on: now === v };
+  };
+  const v = await wsMenu(
+    btn,
+    [
+      day(0, 'Today'),
+      day(1, 'Tomorrow'),
+      ...(dow < 3 ? [day(4 - dow, 'Friday')] : []),
+      day(7 - dow, 'Next week'),
+      { v: 'pick', t: 'Pick a date…', ic: 'event' },
+      ...(now ? [{ sep: 1 }, { v: 'none', t: 'No date', ic: 'x' }] : []),
+    ],
+    { w: 190 },
+  );
+  if (v === 'none') return null;
+  return v === 'pick' ? (await wsAskDay(now || t)) || undefined : v;
+}
+const wsAskDay = (v) =>
+  wsDlg((c, done) => {
+    c.innerHTML =
+      `<b>Pick a date</b><input type="date" aria-label="Date" value="${esc(v)}">` +
+      `<div class="row"><button data-r="x">Cancel</button>` +
+      `<button class="primary" data-r="ok">Save</button></div>`;
+    const i = c.querySelector('input'),
+      ok = () => done(/^\d{4}-\d\d-\d\d$/.test(i.value) ? i.value : null);
+    c.querySelector('[data-r=ok]').onclick = ok;
+    c.querySelector('[data-r=x]').onclick = () => done(null);
+    i.addEventListener('keydown', (e) => e.key === 'Enter' && ok());
+    i.focus();
+  });
+/* who has it: who() gives the people now, save(list) keeps the new list */
+const wsPickWho = (btn, who, save) =>
+  wsMenu(
+    btn,
+    () =>
+      wsPeopleList().map((p) => ({
+        v: p.email,
+        t: p.name + (me && p.email === me.email ? ' (you)' : ''),
+        lead: wsAvatar(p.email, 20),
+        on: who().includes(p.email),
+      })),
+    {
+      w: 210,
+      multi: true,
+      onPick: (m) => {
+        const w = who();
+        save(w.includes(m) ? w.filter((x) => x !== m) : [...w, m]);
+      },
+    },
+  );
 function wsDraft(o) {
   const k = o.k || 'task',
     d = Object.assign({ k, title: '' }, o);
@@ -70,8 +126,44 @@ function wsItemDialog(id, o) {
     cur = () => (editing ? WSD.item(id) || { k: 'task' } : draft);
   return wsDlg((c, done) => {
     let unsub = null,
-      closed = false;
+      closed = false,
+      // a meeting that repeats: the day it is about
+      day = editing && WSMT.isMeeting(cur()) ? o.day || WSMT.near(cur()) : null;
+    const rt = WSRT.bind(c, {
+      can,
+      fit: (t) => fit(t),
+      get: (key) => textOf(key),
+      put(key, text) {
+        if (editing) WSD.typeItem(id, key, text);
+        else draft[key] = text;
+      },
+      drawn: () => tasksIn(),
+    });
+    // each point of the agenda, or of what was said, can become a task
+    const tasksIn = () => {
+      if (!editing || !can || !meeting(cur())) return;
+      c.querySelectorAll('.ws-rtv').forEach((v) => {
+        if (!v.querySelector('.mt-task')) WSMT.taskButtons(v, id);
+      });
+    };
+    // the day to show, once it is a meeting that repeats
+    const findDay = () => {
+      if (editing && !day && meeting(cur())) day = WSMT.near(cur());
+      draw();
+    };
     const pend = new Set();
+    // The window shows what the task has. A part that is empty is a small "+" button until you
+    // open it, and a part that has been shown stays for as long as the window is open.
+    const open = new Set();
+    const has = (part, full) => {
+      if (full) open.add(part);
+      return open.has(part);
+    };
+    const plus = (a, name, part) =>
+      `<button type="button" class="ws-add" data-a="${a}"${part ? ` data-part="${part}"` : ''}>` +
+      `${wsIc('plus', 13)}${name}</button>`;
+    const adds = (l) =>
+      can && l.some(Boolean) ? `<div class="ws-adds">${l.filter(Boolean).join('')}</div>` : '';
     const set = (p, quiet) => {
       if (!can) return;
       if (editing) WSD.setItem(id, p);
@@ -111,13 +203,14 @@ function wsItemDialog(id, o) {
         const col = WSD.col(it.col) || WSD.cfg().cols[0],
           pri = it.pri | 0,
           tags = WSD.cfg().tags;
+        const pris = has('pri', pri),
+          tagged = has('tags', (it.tags || []).length),
+          starts = has('start', it.start),
+          prog = has('prog', it.prog | 0);
         return (
           `<div class="ws-pr"><label>Status</label>` +
           `<button type="button" class="ws-pb ws-tone" style="${wsTone(col.h)}" data-a="col">` +
           `<i class="ws-dot"></i>${esc(col.n)}${wsIc('chev', 14)}</button></div>` +
-          `<div class="ws-pr"><label>Priority</label>` +
-          `<button type="button" class="ws-pb" data-a="pri">${wsIc('flag', 15)}` +
-          `${esc(WS_PRI[pri][1])}${wsIc('chev', 14)}</button></div>` +
           `<div class="ws-pr"><label>Assignees</label><div class="ws-pv">` +
           ((it.who || []).length
             ? `<span class="ws-avs">` +
@@ -128,24 +221,6 @@ function wsItemDialog(id, o) {
             : '') +
           `<button type="button" class="wsbtn gh sq" data-a="who" title="Assign people" aria-label="Assign people">` +
           `${wsIc('plus', 15)}</button></div></div>` +
-          `<div class="ws-pr"><label>Tags</label><div class="ws-pv ws-wrap">` +
-          (it.tags || [])
-            .map((t) => {
-              const x = tags.find((y) => y.id === t);
-              return x
-                ? `<span class="ws-chip ws-tone" style="${wsTone(x.h)}">${esc(x.n)}</span>`
-                : '';
-            })
-            .join('') +
-          `<button type="button" class="wsbtn gh sq" data-a="tags" title="Add tags" aria-label="Add tags">` +
-          `${wsIc('plus', 15)}</button></div></div>` +
-          `<div class="ws-pr"><label>Start</label><div class="ws-pv">` +
-          `<input type="date" data-f="start" value="${esc(it.start || '')}">` +
-          (it.start
-            ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="start" aria-label="Clear start date">` +
-              `${wsIc('x', 14)}</button>`
-            : '') +
-          `</div></div>` +
           `<div class="ws-pr"><label>Due</label><div class="ws-pv">` +
           `<input type="date" data-f="due" value="${esc(it.due || '')}">` +
           (it.due
@@ -153,9 +228,44 @@ function wsItemDialog(id, o) {
               `${wsIc('x', 14)}</button>`
             : '') +
           `</div></div>` +
-          `<div class="ws-pr"><label>Progress</label><div class="ws-pv">` +
-          `<input type="range" min="0" max="100" step="5" data-f="prog" value="${it.prog | 0}">` +
-          `<span class="ws-pn">${it.prog | 0}%</span></div></div>`
+          (starts
+            ? `<div class="ws-pr"><label>Start</label><div class="ws-pv">` +
+              `<input type="date" data-f="start" value="${esc(it.start || '')}">` +
+              (it.start
+                ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="start" aria-label="Clear start date">` +
+                  `${wsIc('x', 14)}</button>`
+                : '') +
+              `</div></div>`
+            : '') +
+          (pris
+            ? `<div class="ws-pr"><label>Priority</label>` +
+              `<button type="button" class="ws-pb" data-a="pri">${wsIc('flag', 15)}` +
+              `${esc(WS_PRI[pri][1])}${wsIc('chev', 14)}</button></div>`
+            : '') +
+          (tagged
+            ? `<div class="ws-pr"><label>Tags</label><div class="ws-pv ws-wrap">` +
+              (it.tags || [])
+                .map((t) => {
+                  const x = tags.find((y) => y.id === t);
+                  return x
+                    ? `<span class="ws-chip ws-tone" style="${wsTone(x.h)}">${esc(x.n)}</span>`
+                    : '';
+                })
+                .join('') +
+              `<button type="button" class="wsbtn gh sq" data-a="tags" title="Add tags" aria-label="Add tags">` +
+              `${wsIc('plus', 15)}</button></div></div>`
+            : '') +
+          (prog
+            ? `<div class="ws-pr"><label>Progress</label><div class="ws-pv">` +
+              `<input type="range" min="0" max="100" step="5" data-f="prog" value="${it.prog | 0}">` +
+              `<span class="ws-pn">${it.prog | 0}%</span></div></div>`
+            : '') +
+          adds([
+            !starts && plus('part', 'Start date', 'start'),
+            !pris && plus('pri', 'Priority'),
+            !tagged && plus('tags', 'Tags'),
+            !prog && plus('part', 'Progress', 'prog'),
+          ])
         );
       }
       if (k === 'ms') {
@@ -223,6 +333,57 @@ function wsItemDialog(id, o) {
         `<div class="ws-pr"><label>Colour</label>${wsSwatches(wsEvHue(it), 'hue')}</div>`
       );
     };
+    /* a text with lists and so on (rich-text.js), and for a meeting the agenda and what was said */
+    const meeting = (it) => it.k === 'ev' && WSMT.isMeeting(it);
+    const textOf = (key) => {
+      const it = cur();
+      return (key.startsWith('ag:') ? WSMT.agenda(it, day) : it[key]) || '';
+    };
+    const part = (name, key, hint, extra = '') =>
+      `<div class="ws-sec2"><label>${name}</label>` +
+      WSRT.html({ key, name, hint, can, text: textOf(key), typing: rt.typing() }) +
+      `${extra}</div>`;
+    const dayRow = (it) => {
+      const go = (n, name) =>
+        `<button type="button" class="wsbtn gh sq" data-a="mday" data-n="${n}" ` +
+        `aria-label="${name}"${WSMT.step(it, day, n) ? '' : ' disabled'}>` +
+        `${wsIc(n < 0 ? 'left' : 'right', 16)}</button>`;
+      return (
+        `<div class="ws-mday">${go(-1, 'The time before')}<b>${esc(WSMT.dayName(day))}</b>` +
+        `${go(1, 'The next time')}</div>`
+      );
+    };
+    const notesOf = (it) => {
+      const K = WSMT.keys(day),
+        own = day && it[K.ag] != null && it[K.ag] !== (it.desc || '');
+      let about = '';
+      if (can && own)
+        about =
+          `<p class="ws-hint">Only for this day. ` +
+          `<button type="button" class="ws-lnk" data-a="agall">Use it every time</button></p>`;
+      else if (can && WSMT.repeats(it))
+        about =
+          `<p class="ws-hint">The same every time` +
+          `${day ? ', until you change it here for this day' : ''}.</p>`;
+      return (
+        (day ? dayRow(it) : '') +
+        part(
+          'Agenda',
+          K.ag,
+          'What do you want to talk about? For example:\n- questions\n- the next deadline',
+          about,
+        ) +
+        (editing
+          ? part(
+              'What was said',
+              K.log,
+              'Write down what was said, and what to do next. Everybody can type here at once.',
+              `<p class="ws-hint"><button type="button" class="ws-lnk" data-a="mlog">` +
+                `All meetings</button></p>`,
+            )
+          : '')
+      );
+    };
     const mainOf = (it) => {
       const k = it.k,
         att = it.att || [];
@@ -235,12 +396,13 @@ function wsItemDialog(id, o) {
             ? 'Name of the milestone'
             : 'Name of the event') +
         `" aria-label="Title" data-autofocus>${esc(it.title || '')}</textarea>`;
-      h +=
-        `<div class="ws-sec2"><label>Description</label>` +
-        `<textarea class="ws-desc" data-f="desc" rows="3" placeholder="Add details. You can use **bold**, ` +
-        `- lists and links." aria-label="Description">${esc(it.desc || '')}` +
-        `</textarea></div>`;
-      if (k === 'task') {
+      const meet = meeting(it),
+        desc = meet || has('desc', it.desc);
+      if (meet) h += notesOf(it);
+      else if (desc)
+        h += part('Description', 'desc', 'Add details. You can use **bold**, - lists and links.');
+      const list = k === 'task' && has('cl', (it.cl || []).length);
+      if (list) {
         const cl = it.cl || [],
           dn = cl.filter((x) => x.d).length;
         h +=
@@ -267,35 +429,38 @@ function wsItemDialog(id, o) {
           `<input type="text" class="ws-cladd" data-a="cladd" placeholder="Add an item and press Enter" ` +
           `aria-label="Add a checklist item"></div>`;
       }
-      h +=
-        `<div class="ws-sec2"><label>Attachments</label><div class="ws-atts">` +
-        att
-          .map(
-            (a, i) =>
-              `<span class="ws-att${missing(a) || projGone(a) ? ' miss' : ''}" title="` +
-              esc(
-                a.t === 'proj'
-                  ? projGone(a)
-                    ? 'This project no longer exists'
-                    : 'Open the project'
-                  : a.t === 'file'
-                    ? missing(a)
-                      ? 'This file no longer exists'
-                      : 'Attached file'
-                    : a.u,
-              ) +
-              `"><button type="button" class="ws-atb" data-a="openatt" data-i="${i}">` +
-              wsIc(a.t === 'file' || a.t === 'proj' ? 'docs' : 'link', 15) +
-              `<span>${esc(attName(a))}</span></button>` +
-              `<button type="button" class="ws-atx" data-a="rmatt" data-i="${i}" aria-label="Remove">` +
-              `${wsIc('x', 12)}</button></span>`,
-          )
-          .join('') +
-        `<button type="button" class="wsbtn" data-a="att">${wsIc('clip', 15)}` +
-        `Attach</button></div></div>`;
-      if (k === 'task' || k === 'ms') {
-        const deps = (it.deps || []).map((d) => WSD.item(d)).filter(Boolean),
-          blocks = editing ? WSD.items().filter((x) => (x.deps || []).includes(id)) : [];
+      const atts = has('att', att.length);
+      if (atts)
+        h +=
+          `<div class="ws-sec2"><label>Attachments</label><div class="ws-atts">` +
+          att
+            .map(
+              (a, i) =>
+                `<span class="ws-att${missing(a) || projGone(a) ? ' miss' : ''}" title="` +
+                esc(
+                  a.t === 'proj'
+                    ? projGone(a)
+                      ? 'This project no longer exists'
+                      : 'Open the project'
+                    : a.t === 'file'
+                      ? missing(a)
+                        ? 'This file no longer exists'
+                        : 'Attached file'
+                      : a.u,
+                ) +
+                `"><button type="button" class="ws-atb" data-a="openatt" data-i="${i}">` +
+                wsIc(a.t === 'file' || a.t === 'proj' ? 'docs' : 'link', 15) +
+                `<span>${esc(attName(a))}</span></button>` +
+                `<button type="button" class="ws-atx" data-a="rmatt" data-i="${i}" aria-label="Remove">` +
+                `${wsIc('x', 12)}</button></span>`,
+            )
+            .join('') +
+          `<button type="button" class="wsbtn" data-a="att">${wsIc('clip', 15)}` +
+          `Attach</button></div></div>`;
+      const deps = (it.deps || []).map((d) => WSD.item(d)).filter(Boolean),
+        blocks = editing ? WSD.items().filter((x) => (x.deps || []).includes(id)) : [],
+        links = k !== 'ev' && has('deps', deps.length || blocks.length);
+      if (links) {
         h +=
           `<div class="ws-sec2"><label>Depends on</label><div class="ws-atts">` +
           deps
@@ -324,6 +489,12 @@ function wsItemDialog(id, o) {
             : '') +
           `</div>`;
       }
+      h += adds([
+        !desc && plus('part', 'Description', 'desc'),
+        k === 'task' && !list && plus('part', 'Checklist', 'cl'),
+        !atts && plus('att', 'Attachment'),
+        k !== 'ev' && !links && plus('dep', 'Depends on'),
+      ]);
       return h;
     };
     function draw() {
@@ -333,11 +504,13 @@ function wsItemDialog(id, o) {
             ? document.activeElement
             : null,
         key = af
-          ? af.dataset.f
-            ? '[data-f="' + af.dataset.f + '"]'
-            : af.dataset.a
-              ? '[data-a="' + af.dataset.a + '"]'
-              : ''
+          ? af.dataset.rt
+            ? '[data-rt="' + af.dataset.rt + '"]'
+            : af.dataset.f
+              ? '[data-f="' + af.dataset.f + '"]'
+              : af.dataset.a
+                ? '[data-a="' + af.dataset.a + '"]'
+                : ''
           : '',
         pos = af && af.selectionStart != null ? af.selectionStart : null;
       const sc = c.querySelector('.ws-dm') ? c.querySelector('.ws-dm').scrollTop : 0;
@@ -388,9 +561,10 @@ function wsItemDialog(id, o) {
         `</div>`;
       if (!can)
         c.querySelectorAll('input,textarea,button[data-a]').forEach((x) => {
-          if (!/close/.test(x.dataset.a || '')) x.disabled = true;
+          if (!/close|mday|mlog/.test(x.dataset.a || '')) x.disabled = true;
         });
       c.querySelectorAll('textarea.ws-ttl,textarea.ws-desc').forEach(fit);
+      tasksIn();
       if (key) {
         const n = c.querySelector(key);
         if (n) {
@@ -452,10 +626,6 @@ function wsItemDialog(id, o) {
           return;
         }
         set({ title: v }, true);
-        return;
-      }
-      if (f === 'desc') {
-        set({ desc: t.value }, true);
         return;
       }
       if (f === 'loc') {
@@ -555,10 +725,8 @@ function wsItemDialog(id, o) {
     });
     function create() {
       flush();
-      const tt = c.querySelector('[data-f="title"]'),
-        dd = c.querySelector('[data-f="desc"]');
+      const tt = c.querySelector('[data-f="title"]');
       if (tt) draft.title = tt.value;
-      if (dd) draft.desc = dd.value;
       const it = cur();
       if (!String(it.title || '').trim()) {
         const t = c.querySelector('[data-f="title"]');
@@ -602,7 +770,10 @@ function wsItemDialog(id, o) {
           WS_EVK.map((x) => ({ v: x[0], t: x[1], dot: x[2], on: (it.ek || 'other') === x[0] })),
           { w: 190 },
         );
-        if (v) set({ ek: v });
+        if (v) {
+          set({ ek: v }, true);
+          findDay();
+        }
       } else if (a === 'rep') {
         const v = await wsMenu(
           btn,
@@ -611,12 +782,16 @@ function wsItemDialog(id, o) {
         );
         if (v !== undefined) {
           const f = v === '-' ? '' : v;
-          if (!f) set({ rr: null });
-          else {
+          if (editing) WSD.setItem(id, WSMT.repeat(it, !!f));
+          if (!f) {
+            day = null;
+            set({ rr: null });
+          } else {
             const p = { f };
             if ((f === 'w' || f === '2w') && !(it.rr && it.rr.d))
               p.d = [WD.dow(WD.day(it.start || WD.today()))];
             rrSet(p);
+            findDay();
           }
         }
       } else if (a === 'who') {
@@ -773,8 +948,45 @@ function wsItemDialog(id, o) {
         close(null);
         return;
       }
+      if (a === 'mday') {
+        day = WSMT.step(it, day, +b.dataset.n) || day;
+        draw();
+        return;
+      }
+      if (a === 'mlog') {
+        close(null);
+        WS.show('calendar');
+        WCAL.showLog();
+        return;
+      }
       if (!can && a !== 'openatt' && a !== 'opendep') return;
+      if (a === 'agall') {
+        set({ desc: WSMT.agenda(it, day), ['ag:' + day]: null });
+        return;
+      }
+      if (a === 'totask') {
+        const title = WSMT.itemText(b.closest('li')),
+          there = WSMT.taskOf(id, title);
+        if (there) {
+          close(null);
+          setTimeout(() => wsItemDialog(there.id), 30);
+          return;
+        }
+        const on = WSMT.dayName(day || WD.day(it.start));
+        WSD.addItem({ k: 'task', title, from: id, desc: `From ${it.title}, ${on}` });
+        toast('Added to Tasks');
+        draw();
+        return;
+      }
       if (a === 'create') return create();
+      if (a === 'part') {
+        open.add(b.dataset.part);
+        draw();
+        const at = { cl: '.ws-cladd', desc: '[data-rt="desc"]' }[b.dataset.part],
+          f = c.querySelector(at || `[data-f="${b.dataset.part}"]`);
+        if (f) f.focus();
+        return;
+      }
       if (a === 'done') {
         const cols = WSD.cfg().cols,
           dc = cols.find((x) => x.dn);
@@ -809,7 +1021,7 @@ function wsItemDialog(id, o) {
         return;
       }
       if (a === 'dup') {
-        const cp = { ...it };
+        const cp = WSMT.blank({ ...it });
         delete cp.id;
         delete cp.done;
         delete cp.ord;
@@ -883,8 +1095,10 @@ function wsItemDialog(id, o) {
             c.contains(af) &&
             /^(INPUT|TEXTAREA)$/.test(af.tagName) &&
             af.type !== 'checkbox'
-          )
+          ) {
+            rt.sync();
             return;
+          }
           draw();
         }
       });

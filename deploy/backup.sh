@@ -14,9 +14,9 @@ rm -f "$BACKUP_DIR"/*.partial
 out="$BACKUP_DIR/aau-typst-$(date +%Y-%m-%d-%H%M).tar.gz"
 tmp="$out.partial"
 rc=0
-# Left out: cache/ and pkgcache/ (rebuilt by themselves) and backups/ (the editor's own daily copies, which would only make this file bigger).
+# Left out: cache/ and pkgcache/ (rebuilt by themselves) backups/ (the editor's own daily copies) and versions/ (the automatic versions), which would only make this file bigger.
 # Everything else is data. Every file the editor writes is replaced atomically, so each file in the archive is whole.
-tar -czf "$tmp" -C "$DATA_DIR" --exclude=./cache --exclude=./pkgcache --exclude=./backups . || rc=$?
+tar -czf "$tmp" -C "$DATA_DIR" --exclude=./cache --exclude=./pkgcache --exclude=./backups --exclude=./versions . || rc=$?
 if [ "$rc" -ge 2 ]; then rm -f "$tmp"; echo "The backup failed (tar exit code $rc)." >&2; exit 1; fi
 # (no "grep -q" here: it would close the pipe early and, with pipefail, make a good archive look broken)
 tar -tzf "$tmp" | grep -x './data.json' >/dev/null || { rm -f "$tmp"; echo "The backup is incomplete (no data.json inside)." >&2; exit 1; }

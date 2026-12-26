@@ -14,7 +14,7 @@ const Y = require('../vendor/libs.js').yjs;
 const { BACKUPS_DIR, DATA_FILE, DOCS_DIR } = require('./config.js');
 const { logErr } = require('./util.js');
 
-let db = { users: {}, sessions: {}, teams: {}, docs: {}, folders: {}, invites: [] };
+let db = { users: {}, sessions: {}, teams: {}, docs: {}, folders: {}, invites: [], trash: {} };
 const docFile = (id) => path.join(DOCS_DIR, id + '.ystate');
 const bkDirs = () => {
   try {
@@ -155,7 +155,7 @@ readDb();
 }
 // plain dictionaries without a prototype: a key such as "__proto__" or "constructor" can never
 // reach anything built in
-for (const k of ['users', 'sessions', 'teams', 'docs', 'folders'])
+for (const k of ['users', 'sessions', 'teams', 'docs', 'folders', 'trash'])
   db[k] = Object.assign(Object.create(null), db[k]);
 if (!Array.isArray(db.invites)) db.invites = [];
 if (!db.act || typeof db.act !== 'object' || Array.isArray(db.act)) db.act = {};

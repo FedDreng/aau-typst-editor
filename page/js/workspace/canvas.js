@@ -15,7 +15,8 @@ Object.assign(WSI, {
   front:
     '<rect x="9" y="9" width="11" height="11" rx="2" fill="currentColor" fill-opacity=".2"/>' +
     '<path d="M5 15V6a1 1 0 0 1 1-1h9"/>',
-  back:
+  // not "back": that is the arrow of the screenplay setup
+  toback:
     '<rect x="4" y="4" width="11" height="11" rx="2"/>' +
     '<rect x="9" y="9" width="11" height="11" rx="2" fill="currentColor" fill-opacity=".2"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -400,7 +401,7 @@ const WCV = (function () {
         JSON.stringify(WSD.cfg().tags),
       );
     }
-    if (k === 'todo') base.push(JSON.stringify(todoList(c)));
+    if (k === 'todo') base.push(WTD.sig(c));
     if (k === 'char') base.push(charSig(c));
     if (k === 'doc') {
       base.push(
@@ -438,67 +439,51 @@ const WCV = (function () {
           ? wsFmtD(String(it.start).slice(0, 10))
           : wsFmtD(String(it.start).slice(0, 10)) + ' ' + String(it.start).slice(11, 16)
         : '';
-    return (
-      `<div class="cv-it ws-tone" style="${wsTone(wsHue(it))}">` +
-      `<div class="cv-ih"><span class="cv-ik">` +
-      (it.k === 'task'
+    const mark =
+      it.k === 'task'
         ? `<button type="button" class="cv-ck${it.done ? ' on' : ''}" data-a="ck" aria-label="` +
           (it.done ? 'Mark as not done' : 'Mark as done') +
           `">${wsIc('check', 11)}</button>`
-        : it.k === 'ms'
-          ? '<i class="cm-dia"></i>'
-          : wsIc('event', 14)) +
-      `${wsKindName(it.k)}</span>` +
-      (col ? `<span class="cv-st"><i class="ws-dot"></i>${esc(col.n)}</span>` : '') +
-      `</div>` +
-      `<div class="cv-it-t${it.done ? ' done' : ''}">${esc(it.title || '(untitled)')}</div>` +
-      `<div class="cv-im">` +
+        : `<i class="cv-ii" title="${wsKindName(it.k)}">` +
+          (it.k === 'ms' ? '<i class="cm-dia"></i>' : wsIc('event', 16)) +
+          `</i>`;
+    const cl = it.cl || [];
+    // the column, only when it says more than the tick does: not for "To do" and "Done"
+    const meta =
+      (col && !it.done && !col.dn && col !== WSD.cfg().cols[0]
+        ? `<span class="cv-st"><i class="ws-dot"></i>${esc(col.n)}</span>`
+        : '') +
       (due
-        ? `<span class="kb-m kb-due ${due.cls}">${wsIc('clock', 13)}` + `${esc(due.label)}</span>`
+        ? `<span class="cv-tdue ${due.cls}">${esc(due.label)}</span>`
         : when
-          ? `<span class="kb-m">${wsIc('clock', 13)}${esc(when)}</span>`
+          ? `<span class="cv-tdue">${esc(when)}</span>`
           : '') +
-      (pri ? `<span class="kb-m kb-pri p${pri}">${wsIc('flag', 13)}</span>` : '') +
-      ((it.cl || []).length
-        ? `<span class="kb-m">${wsIc('check', 13)}` +
-          `${(it.cl || []).filter((x) => x.d).length}/${it.cl.length}</span>`
+      (pri
+        ? `<span class="kb-m kb-pri p${pri}" title="${esc(WS_PRI[pri][1])} priority">` +
+          `${wsIc('flag', 13)}</span>`
+        : '') +
+      (cl.length
+        ? `<span class="kb-m" title="Checklist">${wsIc('check', 13)}` +
+          `${cl.filter((x) => x.d).length}/${cl.length}</span>`
         : '') +
       (it.tags || [])
         .map((t) => tags.find((y) => y.id === t))
         .filter(Boolean)
         .map((t) => `<span class="ws-chip ws-tone" style="${wsTone(t.h)}">${esc(t.n)}</span>`)
         .join('') +
-      `<span class="ws-avs">` +
-      (it.who || [])
-        .slice(0, 3)
-        .map((w) => wsAvatar(w, 18))
-        .join('') +
-      `</span></div></div>`
-    );
-  }
-  /* ---- to-do lists, like Milanote's: a title and items you tick off. Each item is { t: its text,
-     d: 1 when done }, kept in the card's `todos`; the title is its `label`. ---- */
-  const todoList = (c) =>
-    (Array.isArray(c.todos) ? c.todos : []).filter((x) => x && typeof x.t === 'string');
-  function todoHtml(c) {
-    const L = todoList(c),
-      done = L.filter((x) => x.d).length;
+      ((it.who || []).length
+        ? `<span class="ws-avs">` +
+          it.who
+            .slice(0, 3)
+            .map((w) => wsAvatar(w, 18))
+            .join('') +
+          `</span>`
+        : '');
     return (
-      `<div class="cv-tdh"><b class="${c.label ? '' : 'cv-ph'}">${esc(c.label || 'To-do')}</b>` +
-      (L.length ? `<span class="cv-tdn">${done}/${L.length}</span>` : '') +
-      `</div>` +
-      (L.length
-        ? `<ul class="cv-tdl">` +
-          L.map(
-            (x, i) =>
-              `<li class="${x.d ? 'done' : ''}">` +
-              `<button type="button" class="cv-tdc" data-a="tdck" data-i="${i}" role="checkbox" ` +
-              `aria-checked="${x.d ? 'true' : 'false'}" aria-label="Done">` +
-              `${x.d ? wsIc('check', 12) : ''}</button>` +
-              `<span class="cv-tdx">${esc(x.t)}</span></li>`,
-          ).join('') +
-          `</ul>`
-        : `<div class="cv-ph">No items yet</div>`)
+      `<div class="cv-it ws-tone" style="${wsTone(wsHue(it))}">${mark}<div class="cv-ib">` +
+      `<div class="cv-it-t${it.done ? ' done' : ''}">${esc(it.title || '(untitled)')}</div>` +
+      (meta ? `<div class="cv-im">${meta}</div>` : '') +
+      `</div></div>`
     );
   }
   /* ---- characters from a screenplay: a live view of a character in a .final file of another
@@ -619,13 +604,6 @@ const WCV = (function () {
     if (!lkRecSet(i.L, c.file, 'characters', c.rid, patch))
       toast('The script could not be changed');
   }
-  // One line of a pasted list (or of a note made into a list) → { t, d }. Bullets, numbers and
-  // [ ] / [x] boxes in front are dropped; [x] means done.
-  const todoLine = (line) => {
-    const m = /^\s*(?:[-*•+]|\d+[.)])?\s*(?:\[([ xX])\]\s*)?(.*)$/.exec(line);
-    const t = m[2].replace(/\s+/g, ' ').trim();
-    return /x/i.test(m[1] || '') ? { t, d: 1 } : { t };
-  };
   function inner(c, k) {
     if (k === 'note' || k === 'card' || k === 'plain')
       return (
@@ -680,7 +658,6 @@ const WCV = (function () {
       );
     }
     if (k === 'item') return itemInner(c);
-    if (k === 'todo') return todoHtml(c);
     if (k === 'char') return charHtml(c);
     if (k === 'board') {
       const ks = kids(c.id),
@@ -736,7 +713,8 @@ const WCV = (function () {
                     : k === 'board'
                       ? BW
                       : 220),
-      h = c.height || (k === 'group' ? 320 : k === 'img' ? 200 : 60);
+      // a task card is as tall as what is on it, also the older ones, which were made taller
+      h = k === 'item' ? 0 : c.height || (k === 'group' ? 320 : k === 'img' ? 200 : 60);
     if (k === 'board')
       return (
         `left:${c.x || 0}px;top:${c.y || 0}px;width:${BW}px;height:${BH}` +
@@ -789,11 +767,16 @@ const WCV = (function () {
       (sel.has(c.id) ? ' sel' : '') +
       (editId === c.id ? ' editing' : '');
     el.style.cssText = cardCss(c, k);
+    if (k === 'todo') {
+      WTD.draw(el, c);
+      return;
+    }
     el.innerHTML = inner(c, k);
     if (k === 'img') loadImg(el, c);
     if (k === 'char') loadCharPic(el, c);
   }
   /* ---- what is on the board ---- */
+  const rowDrag = () => !!(drag && drag.kind === 'row' && drag.go);
   function sync() {
     if (!world) return;
     if (cvWantBoard && WSD.card(cvWantBoard)) {
@@ -829,8 +812,16 @@ const WCV = (function () {
         el.style.left = (c.x || 0) + 'px';
         el.style.top = (c.y || 0) + 'px';
         el._k = k;
+        // a list also shows what others change while you type in it
+        if (k === 'todo' && !rowDrag()) {
+          const sg = sigOf(c, k);
+          if (el._sig !== sg) WTD.draw(el, c);
+          el._sig = sg;
+        }
         continue;
       }
+      // an item is being dragged: the lists are drawn again when it is let go
+      if (k === 'todo' && rowDrag()) continue;
       const sg = sigOf(c, k);
       if (el._sig !== sg || el._k !== k) {
         fill(el, c, k);
@@ -1031,7 +1022,7 @@ const WCV = (function () {
       const e = WSD.edge(selE);
       if (!e) return '';
       return (
-        swatch(e.color, 'ecolor') +
+        colorBtn(e.color, 'ecolor') +
         `<i class="cv-sep"></i><button type="button" class="cv-b` +
         (e.toEnd === 'none' && e.fromEnd !== 'arrow' ? ' on' : '') +
         `" data-a="earrow" data-v="none" title="Line">${wsIc('minus', 16)}` +
@@ -1064,7 +1055,7 @@ const WCV = (function () {
         `</span>` +
         `<button type="button" class="cv-b" data-a="fs" title="Text size">Aa</button>` +
         `<i class="cv-sep"></i>`;
-    if (allCol) h += swatch(one ? one.color : '', 'color') + '<i class="cv-sep"></i>';
+    if (allCol) h += colorBtn(one ? one.color : '', 'color') + '<i class="cv-sep"></i>';
     if (one && k === 'link')
       h +=
         `<button type="button" class="cv-b" data-a="editlink" title="Edit link">` +
@@ -1097,9 +1088,7 @@ const WCV = (function () {
     if (one && (k === 'note' || k === 'card' || k === 'plain'))
       h +=
         `<button type="button" class="cv-b" data-a="edit" title="Edit text (Enter)">` +
-        `${wsIc('edit', 16)}</button>` +
-        `<button type="button" class="cv-b" data-a="totodo" ` +
-        `title="Make it a to-do list: one item per line">${wsIc('todo', 16)}</button>`;
+        `${wsIc('edit', 16)}</button>`;
     if (one && k === 'char')
       h +=
         `<button type="button" class="cv-b" data-a="edit" title="Edit the details (Enter)">` +
@@ -1108,26 +1097,41 @@ const WCV = (function () {
         `${wsIc('open', 16)}</button>`;
     if (one && k === 'todo')
       h +=
-        `<button type="button" class="cv-b" data-a="edit" title="Edit the list (Enter)">` +
-        `${wsIc('edit', 16)}</button>`;
-    if (one)
-      h +=
-        `<button type="button" class="cv-b" data-a="connect" title="Connect to another card">` +
-        `${wsIc('dep', 16)}</button>`;
+        `<button type="button" class="cv-b" data-a="edit" title="Add an item (Enter)">` +
+        `${wsIc('plus', 16)}</button>`;
     if (ids.length > 1)
       h +=
         `<button type="button" class="cv-b" data-a="group" title="Put these in a group (${wsKbd('Ctrl')}+G)">` +
         `${wsIc('group', 16)}</button>`;
     h +=
-      `<button type="button" class="cv-b" data-a="dup" title="Duplicate (${wsKbd('Ctrl')}+D)">` +
-      `${wsIc('copy', 16)}</button>` +
-      `<button type="button" class="cv-b" data-a="front" title="Bring to front">` +
-      `${wsIc('front', 16)}</button>` +
-      `<button type="button" class="cv-b" data-a="back" title="Send to back">` +
-      `${wsIc('back', 16)}</button>` +
+      `<button type="button" class="cv-b" data-a="cmore" title="More: copy, connect, order…" ` +
+      `aria-label="More">${wsIc('more', 16)}</button>` +
       `<button type="button" class="cv-b dg" data-a="del" title="Delete">` +
       `${wsIc('trash', 16)}</button>`;
     return h;
+  }
+  // One button for the colour, which opens the choices. `a`: 'color' (cards) or 'ecolor' (a line)
+  const colorBtn = (cur, a) =>
+    `<button type="button" class="cv-b" data-a="palette" data-v="${a}" title="Colour" ` +
+    `aria-label="Colour"><i class="cv-cd ws-tone${cur ? '' : ' none'}" style="${toneOf(cur)}">` +
+    `</i></button>`;
+  function openPalette(btn, a) {
+    const node = document.createElement('div'),
+      c = a === 'ecolor' ? WSD.edge(selE) : sel.size === 1 ? WSD.card([...sel][0]) : null;
+    node.className = 'cv-pal';
+    node.innerHTML = swatch((c && c.color) || '', a);
+    node.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-v]');
+      if (!b) return;
+      wsFloatClose();
+      WSD.stopUndo();
+      if (a === 'color') recolor(b.dataset.v);
+      else {
+        WSD.setEdge(selE, { color: b.dataset.v || null });
+        sync();
+      }
+    });
+    wsFloat(btn, node, { minW: 10 });
   }
   let ctxSig = '';
   function placeCtx() {
@@ -1234,7 +1238,7 @@ const WCV = (function () {
       el = els.get(id);
     if (!c || !el || !WS.canEdit()) return;
     const k = kindOf(c);
-    if (k === 'todo') return editTodo(id, isNew, at);
+    if (k === 'todo') return typeIn({ cid: id, rid: at || WTD.ADD, pos: null }, isNew);
     if (k === 'char') return editChar(id);
     if (k === 'group') return editLabel(id);
     if (k === 'link') return editLink(id);
@@ -1294,216 +1298,61 @@ const WCV = (function () {
     ta.setSelectionRange(ta.value.length, ta.value.length);
     grow();
   }
-  // Edits a to-do list in place: Enter starts the next item (Enter on an empty last item finishes),
-  // Backspace at the start of an item joins it to the one above, Delete at the end joins the next
-  // one, the arrow keys move between items, and a pasted list becomes one item per line. Escape,
-  // Ctrl+Enter or clicking elsewhere finishes. `at`: the number of the item to put the cursor in.
-  function editTodo(id, isNew, at) {
-    const c = WSD.card(id),
-      el = els.get(id);
-    commitEdit();
-    editId = id;
-    editNew = !!isNew;
-    el.classList.add('editing');
-    const ed = document.createElement('div');
-    ed.className = 'cv-tde';
-    ed.innerHTML =
-      `<input class="cv-tdti" type="text" placeholder="To-do" maxlength="80" ` +
-      `aria-label="Title of the list"><div class="cv-tdl"></div>` +
-      `<div class="cv-tdhelp">Enter: next item · Esc: done</div>`;
-    const ti = ed.querySelector('.cv-tdti'),
-      list = ed.querySelector('.cv-tdl');
-    ti.value = c.label || '';
-    el.innerHTML = '';
-    el.appendChild(ed);
-    const rows = () => [...list.children],
-      taOf = (r) => r.querySelector('textarea');
-    const grow = (ta) => {
-      ta.style.height = 'auto';
-      ta.style.height = ta.scrollHeight + 'px';
-      later();
-    };
-    const setDone = (r, d) => {
-      r.classList.toggle('done', !!d);
-      const b = r.firstChild;
-      b.setAttribute('aria-checked', d ? 'true' : 'false');
-      b.innerHTML = d ? wsIc('check', 12) : '';
-    };
-    const addRow = (after, t = '', d = false) => {
-      const r = document.createElement('div');
-      r.className = 'cv-tdr';
-      r.innerHTML =
-        `<button type="button" class="cv-tdc" data-a="tdeck" role="checkbox" aria-label="Done">` +
-        `</button><textarea class="cv-tdta" rows="1" aria-label="Item"></textarea>`;
-      taOf(r).value = t;
-      setDone(r, d);
-      if (after) after.after(r);
-      else list.appendChild(r);
-      grow(taOf(r));
-      return r;
-    };
-    const focusAt = (r, pos) => {
-      const ta = taOf(r),
-        p = pos == null ? ta.value.length : pos;
-      ta.focus();
-      ta.setSelectionRange(p, p);
-    };
-    for (const x of todoList(c)) addRow(null, x.t, x.d);
-    if (!list.children.length) addRow(null);
-    ed._read = () => ({
-      label: ti.value.replace(/\s+/g, ' ').trim().slice(0, 80),
-      todos: rows()
-        .map((r) => ({
-          t: taOf(r).value.replace(/\s+/g, ' ').trim(),
-          d: r.classList.contains('done'),
-        }))
-        .filter((x) => x.t)
-        .map((x) => (x.d ? { t: x.t, d: 1 } : { t: x.t })),
-    });
-    // saved while typing too, so others see it, like a note
-    let st = 0;
-    const soon = () => {
-      clearTimeout(st);
-      st = setTimeout(() => {
-        if (editId !== id || !ed.isConnected) return;
-        const v = ed._read();
-        if (v.todos.length || v.label) WSD.setCard(id, { label: v.label || null, todos: v.todos });
-      }, 900);
-    };
-    ed._stop = () => clearTimeout(st);
-    const finish = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      commitEdit();
-    };
-    ed.addEventListener('input', (e) => {
-      if (e.target.matches('textarea')) grow(e.target);
-      soon();
-    });
-    ed.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-a="tdeck"]');
-      if (!b) return;
-      const r = b.closest('.cv-tdr');
-      setDone(r, !r.classList.contains('done'));
-      soon();
-      focusAt(r);
-    });
-    // clicks inside the list are for the list, not for moving the card
-    ed.addEventListener('pointerdown', (e) => e.stopPropagation());
-    ti.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) finish(e);
-      else if (e.key === 'Enter' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        focusAt(rows()[0], 0);
-      }
-    });
-    list.addEventListener('keydown', (e) => {
-      const ta = e.target.closest('textarea');
-      if (!ta) return;
-      const r = ta.parentNode,
-        v = ta.value,
-        a = ta.selectionStart,
-        b = ta.selectionEnd,
-        prev = r.previousElementSibling,
-        next = r.nextElementSibling;
-      if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) finish(e);
-      else if (e.key === 'Enter') {
-        e.preventDefault();
-        if (!v.trim() && !next && prev) {
-          r.remove();
-          finish(e);
-          return;
-        }
-        const nr = addRow(r, v.slice(b).trimStart());
-        ta.value = v.slice(0, a).trimEnd();
-        grow(ta);
-        focusAt(nr, 0);
-        soon();
-      } else if (e.key === 'Backspace' && a === 0 && b === 0 && prev) {
-        e.preventDefault();
-        const pt = taOf(prev),
-          pos = pt.value.length;
-        pt.value += v;
-        r.remove();
-        grow(pt);
-        focusAt(prev, pos);
-        soon();
-      } else if (e.key === 'Delete' && a === v.length && b === a && next) {
-        e.preventDefault();
-        ta.value += taOf(next).value;
-        next.remove();
-        grow(ta);
-        focusAt(r, a);
-        soon();
-      } else if (e.key === 'ArrowUp' && a === 0 && b === 0) {
-        e.preventDefault();
-        if (prev) focusAt(prev);
-        else ti.focus();
-      } else if (e.key === 'ArrowDown' && a === v.length && b === a && next) {
-        e.preventDefault();
-        focusAt(next, 0);
-      }
-    });
-    list.addEventListener('paste', (e) => {
-      const ta = e.target.closest('textarea'),
-        txt = e.clipboardData && e.clipboardData.getData('text/plain');
-      if (!ta || !txt || !/\n/.test(txt.trim())) return;
-      e.preventDefault();
-      const items = txt
-        .split(/\r?\n/)
-        .map(todoLine)
-        .filter((x) => x.t);
-      if (!items.length) return;
-      const v = ta.value,
-        before = v.slice(0, ta.selectionStart),
-        rest = v.slice(ta.selectionEnd);
-      let r = ta.parentNode;
-      // at the end of an item that has text, the list goes in after it; else its first line goes
-      // where the cursor is
-      if (before.trim() && !rest.trim()) {
-        ta.value = before;
-        for (const x of items) r = addRow(r, x.t, x.d);
-      } else {
-        ta.value = before + items[0].t;
-        if (items[0].d) setDone(r, true);
-        grow(ta);
-        for (const x of items.slice(1)) r = addRow(r, x.t, x.d);
-      }
-      taOf(r).value += rest;
-      focusAt(r, taOf(r).value.length - rest.length);
-      soon();
-    });
-    ed.addEventListener('focusout', () =>
-      setTimeout(() => {
-        if (editId === id && ed.isConnected && !ed.contains(document.activeElement)) commitEdit();
-      }, 80),
-    );
-    if (!isNew) WSD.stopUndo();
-    WSD.hold(120000);
-    paintSel();
-    const rs = rows();
-    focusAt(rs[at != null && rs[at] ? at : rs.length - 1]);
-  }
   // Makes the selected note a to-do list: one item per line.
   function noteToTodo(id) {
     const c = WSD.card(id);
     if (!c || c.type !== 'text') return;
-    const todos = String(c.text || '')
-      .split(/\r?\n/)
-      .map(todoLine)
-      .filter((x) => x.t);
+    const todos = WTD.parseAll(c.text);
     WSD.setCard(id, {
       type: 'todo',
       todos,
       style: null,
       text: null,
       fs: null,
-      width: Math.max(c.width || 0, 240),
+      height: 60,
+      width: Math.max(c.width || 0, 280),
     });
     const el = els.get(id);
     if (el) el._sig = '';
     sync();
   }
+  // Puts the cursor in a to-do list: `at` is { cid: the card, rid: the item, pos: the letter }.
+  function typeIn(at, isNew) {
+    if (!WS.canEdit() || !els.get(at.cid)) return;
+    if (editId !== at.cid) {
+      commitEdit();
+      editId = at.cid;
+      editNew = !!isNew;
+      els.get(editId).classList.add('editing');
+      if (!isNew) WSD.stopUndo();
+      WSD.hold(120000);
+    }
+    WTD.focus(at.cid, at.rid, at.pos);
+    paintSel();
+  }
+  // Stops typing in a list when the cursor has left it (not while something is being pressed).
+  function listBlurred() {
+    const c = editId && WSD.card(editId),
+      el = editId && els.get(editId);
+    if (!c || c.type !== 'todo' || drag) return;
+    if (!el || !el.contains(document.activeElement)) commitEdit();
+  }
+  WTD.view({
+    el: (id) => els.get(id),
+    zoom: () => V.z,
+    later: () => later(),
+    blurred: listBlurred,
+    finish() {
+      commitEdit();
+      if (vp) vp.focus({ preventScroll: true });
+    },
+    redraw(id) {
+      const el = els.get(id);
+      if (!el || !world) return;
+      el._sig = '';
+      sync();
+    },
+  });
   function commitEdit() {
     if (!editId) return;
     const id = editId,
@@ -1512,20 +1361,13 @@ const WCV = (function () {
     editNew = false;
     const c = WSD.card(id),
       el = els.get(id),
-      ta = el && el.querySelector('.cv-ta'),
-      ed = el && el.querySelector('.cv-tde');
-    if (ed) {
-      ed._stop();
-      const v = ed._read();
-      if (c && isNew && !v.todos.length && !v.label) WSD.delCards([id]);
-      else if (c) {
-        const p = {};
-        if (v.label !== (c.label || '')) p.label = v.label || null;
-        if (JSON.stringify(v.todos) !== JSON.stringify(todoList(c))) p.todos = v.todos;
-        if (Object.keys(p).length) WSD.setCard(id, p);
-      }
+      ta = el && el.querySelector('.cv-ta');
+    if (c && c.type === 'todo') {
+      WTD.leave();
+      const now = WSD.card(id);
+      if (now && isNew && !now.label && !WTD.rows(now).length) WSD.delCards([id]);
       WSD.hold(500);
-      el._sig = '';
+      if (el) el._sig = '';
       sync();
       return;
     }
@@ -1618,8 +1460,11 @@ const WCV = (function () {
     );
   }
   function newTodo(pos) {
-    const p = pos ? { x: snap(pos.x - 130), y: snap(pos.y - 24) } : spot(260, 120);
-    return add({ type: 'todo', todos: [], x: p.x, y: p.y, width: 260, height: 60 }, { edit: true });
+    const p = pos ? { x: snap(pos.x - 150), y: snap(pos.y - 24) } : spot(300, 140);
+    return add(
+      { type: 'todo', color: '6', x: p.x, y: p.y, width: 300, height: 60 },
+      { edit: true },
+    );
   }
   function newGroup(pos) {
     const p = pos ? { x: snap(pos.x - 240), y: snap(pos.y - 30) } : spot(480, 320);
@@ -1877,7 +1722,7 @@ const WCV = (function () {
     wsMenu(
       anchor || host.querySelector('[data-a="t-task"]') || vp,
       [
-        { v: '__task', t: 'New task…', ic: 'plus' },
+        { v: '__task', t: 'New task', ic: 'plus', k: 'K' },
         { v: '__many', t: 'Several tasks…', ic: 'task' },
         { v: '__ms', t: 'New milestone…', ic: 'ms' },
         { v: '__ev', t: 'New event…', ic: 'event' },
@@ -1898,15 +1743,101 @@ const WCV = (function () {
     ).then(async (v) => {
       if (!v) return;
       if (v === '__many') return newTasks(pos);
-      if (v === '__task' || v === '__ms' || v === '__ev') {
-        const id = await wsItemDialog(null, {
-          k: v === '__task' ? 'task' : v === '__ms' ? 'ms' : 'ev',
-        });
+      if (v === '__task') return typeTask(pos);
+      if (v === '__ms' || v === '__ev') {
+        const id = await wsItemDialog(null, { k: v === '__ms' ? 'ms' : 'ev' });
         if (id && typeof id === 'string') newItemCard(id, pos);
         return;
       }
       newItemCard(v, pos);
     });
+  }
+  /* ---- typing tasks straight onto the canvas ---- */
+  // An empty task card to type in. Enter makes the task and goes on with the next one under it,
+  // Enter on an empty one, Escape or clicking elsewhere finishes. A pasted list makes a task of
+  // each line.
+  let typing = null; // ends it, when there is one
+  function typeTask(pos) {
+    if (!WS.canEdit()) {
+      toast('This project is view-only');
+      return;
+    }
+    commitEdit();
+    if (typing) typing();
+    const p = pos ? { x: snap(pos.x - 140), y: snap(pos.y - 24) } : spot(280, 90),
+      el = document.createElement('div');
+    el.className = 'cv-card cv-item cv-newtask editing';
+    el.innerHTML =
+      `<i class="cv-ck"></i><textarea class="cv-ta" rows="1" aria-label="New task" ` +
+      `placeholder="What needs to be done?"></textarea>`;
+    const ta = el.querySelector('textarea');
+    const place = () => {
+      el.style.cssText = `left:${p.x}px;top:${p.y}px;width:280px;z-index:2000000000`;
+      ta.style.height = 'auto';
+      ta.style.height = ta.scrollHeight + 'px';
+    };
+    const make = (title) => {
+      WSD.stopUndo();
+      let id = null;
+      WSD.batch(() => {
+        const ref = WSD.addItem({ k: 'task', title: title.slice(0, 200) });
+        id =
+          ref &&
+          WSD.addCard({
+            type: 'item',
+            ref,
+            x: p.x,
+            y: p.y,
+            width: 280,
+            height: 60,
+            z: nextZ(),
+            ...(cur ? { bd: cur } : {}),
+          });
+      });
+      sync();
+      const r = id && rectOf(id);
+      if (r) p.y = Math.ceil((p.y + r.h + 12) / SNAP) * SNAP;
+    };
+    const end = () => {
+      if (typing !== end) return;
+      typing = null;
+      const v = ta.value.trim();
+      ta.value = '';
+      el.remove();
+      if (v) make(v);
+    };
+    typing = end;
+    ta.addEventListener('input', place);
+    ta.addEventListener('keydown', (e) => {
+      if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const v = ta.value.trim();
+      if (e.key === 'Escape' || !v) {
+        end();
+        vp.focus({ preventScroll: true });
+        return;
+      }
+      ta.value = '';
+      make(v);
+      place();
+    });
+    ta.addEventListener('paste', (e) => {
+      const L = WTD.parseAll(e.clipboardData && e.clipboardData.getData('text/plain'));
+      if (L.length < 2) return;
+      e.preventDefault();
+      for (const x of L) make(x.t);
+      place();
+    });
+    ta.addEventListener('blur', () => setTimeout(end, 80));
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('dblclick', (e) => e.stopPropagation());
+    cL.appendChild(el);
+    sel = new Set();
+    selE = null;
+    paintSel();
+    place();
+    ta.focus({ preventScroll: true });
   }
   /* ---- several tasks at once ---- */
   // Asks for task names, one per line (a pasted list works too, bullets are dropped).
@@ -1956,7 +1887,7 @@ const WCV = (function () {
     const titles = await askTaskTitles();
     if (!titles) return;
     const W = 280,
-      H = 90,
+      H = 44,
       GAP = 16,
       col = colId && WSD.card(colId) ? rectOf(colId) : null;
     const p = col
@@ -2090,15 +2021,25 @@ const WCV = (function () {
       ))
     )
       return;
+    const left = all
+      .map((id) => WSD.card(id))
+      .filter((c) => c.type === 'todo')
+      .reduce((n, c) => n + WTD.rows(c).filter((r) => r.ref).length, 0);
     WSD.delCards(all);
     sel = new Set();
     sync();
+    if (left)
+      toast(
+        left === 1
+          ? 'Its task is still in Tasks'
+          : 'The ' + left + ' tasks in it are still in Tasks',
+      );
   }
   function cloneSet(ids0, dx, dy) {
     const ids = [...descend(ids0)],
       set = new Set(ids);
     return insertClones(
-      ids.map((id) => ({ ...WSD.card(id) })),
+      ids.map((id) => WTD.snapshot(WSD.card(id))),
       WSD.edges()
         .filter((e) => set.has(e.fromNode) && set.has(e.toNode))
         .map((e) => ({ ...e })),
@@ -2193,6 +2134,7 @@ const WCV = (function () {
       crumbs();
       return;
     }
+    if (typing) typing();
     if (editId)
       try {
         commitEdit();
@@ -2365,7 +2307,14 @@ const WCV = (function () {
     }
     if (e.pointerType === 'mouse' && e.button > 2) return;
     const t = e.target;
-    if (editId && !t.closest('.cv-ta')) commitEdit();
+    const onCard = t.closest('.cv-card');
+    // a press inside the list you are typing in keeps it open: it may put the cursor elsewhere
+    if (
+      editId &&
+      !t.closest('.cv-ta') &&
+      !(onCard && onCard.dataset.id === editId && kindOf(WSD.card(editId)) === 'todo')
+    )
+      commitEdit();
     if (t.closest('.cv-ctx,.cv-tools,.cv-zoom,.cv-mini,.cv-empty button')) return;
     if (e.button === 1 || (e.button === 0 && (space || tool === 'hand'))) {
       e.preventDefault();
@@ -2413,7 +2362,22 @@ const WCV = (function () {
       if (e.shiftKey || e.ctrlKey || e.metaKey) selectCard(id, true);
       else if (!sel.has(id) || selE) selectCard(id, false);
       if (t.closest('a,button') && !t.closest('.cv-open')) return;
+      const grip = t.closest('[data-tdg]');
+      if (grip) {
+        e.preventDefault();
+        drag = {
+          kind: 'row',
+          sx: e.clientX,
+          sy: e.clientY,
+          cid: id,
+          rid: grip.closest('[data-r]').dataset.r,
+          go: false,
+        };
+        return;
+      }
       startMove(e, card);
+      // let go without dragging: the cursor goes where you pressed
+      if (drag && !drag.add) drag.text = WTD.hit(t, e, id);
       return;
     }
     if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
@@ -2494,9 +2458,14 @@ const WCV = (function () {
       if (d.kind !== 'pan' && d.kind !== 'marquee') {
         vp.classList.add('dragging');
         placeCtx();
+        if (d.kind === 'row') WTD.dragStart(d);
       }
     }
     if (e.preventDefault) e.preventDefault();
+    if (d.kind === 'row') {
+      WTD.dragMove(d, e);
+      return;
+    }
     if (d.kind === 'pan') {
       V.x = d.vx + dx;
       V.y = d.vy + dy;
@@ -2708,6 +2677,13 @@ const WCV = (function () {
         connect = null;
         edges();
       }
+      if (d.text && e.type === 'pointerup') typeIn(d.text);
+      listBlurred();
+      return;
+    }
+    if (d.kind === 'row') {
+      WTD.dragEnd(d);
+      listBlurred();
       return;
     }
     if (d.kind === 'move' && d.dt) {
@@ -2781,7 +2757,7 @@ const WCV = (function () {
     }
     const card = t.closest('.cv-card');
     if (card) {
-      if (t.closest('a,button,.cv-ta,.cv-tde')) return;
+      if (t.closest('a,button,.cv-ta')) return;
       const id = card.dataset.id,
         c = WSD.card(id);
       sel = new Set([id]);
@@ -2791,8 +2767,7 @@ const WCV = (function () {
         openCard(c);
         return;
       }
-      const li = t.closest('.cv-tdl li');
-      startEdit(id, false, li ? [...li.parentNode.children].indexOf(li) : null);
+      if (editId !== id) startEdit(id, false);
       return;
     }
     if (t.closest('.cv-ctx,.cv-tools,.cv-zoom,.cv-mini,.cv-empty button')) return;
@@ -2835,10 +2810,10 @@ const WCV = (function () {
     const a = b.dataset.a,
       v = b.dataset.v;
     const one = [...sel][0];
-    if (a === 'color') recolor(v);
-    else if (a === 'ecolor') {
-      WSD.setEdge(selE, { color: v || null });
-      sync();
+    if (a === 'palette') openPalette(b, v);
+    else if (a === 'cmore') {
+      const q = b.getBoundingClientRect();
+      cardMenu(q.left, q.bottom + 6, one);
     } else if (a === 'earrow') {
       WSD.setEdge(
         selE,
@@ -2852,12 +2827,8 @@ const WCV = (function () {
     } else if (a === 'elabel') editEdgeLabel(selE);
     else if (a === 'edel') delSel();
     else if (a === 'del') delSel();
-    else if (a === 'dup') dupSel();
-    else if (a === 'front') order(true);
-    else if (a === 'back') order(false);
     else if (a === 'group') groupSel();
     else if (a === 'edit') startEdit(one);
-    else if (a === 'totodo') noteToTodo(one);
     else if (a === 'editlabel') editLabel(one);
     else if (a === 'coltasks') newTasks(null, one);
     else if (a === 'editlink') editLink(one);
@@ -2881,37 +2852,17 @@ const WCV = (function () {
         n = cur < 16 ? 18 : cur < 20 ? 24 : cur < 28 ? 32 : 0;
       WSD.setCard(one, { fs: n || null });
       sync();
-    } else if (a === 'connect' && one) {
-      connect = { from: one, side: null, armed: true };
-      toast('Click the card you want to connect to');
-      vp.classList.add('connecting');
     }
   }
   function cardClick(e) {
     const card = e.target.closest('.cv-card');
     if (!card || performance.now() < suppress) return;
     WSD.stopUndo();
-    const tk = e.target.closest('[data-a="tdck"]');
-    if (tk && WS.canEdit()) {
-      const c = WSD.card(card.dataset.id),
-        L = c ? todoList(c).map((x) => ({ ...x })) : [],
-        x = L[+tk.dataset.i];
-      if (!x) return;
-      if (x.d) delete x.d;
-      else x.d = 1;
-      WSD.setCard(c.id, { todos: L });
-      return;
-    }
+    if (WTD.click(e, card.dataset.id)) return;
     const ck = e.target.closest('[data-a="ck"]');
     if (ck && WS.canEdit()) {
-      const c = WSD.card(card.dataset.id),
-        it = c && WSD.item(c.ref);
-      if (!it) return;
-      const cols = WSD.cfg().cols,
-        dc = cols.find((x) => x.dn);
-      if (it.done) WSD.moveTask(it.id, (cols.find((x) => !x.dn) || cols[0]).id, 1e9);
-      else if (dc) WSD.moveTask(it.id, dc.id, 1e9);
-      else WSD.setItem(it.id, { done: Date.now(), prog: 100 });
+      const c = WSD.card(card.dataset.id);
+      if (c) WSD.tick(c.ref);
       return;
     }
     if (e.target.closest('[data-a="open"]')) {
@@ -3001,7 +2952,7 @@ const WCV = (function () {
           { v: 'edit', t: 'Edit text', ic: 'edit', k: 'Enter' },
           { v: 'totodo', t: 'Make it a to-do list', ic: 'todo' },
         );
-      if (can && k === 'todo') L.push({ v: 'edit', t: 'Edit the list', ic: 'edit', k: 'Enter' });
+      if (can && k === 'todo') L.push({ v: 'edit', t: 'Add an item', ic: 'plus', k: 'Enter' });
       if (k === 'char') {
         if (can) L.push({ v: 'edit', t: 'Edit the details', ic: 'edit', k: 'Enter' });
         L.push({ v: 'open', t: 'Open the script', ic: 'open' });
@@ -3049,7 +3000,7 @@ const WCV = (function () {
       L.push(
         { sep: 1 },
         { v: 'front', t: 'Bring to front', ic: 'front' },
-        { v: 'back', t: 'Send to back', ic: 'back' },
+        { v: 'back', t: 'Send to back', ic: 'toback' },
         { sep: 1 },
         {
           v: 'del',
@@ -3142,6 +3093,8 @@ const WCV = (function () {
       L.push(
         { v: 'note', t: 'New note here', ic: 'note' },
         { v: 'text', t: 'New text here', ic: 'text' },
+        { v: 'todo', t: 'New to-do list here', ic: 'todo' },
+        { v: 'task', t: 'New task here', ic: 'task' },
         { v: 'link', t: 'Add a link…', ic: 'link' },
         { v: 'group', t: 'New group', ic: 'group' },
         { v: 'column', t: 'New column', ic: 'cols' },
@@ -3149,7 +3102,7 @@ const WCV = (function () {
         { sep: 1 },
         { v: 'doc', t: 'Add a project…', ic: 'docs' },
         { v: 'img', t: 'Upload pictures or files…', ic: 'image' },
-        { v: 'item', t: 'Add a task, milestone or event…', ic: 'task' },
+        { v: 'item', t: 'Add a milestone, event or existing task…', ic: 'task' },
         { sep: 1 },
       );
     if (can && clip) L.push({ v: 'paste', t: 'Paste here', ic: 'copy2', k: wsKbd('Ctrl') + '+V' });
@@ -3162,6 +3115,8 @@ const WCV = (function () {
     WSD.stopUndo();
     if (v === 'note') newNote(p);
     else if (v === 'text') newNote(p, 'text');
+    else if (v === 'todo') newTodo(p);
+    else if (v === 'task') typeTask(p);
     else if (v === 'link') newLink(p);
     else if (v === 'group') newGroup(p);
     else if (v === 'column') newColumn(p);
@@ -3212,12 +3167,6 @@ const WCV = (function () {
   }
   /* ---- clipboard: cards copied here paste back as cards; plain text and pictures from elsewhere
      become notes and pictures ---- */
-  // a to-do list as Markdown: its title, then "- [ ] item" / "- [x] item"
-  const todoMd = (c) =>
-    (c.label ? c.label + '\n' : '') +
-    todoList(c)
-      .map((x) => (x.d ? '- [x] ' : '- [ ] ') + x.t)
-      .join('\n');
   const charText = (c) => {
     const i = charInfo(c);
     return [i.nm || c.name, i.rec && i.rec.desc, i.rec && i.rec.notes].filter(Boolean).join('\n\n');
@@ -3236,14 +3185,14 @@ const WCV = (function () {
               : c.type === 'item'
                 ? (WSD.item(c.ref) || {}).title || ''
                 : c.type === 'todo'
-                  ? todoMd(c)
+                  ? WTD.md(c)
                   : c.type === 'char'
                     ? charText(c)
                     : '';
   function copySel() {
     const ids = descend(withContents([...sel].filter((id) => WSD.card(id))));
     if (!ids.size) return null;
-    const cards = [...ids].map((id) => ({ ...WSD.card(id) })),
+    const cards = [...ids].map((id) => WTD.snapshot(WSD.card(id))),
       edges2 = WSD.edges()
         .filter((e) => ids.has(e.fromNode) && ids.has(e.toNode))
         .map((e) => ({ ...e }));
@@ -3267,7 +3216,7 @@ const WCV = (function () {
     WSD.batch(() => {
       const ids0 = new Set(cards.map((c) => c.id));
       for (const c of cards) {
-        const f = { ...c };
+        const f = WTD.forCopy({ ...c });
         delete f.id;
         if (ids0.has(bdOf(c))) {
           f.x = c.x || 0;
@@ -3616,7 +3565,7 @@ const WCV = (function () {
         n.label = c.label || '';
       } else if (c.type === 'todo') {
         n.type = 'text';
-        n.text = todoMd(c);
+        n.text = WTD.md(c);
       } else if (c.type === 'char') {
         n.type = 'text';
         const t = charText(c).split('\n');
@@ -3902,7 +3851,7 @@ const WCV = (function () {
           return true;
         }
         if (lk === 'k') {
-          pickItem();
+          typeTask();
           return true;
         }
       }
@@ -4012,8 +3961,8 @@ const WCV = (function () {
           `a picture or file">${wsIc('image', 18)}</button>` +
           `<button type="button" class="cv-tb" data-a="t-doc" title="Project (D)" aria-label="Add a project">` +
           `${wsIc('docs', 18)}</button>` +
-          `<button type="button" class="cv-tb" data-a="t-task" title="Task, milestone or event (K)" aria-label="Add ` +
-          `a task">${wsIc('task', 18)}</button>`
+          `<button type="button" class="cv-tb" data-a="t-task" title="Task (K), milestone or event" ` +
+          `aria-label="Add a task">${wsIc('task', 18)}</button>`
         : '') +
       `</div>` +
       `<div class="cv-mini"${showMini ? '' : ' hidden'}><canvas aria-hidden="true"></canvas></div>` +
@@ -4214,6 +4163,8 @@ const WCV = (function () {
     unspace();
   }
   function reset() {
+    typing = null;
+    WTD.reset();
     for (const { url } of imgUrls.values()) URL.revokeObjectURL(url);
     imgUrls.clear();
     els.clear();
@@ -4277,7 +4228,7 @@ const WCV = (function () {
     WS.show('canvas');
     setTimeout(() => {
       if (!host) return;
-      const have = WSD.cards().find((x) => x.type === 'item' && x.ref === id);
+      const have = cardsOf('item', id)[0];
       if (have) {
         focusCard(have.id);
         return;
@@ -4288,7 +4239,8 @@ const WCV = (function () {
   const cardsOf = (kind, key) =>
     WSD.cards().filter((c) =>
       kind === 'item'
-        ? c.type === 'item' && c.ref === key
+        ? (c.type === 'item' && c.ref === key) ||
+          (c.type === 'todo' && WTD.rows(c).some((r) => r.ref === key))
         : c.type === 'file' &&
           (wsIsProjRef(key) && wsIsProjRef(c.file)
             ? wsProjParts(c.file).code === wsProjParts(key).code

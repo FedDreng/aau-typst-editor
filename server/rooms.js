@@ -105,6 +105,7 @@ function room(d) {
   r.awareness.setLocalState(null);
   doc.on('update', (u, origin) => {
     r.dirty = true;
+    r.unkept = true; // (not in an automatic version yet: versions.js)
     const now = (r.touch = Date.now());
     if (d.calToken) calCache.delete(d.calToken);
     if (d.svTokens) for (const k in d.svTokens) svDefCache.delete(d.id + '/' + k);
@@ -199,6 +200,7 @@ function codesChanged(d, stillOk) {
 }
 function connect(ws, d, canEdit) {
   const r = room(d);
+  ws.canEdit = canEdit;
   r.conns.set(ws, new Set());
   ws.isAlive = true;
   ws.on('pong', () => {

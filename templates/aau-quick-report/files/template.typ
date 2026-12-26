@@ -6,8 +6,8 @@
  */
 
 // **** IMPORTS ****
-#import "@preview/mitex:0.2.7": *
-#import "@preview/cetz:0.5.2" // Advanced diagram creation
+#import "@preview/mitex:0.2.8": *
+#import "@preview/cetz:0.5.3" // Advanced diagram creation
 #import "@preview/hydra:0.6.3": hydra
 #import "@preview/codly:1.3.0": *  // Add codly import. Cool code blocks / listings
 

@@ -7,7 +7,7 @@
 function teardown() {
   saveCursor(); // leaving the project: keep where you were
   WS.onClose();
-  qnClose();
+  paClose();
   lkCloseAll();
   SVP.close();
   SP.close();
@@ -49,6 +49,7 @@ function teardown() {
   pvImgDrop(); // the preview's picture links
   pvPics.clear(); // and the smaller copies of its pictures
   commits = [];
+  autoVers = [];
   $('hist').hidden = true;
   $('fname').textContent = 'No file';
   $('users').innerHTML = '';
@@ -118,7 +119,10 @@ async function openProject(c) {
   provider.messageHandlers[4] = () => loadComments();
   provider.messageHandlers[5] = () => loadChat();
   provider.messageHandlers[6] = () => codesRefresh();
-  provider.on('connection-close', (e) => e && e.code === 4403 && codesLost());
+  provider.on('connection-close', (e) => {
+    if (e && e.code === 4403) codesLost();
+    if (e && e.code === 4404) projectGone();
+  });
   chatMsgs = [];
   chatSeen = 0;
   if (!proj.ws) {
@@ -413,6 +417,7 @@ function openFile(name) {
       projectNames,
       {
         onComment: () => addComment(),
+        onSuggest: () => addSuggestion(),
         onMarkClick: (id) => focusComment(id),
         vim: vimOn(),
         diags: () => diagsFor(name),

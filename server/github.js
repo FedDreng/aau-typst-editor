@@ -14,6 +14,7 @@ const { escHtml, limited, scrub, send } = require('./util.js');
 const { db, save } = require('./store.js');
 const { findDoc } = require('./projects.js');
 const { locked, readCommit, repoDir, restore, snapshot } = require('./git.js');
+const { keepVersion } = require('./versions.js');
 
 const ghStates = new Map(),
   ghRefreshing = new Map();
@@ -306,6 +307,11 @@ const gitErr = (e) => {
     return "Could not reach the repository host. Check the server's internet connection.";
   return scrub(m);
 };
+// puts a commit in the project, and first keeps what is there as an automatic version
+async function bringBack(d, why, oid, only) {
+  await keepVersion(d, why);
+  return restore(d, oid, only);
+}
 async function gitSync(d, me, act, j) {
   const rm = d.remote;
   if (!rm) throw new Error('Link a repository first');
@@ -399,7 +405,7 @@ async function gitSync(d, me, act, j) {
   let local = await git.resolveRef({ fs, dir, ref: 'main' }).catch(() => null);
   const replace = async () => {
     await git.writeRef({ fs, dir, ref: 'refs/heads/main', value: remote, force: true });
-    await restore(d, remote, null);
+    await bringBack(d, 'pull', remote, null);
     return { result: 'replaced', oid: remote };
   };
   if (!local) {
@@ -430,7 +436,7 @@ async function gitSync(d, me, act, j) {
     return { result: 'uptodate' };
   if (await git.isDescendent({ fs, dir, oid: remote, ancestor: local })) {
     await git.writeRef({ fs, dir, ref: 'refs/heads/main', value: remote, force: true });
-    await restore(d, remote, null);
+    await bringBack(d, 'pull', remote, null);
     return { result: 'fastforward', oid: remote };
   }
   const mg = await git.merge({
@@ -443,7 +449,7 @@ async function gitSync(d, me, act, j) {
     abortOnConflict: true,
   });
   const head = await git.resolveRef({ fs, dir, ref: 'main' });
-  await restore(d, head, null);
+  await bringBack(d, 'pull', head, null);
   return { result: 'merged', oid: head };
 }
 const hasGh = (u) => !!(u && u.gh && typeof u.gh === 'object');
@@ -535,7 +541,7 @@ async function gitRoute(req, res, parts, j, me) {
       return send(res, 200, { oid });
     }
     if (act === 'restore' && m === 'POST') {
-      await locked(d.id, () => restore(d, j.oid, j.file ? String(j.file) : null));
+      await locked(d.id, () => bringBack(d, 'restore', j.oid, j.file ? String(j.file) : null));
       return send(res, 200, { ok: true });
     }
     send(res, 404, { error: 'Not found' });

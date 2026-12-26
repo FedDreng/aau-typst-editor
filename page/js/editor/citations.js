@@ -1,56 +1,17 @@
 /*
- * Citations: putting in @key from the project's .bib file, and adding a new
- * source.
+ * Citations: putting in @key from the project's .bib file or from the team's
+ * Sources (js/workspace/sources.js), and adding a new source.
  */
 
 function bibEntries(text) {
-  const out = [],
-    re = /@(\w+)\s*\{\s*([^,\s{}]+)\s*,/g;
-  let m;
-  while ((m = re.exec(text))) {
-    if (/^(comment|string|preamble)$/i.test(m[1])) continue;
-    let j = text.indexOf('{', m.index),
-      d = 0;
-    for (; j < text.length; j++) {
-      if (text[j] === '{') d++;
-      else if (text[j] === '}') {
-        d--;
-        if (!d) break;
-      }
-    }
-    const body = text.slice(m.index + m[0].length, j);
-    const f = (name) => {
-      const r = new RegExp('(?:^|[,\\s])' + name + '\\s*=\\s*([{"])', 'i').exec(body);
-      if (!r) return '';
-      let k = r.index + r[0].length,
-        d2 = 1,
-        q = r[1] === '"',
-        v = '';
-      for (; k < body.length; k++) {
-        const c = body[k];
-        if (q) {
-          if (c === '"') break;
-        } else {
-          if (c === '{') d2++;
-          else if (c === '}') {
-            d2--;
-            if (!d2) break;
-          }
-        }
-        v += c;
-      }
-      return v.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
-    };
-    out.push({
-      key: m[2],
-      type: m[1].toLowerCase(),
-      author: f('author') || f('editor'),
-      year: f('year') || (/\d{4}/.exec(f('date')) || [''])[0],
-      title: f('title'),
-    });
-    re.lastIndex = Math.max(re.lastIndex, j);
-  }
-  return out;
+  return BIBLIB.parse(text).map(({ key, type, f }) => ({
+    key,
+    type,
+    author: BIBLIB.plain(f.author || f.editor),
+    year: BIBLIB.yearOf(f),
+    title: BIBLIB.plain(f.title),
+    f,
+  }));
 }
 function allCites() {
   const out = [];
@@ -86,6 +47,35 @@ const BIB_SKELETON = `@article{key2024,
   volume  = {1},
   pages   = {1--10},
 }`;
+// The team's Sources (or your own, for a project without a team). Empty when you are not in the
+// team, or the workspace does not answer.
+async function teamSources() {
+  try {
+    const L = lkOpen(await lkWsCode());
+    if (!(await lkReady(L))) return [];
+    return [...L.doc.getMap('wsSrc').entries()].map(([id, m]) => ({ ...m.toJSON(), id }));
+  } catch {
+    return [];
+  }
+}
+// Puts a source of the team in the open project's .bib file, if it is not there yet. → its key
+function useSource(s) {
+  const texts = Object.fromEntries([...files.entries()].map(([n, t]) => [n, t.toString()])),
+    { file, listed } = BIBLIB.target(texts, (n) => assets.has(n)),
+    { text, keys } = BIBLIB.merge(texts[file] || '', [s]);
+  if (text) {
+    ydoc.transact(() => {
+      const t = files.get(file);
+      if (t) t.insert(t.length, text);
+      else files.set(file, new Y.Text(text));
+    });
+    toast(`Added to ${file}` + (listed ? '' : `. Print it with #bibliography("${file}")`));
+  }
+  return keys[0].key;
+}
+// text of a note, with the letters that mean something in Typst made plain
+const typstPlain = (s) =>
+  s.replace(/\s+/g, ' ').replace(/[\\#$*_`<>@~[\]]/g, (c) => '\\' + c);
 function openCite() {
   if (!proj || !files) return Promise.resolve();
   if (!proj.canEdit) {
@@ -97,7 +87,8 @@ function openCite() {
     let q = '',
       adding = false,
       draft = '',
-      err = '';
+      err = '',
+      team = [];
     const hasBib = () => [...files.values()].some((t) => /bibliography\s*\(/.test(t.toString()));
     const paint = () => {
       const list = allCites();
@@ -173,7 +164,18 @@ function openCite() {
           (x) =>
             !ql ||
             (x.key + ' ' + x.author + ' ' + x.title + ' ' + x.year).toLowerCase().includes(ql),
-        );
+        ),
+        inProj = (s) => list.some((x) => x.f && BIBLIB.same(x.f, s.f)),
+        found = (s) => (WSSRC.title(s) + ' ' + WSSRC.byline(s)).toLowerCase().includes(ql),
+        more = team.filter((s) => (!ql || found(s)) && !inProj(s)),
+        // notes only once you search: they are long
+        noted = !ql
+          ? []
+          : team.flatMap((s) =>
+              WSSRC.notes(s)
+                .filter((n) => found(s) || n.t.toLowerCase().includes(ql))
+                .map((n) => ({ s, n })),
+            );
       c.innerHTML =
         `<b>Cite a source</b><input type="text" id="cq" value="${esc(q)}` +
         `" placeholder="Search by author, title, year or key" autocomplete="off" spellcheck="false">` +
@@ -191,6 +193,30 @@ function openCite() {
               ? 'Nothing matches your search.'
               : 'No references yet. Add one to get started.') +
             `</p>`) +
+        (more.length
+          ? `<div class="cit-h">From Sources</div>` +
+            more
+              .slice(0, 50)
+              .map(
+                (s) =>
+                  `<button class="cit" data-s="${esc(s.id)}"><span><b>${esc(WSSRC.title(s))}` +
+                  `</b> <small>${esc(WSSRC.byline(s))}</small></span></button>`,
+              )
+              .join('')
+          : '') +
+        (noted.length
+          ? `<div class="cit-h">Notes, put in with their citation</div>` +
+            noted
+              .slice(0, 30)
+              .map(
+                ({ s, n }) =>
+                  `<button class="cit" data-s="${esc(s.id)}" data-n="${esc(n.id)}"><span>` +
+                  `${esc(n.t.slice(0, 300))} <small>` +
+                  esc([WSSRC.byline(s), WSSRC.pageOf(n)].filter(Boolean).join(', ')) +
+                  `</small></span></button>`,
+              )
+              .join('')
+          : '') +
         `</div>` +
         (!hasBib()
           ? `<p class="mm">Your document does not print a reference list yet. <button class="link" data-r="addbib">Add ` +
@@ -220,7 +246,18 @@ function openCite() {
       c.querySelectorAll('.cit').forEach(
         (b) =>
           (b.onclick = () => {
-            insert(b.dataset.k);
+            const s = team.find((x) => x.id === b.dataset.s),
+              n = s && s[b.dataset.n];
+            if (!s) insert('@' + b.dataset.k);
+            else if (canInsert()) {
+              const p = n ? WSSRC.pageOf(n) : '';
+              insert(
+                (n ? typstPlain(n.t) + ' ' : '') +
+                  '@' +
+                  useSource(s) +
+                  (p ? `[${typstPlain(p)}]` : ''),
+              );
+            }
             done(true);
           }),
       );
@@ -242,13 +279,14 @@ function openCite() {
           toast('Added #bibliography("' + b + '") to main.typ');
         };
     };
-    const insert = (key) => {
-      if (!view || !/\.typ$/i.test(active || '')) {
-        toast('Open a .typ file to insert a citation');
-        return;
-      }
-      const sel = view.state.selection.main,
-        text = '@' + key;
+    const canInsert = () => {
+      const ok = view && /\.typ$/i.test(active || '');
+      if (!ok) toast('Open a .typ file to insert a citation');
+      return ok;
+    };
+    const insert = (text) => {
+      if (!canInsert()) return;
+      const sel = view.state.selection.main;
       view.dispatch({
         changes: { from: sel.from, to: sel.to, insert: text },
         selection: { anchor: sel.from + text.length },
@@ -257,6 +295,11 @@ function openCite() {
       view.focus();
     };
     paint();
+    teamSources().then((l) => {
+      if (!l.length || !c.isConnected) return;
+      team = l;
+      if (!adding) paint();
+    });
   });
 }
 document.addEventListener('keydown', (e) => {

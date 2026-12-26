@@ -4,15 +4,12 @@
  */
 
 let dq = '',
-  updOpen = false,
-  updList = [],
-  notesList = [],
   mode = 'dash',
   scope = store.get('aau:scope') || '',
   folder = null,
   dd = null,
-  inboxOpen = false,
-  inboxList = [];
+  homeOn = false, // the Dashboard is open (home.js)
+  homeData = null;
 function setMode(m) {
   mode = m;
   const e = m === 'editor';
@@ -34,10 +31,19 @@ function toast(m) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => (t.style.display = 'none'), 4000);
 }
-async function showDash() {
+// The address without the project's code. (Emptying location.hash would leave a # behind.) It is a
+// new step in the browser's history, so Back leads to the project again.
+function plainAddress() {
+  const url = location.pathname + location.search;
+  if (location.hash) history.pushState(null, '', url);
+  else if (location.href.endsWith('#')) history.replaceState(null, '', url);
+}
+// Leaves the project: to the Projects page, or to the Dashboard.
+async function showDash(home) {
+  homeOn = !!home;
   if (thumbT) uploadThumb();
   teardown();
-  if (location.hash) location.hash = '';
+  plainAddress();
   setMode('dash');
   document.body.classList.add('wsLoad');
   try {
@@ -60,33 +66,13 @@ async function loadDash(quiet) {
     if (!quiet) toast(e.message);
     return;
   }
-  if (quiet && dd && JSON.stringify(nd) === JSON.stringify(dd) && !inboxOpen && !updOpen) return;
+  const same = quiet && dd && JSON.stringify(nd) === JSON.stringify(dd);
+  if (same && !homeOn) return; // (the Dashboard has more to ask for)
+  if (quiet && $('dmain').querySelector('.dd.open')) return; // somebody is choosing in a menu
   dd = nd;
   setTimeout(wsPrefetch, 0);
   qnConnect().catch(() => {}); // for the Quick notes tab and its count
-  if (updOpen) {
-    try {
-      updList = await api('GET', 'activity');
-    } catch {
-      updList = [];
-    }
-  }
-  if (inboxOpen) {
-    try {
-      inboxList = await api('GET', 'inbox');
-    } catch {
-      inboxList = [];
-    }
-    try {
-      notesList = await api('GET', 'notes');
-      if (notesList.some((n) => !n.read))
-        api('POST', 'notes/read', {})
-          .then(() => loadDash(true))
-          .catch(() => {});
-    } catch {
-      notesList = [];
-    }
-  }
+  if (homeOn) await homeLoad(same);
   if (folder && !dd.folders.some((f) => f.id === folder)) folder = null;
   renderDash();
 }
@@ -102,13 +88,39 @@ function pathOf(id) {
   }
   return out;
 }
+// the order of the projects: your own choice, kept in this browser for every team
+const SORTS = [
+  ['new', 'Last changed'],
+  ['old', 'Oldest first'],
+  ['az', 'Name A–Z'],
+  ['za', 'Name Z–A'],
+  ['by', 'Made by'], // only in a team: your own projects are all made by you
+];
+const sortsHere = () => SORTS.filter(([k]) => k !== 'by' || dd.team);
+function sortNow() {
+  const k = store.get('aau:sort');
+  return sortsHere().some((x) => x[0] === k) ? k : 'new';
+}
+// "Report 2" comes before "Report 10"
+const cmpName = (a, b) => (a || '').localeCompare(b || '', undefined, { numeric: true });
+const SORT_FN = {
+  new: (a, b) => b.updated - a.updated,
+  old: (a, b) => a.updated - b.updated,
+  az: (a, b) => cmpName(a.title, b.title),
+  za: (a, b) => cmpName(b.title, a.title),
+  by: (a, b) => cmpName(a.owner, b.owner) || b.updated - a.updated,
+};
+ddOn.dsort = (k) => {
+  store.set('aau:sort', k);
+  renderDash();
+  const b = $('dmain').querySelector('.dsort .ddb');
+  if (b) b.focus(); // the list was drawn again, so the button is a new one
+};
 const DI = {
+  home: '<path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM9.5 20.5v-6h5v6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   doc: '<path d="M7 3h6.5L19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM13.5 3v5.5H19M8.5 13.5h7M8.5 17h5"/>',
   star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>',
-  inbox:
-    '<path d="M4 13.5 6.3 5.8A1.6 1.6 0 0 1 7.8 4.7h8.4a1.6 1.6 0 0 1 1.5 1.1l2.3 7.7v4a1.6 1.6 0 ' +
-    '0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.5zM4 13.5h4.6l1 2.4h4.8l1-2.4H20"/>',
   team:
     '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/>' +
     '<circle cx="17" cy="9.5" r="2.4"/>' +
@@ -122,8 +134,13 @@ const DI = {
     '1.5h-15A1.5 1.5 0 0 1 3 17.5zM12 11v5M9.5 13.5h5"/>',
 };
 const ico = (k) => `<span class="dic"><svg viewBox="0 0 24 24">${DI[k]}</svg></span>`;
+let dashPage = ''; // which page is showing
 function renderDash() {
   renderDash0();
+  // another page starts at its top; the same one, drawn again, stays where it was
+  const page = [homeOn, favOpen, qnTab, scope, folder].join();
+  if (page !== dashPage) $('dmain').scrollTop = $('dash').scrollTop = 0;
+  dashPage = page;
   WS.renderTabs();
   fillAvatars($('dside'));
   fillAvatars($('dmain'));
@@ -135,32 +152,32 @@ function renderDash() {
       });
   } catch {}
 }
+// The projects of a team (or your own) are showing, not the Dashboard, Favorites or Quick
+// notes. Those are about all your teams, so they have no tabs at the top.
+const onTeamPage = () => !homeOn && !favOpen && !qnTab;
 function renderDash0() {
+  const news = dd.updates + dd.invites; // for the number next to Dashboard
   if (!dd || mode !== 'dash') return;
   const a = document.activeElement;
   if (a && $('dash').contains(a) && a.tagName === 'INPUT' && a.id !== 'dq') return;
+  const teamPage = onTeamPage();
   $('dside').innerHTML =
     `<button class="primary big" data-d="newproj">${ico('plus')}New project</button>` +
     `<button class="big alt" data-d="newteam">${ico('team')}Create team</button><h3>Workspace</h3>` +
+    `<button class="nav ${homeOn ? 'on' : ''}" data-d="home">${ico('home')}Dashboard` +
+    (news ? ` <span class="cnt" title="New for you">${news}</span>` : '') +
+    `</button>` +
     `<button class="nav ` +
-    (favOpen && !inboxOpen && !updOpen && !qnTab ? 'on' : '') +
+    (favOpen && !qnTab ? 'on' : '') +
     `" data-d="favs">${ico('star')}Favorites` +
     (dd.favIds && dd.favIds.length ? ` <span class="cnt">${dd.favIds.length}</span>` : '') +
     `</button>` +
     `<button class="nav ` +
-    (!scope && !inboxOpen && !updOpen && !favOpen && !qnTab ? 'on' : '') +
+    (!scope && teamPage ? 'on' : '') +
     `" data-d="scope" data-s="">${ico('doc')}My projects</button>` +
-    `<button class="nav ${inboxOpen ? 'on' : ''}" data-d="inbox">` +
-    `${ico('inbox')}Inbox` +
-    (dd.inbox ? ` <span class="cnt">${dd.inbox}</span>` : '') +
-    `</button>` +
     `<button class="nav ${qnTab ? 'on' : ''}" data-d="quicknotes">` +
     `${ico('note')}Quick notes` +
     (qnCount() ? ` <span class="cnt">${qnCount()}</span>` : '') +
-    `</button>` +
-    `<button class="nav ${updOpen ? 'on' : ''}" data-d="updates">` +
-    `${ico('doc')}Updates` +
-    (dd.updates ? ` <span class="cnt">${dd.updates}</span>` : '') +
     `</button>` +
     (wrappedSeason()
       ? `<button class="nav wr" data-d="wrapped">${ico('star')}Wrapped</button>`
@@ -170,7 +187,7 @@ function renderDash0() {
       .map(
         (t) =>
           `<button class="nav ` +
-          (scope === t.code && !inboxOpen && !updOpen && !favOpen && !qnTab ? 'on' : '') +
+          (scope === t.code && teamPage ? 'on' : '') +
           `" data-d="scope" data-s="${t.code}" draggable="true" title="Drag to change the order of your teams">` +
           `${teamAvatarHtml(t, 20)}${esc(t.name)}</button>`,
       )
@@ -183,8 +200,7 @@ function renderDash0() {
     `<input id="dcode" placeholder="Project code">` +
     `<button data-d="opencode" title="Open project">${ico('go')}</button>` +
     `</div>`;
-  const root = dd.team ? 'Projects' : 'My projects',
-    byName = (x, y) => x.name.localeCompare(y.name);
+  const root = dd.team ? 'Projects' : 'My projects';
   let h = '',
     crumbs = (() => {
       const path = pathOf(folder),
@@ -200,61 +216,12 @@ function renderDash0() {
       );
     })();
   if (!dd.team) h = crumbs;
+  if (homeOn) {
+    homePaint();
+    return;
+  }
   if (qnTab) {
     $('dmain').innerHTML = qnTabHtml();
-    return;
-  }
-  if (updOpen) {
-    $('dmain').innerHTML =
-      '<h3>While you were away</h3>' +
-      (updList.length
-        ? '<div class="notes">' +
-          updList
-            .map(
-              (u) =>
-                `<div class="inb nt un"><div class="who"><b>${esc(u.who)}</b> ` +
-                `${esc(u.text)}<small>${esc(u.title)} · ` +
-                `${new Date(u.time).toLocaleString()}</small></div>` +
-                `<button data-d="opennote" data-c="${esc(u.code)}">Open</button></div>`,
-            )
-            .join('') +
-          '</div><button class="primary" data-d="markseen">Mark all as read</button>'
-        : '<p class="empty">Nothing new since you last checked. Edits, comments and ' +
-          'chat messages from your group show up here.</p>');
-    return;
-  }
-  if (inboxOpen) {
-    $('dmain').innerHTML =
-      '<h3>Inbox</h3>' +
-      (notesList.length
-        ? '<div class="notes">' +
-          notesList
-            .map(
-              (n) =>
-                `<div class="inb nt${n.read ? '' : ' un'}"><div class="who"><b>` +
-                `${esc(n.title)}</b><small>${esc(n.text || '')} · ` +
-                `${new Date(n.time).toLocaleString()}</small></div>` +
-                (n.doc ? `<button data-d="opennote" data-c="${esc(n.doc)}">Open</button>` : '') +
-                (n.kind === 'poke' && n.from
-                  ? `<button data-d="pokeback" data-e="${esc(n.from)}">Poke back</button>`
-                  : '') +
-                `</div>`,
-            )
-            .join('') +
-          '</div><button class="link" data-d="clearnotes">Clear notifications</button>'
-        : '') +
-      (inboxList.length
-        ? inboxList
-            .map(
-              (i) =>
-                `<div class="inb"><div class="who"><b>${esc(i.by)}` +
-                `</b> invited you to join the team <b>${esc(i.teamName)}</b><small>` +
-                `${new Date(i.time).toLocaleString()}</small></div>` +
-                `<button class="primary" data-d="acceptinv" data-i="${i.id}">Accept</button>` +
-                `<button data-d="declineinv" data-i="${i.id}">Decline</button></div>`,
-            )
-            .join('')
-        : '<p class="empty">No invitations right now. When someone invites you to a team, it shows up here.</p>');
     return;
   }
   if (dd.team)
@@ -291,6 +258,8 @@ function renderDash0() {
     `<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>` +
     `<input id="dq" type="text" placeholder="Search projects" value="${esc(dq)}` +
     `" autocomplete="off" spellcheck="false"></span>` +
+    `<span class="dsort" title="Sort the projects">` +
+    `${ddHtml('dsort', sortsHere(), sortNow())}</span>` +
     `<button data-d="newfolder">${ico('fold')}New folder</button>` +
     `<button data-d="importzip" title="Start a project from a .zip, .typ files or a folder (you can ` +
     `also drop them here)"><span class="dic"><svg viewBox="0 0 24 24">` +
@@ -300,10 +269,11 @@ function renderDash0() {
   const qq = dq.trim().toLowerCase(),
     fs = dd.folders
       .filter((f) => (qq ? f.name.toLowerCase().includes(qq) : f.parent === folder))
-      .sort(byName),
-    ds = dd.docs.filter((d) =>
-      qq ? (d.title || '').toLowerCase().includes(qq) : d.folder === folder,
-    );
+      // folders stay first and go by name; only Z–A turns them around
+      .sort((a, b) => (sortNow() === 'za' ? cmpName(b.name, a.name) : cmpName(a.name, b.name))),
+    ds = dd.docs
+      .filter((d) => (qq ? (d.title || '').toLowerCase().includes(qq) : d.folder === folder))
+      .sort(SORT_FN[sortNow()]);
   const ini = (n) =>
     n
       .replace(/[^\p{L}\p{N}]/gu, '')
@@ -397,6 +367,7 @@ function renderDash0() {
         )
         .join('') +
       '</div>';
+  h += trashBtnHtml();
   const hadQ = document.activeElement && document.activeElement.id === 'dq',
     cp = hadQ ? document.activeElement.selectionStart : 0;
   $('dmain').innerHTML = h;
@@ -431,8 +402,8 @@ $('dmain').addEventListener('input', (e) => {
   }
 });
 const setScope = (c) => {
+  homeOn = false;
   dq = '';
-  updOpen = false;
   qnTab = false;
   scope = c;
   store.set('aau:scope', c);
@@ -443,18 +414,14 @@ const dact = {
   teamact: (el) => teamActivity(el.dataset.t, el.dataset.n),
   pokeback: (el) => doPoke(el.dataset.e),
   scope: (el) => {
-    inboxOpen = false;
-    qnTab = false;
-    updOpen = false;
     favOpen = false;
     setScope(el.dataset.s);
     return loadDash();
   },
   favs: () => {
+    homeOn = false;
     favOpen = true;
     qnTab = false;
-    inboxOpen = false;
-    updOpen = false;
     return loadDash();
   },
   fav: (el) => toggleFav(el.dataset.c, el.dataset.id),
@@ -473,36 +440,17 @@ const dact = {
     });
     await openProject(r.code);
   },
-  async inbox() {
-    inboxOpen = true;
-    qnTab = false;
-    updOpen = false;
-    favOpen = false;
-    await loadDash();
-  },
   quicknotes() {
+    homeOn = false;
     qnTab = true;
-    inboxOpen = false;
-    updOpen = false;
     favOpen = false;
     renderDash();
     qnConnect()
       .then(() => qnTabPaint())
       .catch(() => {});
   },
-  async updates() {
-    updOpen = true;
-    qnTab = false;
-    inboxOpen = false;
-    favOpen = false;
-    await loadDash();
-  },
   async markseen() {
     await api('POST', 'activity', {});
-    await loadDash();
-  },
-  async clearnotes() {
-    await api('DELETE', 'notes');
     await loadDash();
   },
   opennote(el) {
@@ -511,7 +459,6 @@ const dact = {
   async acceptinv(el) {
     const r = await api('POST', 'inbox/' + el.dataset.i + '/accept', {});
     toast('You joined ' + r.name);
-    inboxOpen = false;
     setScope(r.code);
     await loadDash();
   },
@@ -621,19 +568,21 @@ const dact = {
     if (
       !(await askConfirm(
         'Delete project "' + d.title + '"?',
-        'Its files and its history are deleted for everyone. This cannot be undone.',
+        'It disappears for everyone, and its links stop working. ' +
+          'You can restore it from the trash for 30 days.',
         { ok: 'Delete', danger: true },
       ))
     )
       return;
     await api('DELETE', 'doc/' + d.code);
+    toast('Moved to the trash');
     await loadDash();
   },
+  trash: () => openTrash(),
   async newteam() {
     const n = await askText('Create a team', { placeholder: 'Team name', ok: 'Create' });
     if (!n) return;
     const r = await api('POST', 'team', { name: n });
-    inboxOpen = false;
     setScope(r.code);
     await loadDash();
   },
@@ -643,7 +592,6 @@ const dact = {
     ).toUpperCase();
     if (!c) return;
     const r = await api('POST', 'team/' + c + '/join', {});
-    inboxOpen = false;
     setScope(r.code);
     await loadDash();
   },
@@ -678,7 +626,7 @@ $('dash').addEventListener('keydown', (e) => {
   else if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('tile'))
     e.target.click();
 });
-$('back').onclick = showDash;
+$('back').onclick = () => showDash();
 $('share').onclick = () => {
   if (proj) shareCurrent().catch((x) => toast(x.message));
 };

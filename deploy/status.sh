@@ -12,7 +12,7 @@ if [ -n "$PUB" ] && [ "${PUB#https://}" != "$PUB" ]; then
   host="${PUB#https://}"; host="${host%%/*}"
   echo "certificate: $(echo | timeout 8 openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null || echo 'could not be read')"
 fi
-h "Settings";       echo "PUBLIC_URL=$PUB"; echo "ADMIN_EMAILS=$(envv ADMIN_EMAILS)"; echo "email (SMTP): $( [ -n "$(envv SMTP_HOST)$(envv SMTP_URL)" ] && echo 'set up' || echo 'NOT set up - sign-ups are not verified and admin tools are off')"; echo "GitHub: $( [ -n "$(envv GITHUB_CLIENT_ID)" ] && echo 'set up' || echo 'not set up (optional)')"
+h "Settings";       echo "PUBLIC_URL=$PUB"; echo "ADMIN_EMAILS=$(envv ADMIN_EMAILS)"; echo "email: $( [ -n "$(envv SMTP_HOST)$(envv SMTP_URL)$(envv RESEND_API_KEY)" ] && echo 'set up' || echo 'NOT set up - sign-ups are not verified and admin tools are off')"; echo "GitHub: $( [ -n "$(envv GITHUB_CLIENT_ID)" ] && echo 'set up' || echo 'not set up (optional)')"
 h "Web server";     systemctl is-active caddy
 h "Disk and memory"; df -h / "$DATA_DIR" 2>/dev/null | awk '!seen[$0]++'; du -sh "$DATA_DIR" 2>/dev/null; free -h | head -n2
 h "Backups";        ls -1t /var/backups/aau-typst/*.tar.gz 2>/dev/null | head -n3; ls -1 "$DATA_DIR/backups" 2>/dev/null | tail -n3 | sed 's#^#inside data: #'

@@ -1,0 +1,300 @@
+/* The Dashboard (js/dashboard/home.js): greeting and numbers, then what others did and the projects
+   on the left, and the calendar, what is coming up and the teams on the right. */
+.hm-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hm-top h2 {
+  margin: 0;
+  font-size: 24px;
+}
+.hm-top p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.hm-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 32px;
+  margin-top: 24px;
+}
+.hm-page h3 {
+  margin: 0 0 12px;
+}
+.hm-page .tiles + h3,
+.hm-side > h3 {
+  margin-top: 28px;
+}
+.hm-page .tiles {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 20px 18px;
+  margin: 0;
+}
+/* only the top half of the page: a glimpse, not the whole tile of the Projects page. The corner
+   for the star is cut out of the picture, 20% of the width, which is 28.4% of this height. */
+.hm-page .tile.doc {
+  aspect-ratio: 210/148;
+}
+.hm-page .tile.doc .blank,
+.hm-page .tile.doc .th {
+  clip-path: polygon(
+    0 0,
+    80% 0,
+    80% calc(28.4% - 15px),
+    calc(80% + 15px) calc(28.4% - 15px),
+    calc(80% + 15px) 28.4%,
+    100% 28.4%,
+    100% 100%,
+    0 100%
+  );
+}
+.hm-page .tile.doc .th {
+  object-fit: cover;
+}
+.hm-nums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.hm-num {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-content: center;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.hm-num b {
+  grid-row: span 2;
+  font-size: 28px;
+  line-height: 1;
+}
+.hm-num span {
+  font-weight: 500;
+}
+.hm-num small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.hm-num small.bad {
+  color: var(--err);
+}
+.hm-upd {
+  margin: 0 0 24px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.hm-upd.none {
+  padding: 12px 16px;
+  color: var(--muted);
+}
+.hm-upd summary {
+  padding: 12px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm-upd summary small {
+  margin-left: 10px;
+  color: var(--muted);
+}
+.hm-upd[open] summary small {
+  display: none;
+}
+.hm-list {
+  max-height: 340px;
+  padding: 0 12px;
+  overflow: auto;
+}
+.hm-upd > button {
+  margin: 6px 12px 12px;
+}
+.hm-cal {
+  margin-bottom: 24px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.hm-mon {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 6px 6px;
+}
+.hm-mon b {
+  flex: 1;
+}
+.hm-mon button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+}
+.hm-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.hm-days em {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+  text-align: center;
+}
+.hm-days button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  font-size: 12.5px;
+  line-height: 1;
+}
+.hm-days button:hover {
+  border-color: var(--accent);
+}
+.hm-days .out {
+  opacity: 0.4;
+}
+.hm-days .now {
+  color: var(--accent-t);
+  background: var(--accent);
+  font-weight: 700;
+}
+.hm-days .on {
+  border-color: var(--text);
+}
+.hm-days span {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+}
+/* a dot per thing: events, tasks (late ones red) and milestones */
+.hm-days u {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #14a38b;
+}
+.hm-days u.task {
+  background: #8a83ff;
+}
+.hm-days u.ms {
+  border-radius: 1px;
+  background: #e0912f;
+}
+.hm-days u.late {
+  background: var(--err);
+}
+.hm-days .now u {
+  background: currentColor;
+}
+.hm-soon h3 {
+  display: flex;
+  justify-content: space-between;
+}
+.hm-soon h3 .link {
+  font-size: 12px;
+  font-weight: 400;
+}
+.hm-page .empty {
+  margin: 0;
+}
+.hm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  text-align: left;
+}
+button.hm-row:hover {
+  border-color: var(--accent);
+}
+.hm-row > svg {
+  flex: none;
+  color: var(--muted);
+}
+/* an invitation, or a poke: a line with buttons */
+.hm-inv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.hm-inv span {
+  flex: 1 1 200px;
+}
+.hm-row > button {
+  flex: none;
+  margin-left: auto;
+}
+.hm-row > span {
+  min-width: 0;
+}
+.hm-row b,
+.hm-row small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm-row small,
+.hm-more {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.hm-row.late small,
+.hm-row.late > svg {
+  color: var(--err);
+}
+@media (max-width: 1080px) {
+  .hm-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .hm-inv span {
+    flex-basis: 100%;
+  }
+  /* (the calendar comes under the projects here) */
+  .hm-last .cell:nth-child(n + 5) {
+    display: none;
+  }
+  .hm-nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hm-page .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+}

@@ -291,20 +291,20 @@ function projLang() {
 }
 const acLang = () => spellLang() || projLang() || 'en';
 function homeLogo() {
-  if (mode === 'editor') return showDash();
-  inboxOpen = false;
-  updOpen = false;
+  qnTab = false;
   favOpen = false;
   folder = null;
   dq = '';
-  loadDash();
+  if (mode === 'editor') return showDash(true);
+  homeOn = true;
+  return loadDash();
 }
 (function () {
   const l = document.querySelector('header .logo');
   if (!l) return;
   l.setAttribute('role', 'link');
   l.setAttribute('tabindex', '0');
-  l.setAttribute('title', 'Back to your projects');
+  l.setAttribute('title', 'Go to your dashboard');
   l.addEventListener('click', () => {
     if (me) homeLogo();
   });

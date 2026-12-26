@@ -13,6 +13,7 @@ import {
   Decoration,
   hoverTooltip,
   ViewPlugin,
+  WidgetType,
 } from '@codemirror/view';
 import {
   EditorState,
@@ -37,7 +38,7 @@ import {
   acceptCompletion,
 } from '@codemirror/autocomplete';
 import { tags as t } from '@lezer/highlight';
-import { diffLines } from 'diff';
+import { diffLines, diffWordsWithSpace } from 'diff';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import { typstSource } from './typst-complete.js';
 import { proseField, autocorrectExt } from './autocorrect.js';
@@ -273,6 +274,24 @@ const theme = EditorView.theme({
     backgroundColor: 'rgba(245,190,50,.28)',
     boxShadow: 'inset 0 -1.5px 0 rgba(225,160,30,.7)',
   },
+  // Suggested edits: what would go is struck through, what would come stands after it in green
+  '.cm-sug-del': {
+    backgroundColor: 'rgba(230,70,70,.16)',
+    textDecoration: 'line-through',
+    textDecorationColor: 'rgba(230,70,70,.9)',
+    borderRadius: '3px',
+    cursor: 'pointer',
+  },
+  '.cm-sug-ins': {
+    backgroundColor: 'rgba(40,170,100,.18)',
+    boxShadow: 'inset 0 -1.5px 0 rgba(40,170,100,.7)',
+    borderRadius: '3px',
+    whiteSpace: 'pre-wrap',
+    margin: '0 1px 0 2px',
+    cursor: 'pointer',
+  },
+  '.cm-sug-del.on': { backgroundColor: 'rgba(230,70,70,.32)' },
+  '.cm-sug-ins.on': { backgroundColor: 'rgba(40,170,100,.36)' },
   '.cm-searchMatch': {
     backgroundColor: 'rgba(255,200,0,.28)',
     outline: '1px solid rgba(255,200,0,.5)',
@@ -306,6 +325,81 @@ const markField = StateField.define({
   },
   provide: (f) => EditorView.decorations.from(f),
 });
+
+// ---- Suggested edits: shown in the text, which stays as it is until somebody accepts.
+// The page sends the whole list with setSuggestions(view, [{ id, from, was, to, on }]): at `from`
+// stands the text `was`, and it should become `to`. Clicking one calls opts.onMarkClick(id).
+
+class NewText extends WidgetType {
+  constructor(id, text, on) {
+    super();
+    Object.assign(this, { id, text, on });
+  }
+  eq(o) {
+    return o.id === this.id && o.text === this.text && o.on === this.on;
+  }
+  toDOM() {
+    const el = document.createElement('span');
+    el.className = 'cm-sug-ins' + (this.on ? ' on' : '');
+    el.dataset.cid = this.id;
+    el.textContent = this.text;
+    el.title = 'Suggested text';
+    return el;
+  }
+  ignoreEvent() {
+    return false; // (a click goes to onMarkClick)
+  }
+}
+const setSugs = StateEffect.define();
+function suggestionDecorations(doc, list) {
+  const out = [];
+  for (const s of list) {
+    // somebody changed the text since: nothing sensible to show
+    if (doc.sliceString(s.from, s.from + s.was.length) !== s.was) continue;
+    let p = s.from;
+    for (const d of s.parts) {
+      if (d.added) {
+        const widget = new NewText(s.id, d.value, s.on);
+        out.push(Decoration.widget({ widget, side: 1 }).range(p));
+      } else {
+        const end = p + d.value.length;
+        if (d.removed)
+          out.push(
+            Decoration.mark({
+              class: 'cm-sug-del' + (s.on ? ' on' : ''),
+              attributes: { 'data-cid': s.id },
+            }).range(p, end),
+          );
+        p = end;
+      }
+    }
+  }
+  return Decoration.set(out, true);
+}
+const sugField = StateField.define({
+  create: () => ({ list: [], decos: Decoration.none }),
+  update(v, tr) {
+    let list = v.list;
+    if (tr.docChanged && list.length)
+      list = list.map((s) => {
+        // text typed right before the first letter pushes the suggestion along; when that does
+        // not fit (the text came back with undo), it is the other side
+        const here = [1, -1].map((side) => tr.changes.mapPos(s.from, side)),
+          fits = (p) => tr.newDoc.sliceString(p, p + s.was.length) === s.was;
+        return { ...s, from: here.find(fits) ?? here[1] };
+      });
+    for (const e of tr.effects)
+      if (e.is(setSugs))
+        list = e.value.map((s) => ({ ...s, parts: diffWordsWithSpace(s.was, s.to) }));
+    return list === v.list ? v : { list, decos: suggestionDecorations(tr.newDoc, list) };
+  },
+  provide: (f) => EditorView.decorations.from(f, (v) => v.decos),
+});
+function setSuggestions(view, list) {
+  try {
+    view.dispatch({ effects: setSugs.of(list || []) });
+  } catch {}
+}
 
 // ---- Compiler errors: wavy underlines, a coloured line, and the message when you hover.
 // The page sends them with setDiagnostics(view, [{ from, to, severity, message, hints }]),
@@ -513,6 +607,7 @@ const cursorBlink = ViewPlugin.fromClass(
 //   onUpdate(update)       the text or the selection changed
 //   onMarkClick(id)        a comment mark was clicked
 //   onComment()            Ctrl+Alt+M or Ctrl+Shift+L: comment on the selection
+//   onSuggest()            Ctrl+Shift+X: suggest a change to the selection
 //   onBookmark()           Ctrl+Alt+B: bookmark this line
 //   diags()                → the compiler errors to show at the start
 //   autocorrect(), lang()  is auto-correct on, and in which language (autocorrect.js)
@@ -550,6 +645,7 @@ function makeEditor(parent, ytext, awareness, readOnly, names, opts) {
           onError: opts.onSpellError,
         }),
         markField,
+        sugField,
         bookmarkField,
         EditorView.updateListener.of((u) => {
           if (opts.onUpdate && (u.docChanged || u.selectionSet)) opts.onUpdate(u);
@@ -573,6 +669,14 @@ function makeEditor(parent, ytext, awareness, readOnly, names, opts) {
             key: 'Mod-Alt-m',
             run: () => {
               if (opts.onComment) opts.onComment();
+              return true;
+            },
+            preventDefault: true,
+          },
+          {
+            key: 'Mod-Shift-x',
+            run: () => {
+              if (opts.onSuggest) opts.onSuggest();
               return true;
             },
             preventDefault: true,
@@ -627,7 +731,9 @@ window.Collab = {
   WebsocketProvider,
   makeEditor,
   diffLines,
+  diffWords: diffWordsWithSpace,
   setCommentMarks,
+  setSuggestions,
   setVim,
   setBookmarks,
   bookmarkLines,
