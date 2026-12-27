@@ -65,10 +65,20 @@ async function teamorderRoute({ res, j, me, isMember }) {
   return send(res, 200, { ok: true, order: me.teamOrder });
 }
 
+// Somebody who was removed is welcome again.
+function letBackIn(t, email) {
+  if (t.out) t.out = t.out.filter((e) => e !== email);
+}
+
 // ---- /api/team[/<team code>[/<what>]]
 
 /* Each of these gets `ctx`: what the router gives every route, plus the team `t` and its code `c`.
-   Most of them only the owner of the team may do. */
+   Most of them only the owner of the team may do.
+
+   `c` is what the team's projects, pictures and so on are kept under, so it never changes. It is
+   also the code to join with, until the owner makes a new one: that is `t.join`, and then `c` is no
+   use any more to somebody who is not in the team. `t.out`: who was removed, and may only come back
+   when somebody invites them. */
 
 function createTeam({ res, j, me }) {
   const name = cleanText(j.name, 60);
@@ -88,12 +98,28 @@ function createTeam({ res, j, me }) {
 
 function joinTeam({ res, t, c, me }) {
   if (!t.members.includes(me.email)) {
+    const invited = db.invites.some((i) => i.team === c && i.email === me.email);
+    if ((t.out || []).includes(me.email) && !invited)
+      return send(res, 403, {
+        error: 'You were removed from this team. Ask somebody in it to invite you.',
+      });
     if (t.members.length >= 300) return send(res, 400, { error: 'This team is full' });
+    letBackIn(t, me.email);
     t.members.push(me.email);
   }
   db.invites = db.invites.filter((i) => !(i.team === c && i.email === me.email));
   save();
   return send(res, 200, { code: c, name: t.name });
+}
+
+// A new code to join with. The old one stops working; who is in the team notices nothing.
+function newTeamCode({ res, t, me }) {
+  if (t.owner !== me.email)
+    return send(res, 403, { error: 'Only the team owner can make a new code' });
+  do t.join = code(8);
+  while (db.teams[t.join]);
+  save();
+  return send(res, 200, { join: t.join });
 }
 
 // Contributions: what one member typed in the team's projects (`ids`) since a day.
@@ -182,6 +208,9 @@ function removeMember({ res, j, t, c, me }) {
   const who = String(j.email || '').toLowerCase();
   if (who === t.owner) return send(res, 400, { error: 'The owner cannot be removed' });
   t.members = t.members.filter((e) => e !== who);
+  t.out = [...new Set([...(t.out || []), who])].slice(-300);
+  // (an invitation that was still waiting would let them back in)
+  db.invites = db.invites.filter((i) => !(i.team === c && i.email === who));
   leftTeam(c, who);
   save();
   return send(res, 200, { ok: true });
@@ -243,23 +272,32 @@ function renameTeam({ res, j, t, me }) {
   return send(res, 200, { name });
 }
 
+// → [code, team] of a team's own code, or of the one to join with
+function teamOf(c) {
+  if (!/^[A-Z0-9]{4,12}$/.test(c)) return [];
+  if (db.teams[c]) return [c, db.teams[c]];
+  return Object.entries(db.teams).find(([, t]) => t.join === c) || [];
+}
 async function teamRoute(ctx) {
   const { req, res, parts, key, m } = ctx;
   if (m === 'POST' && !key) return createTeam(ctx);
   if (probeBlocked(req))
     return send(res, 429, { error: 'Too many wrong codes. Try again in a few minutes.' });
-  const c = String(key).toUpperCase(),
-    t = /^[A-Z0-9]{4,12}$/.test(c) ? db.teams[c] : null;
+  const [c, t] = teamOf(String(key).toUpperCase());
   if (!t) {
     probeMiss(req);
     return send(res, 404, { error: 'Team not found' });
   }
+  // (a code that was replaced is not counted as a wrong guess, as with projects: see findDoc)
+  if (t.join && t.join !== String(key).toUpperCase() && !ctx.isMember(t))
+    return send(res, 404, { error: 'Team not found' });
   t.members = t.members || [];
   const what = parts[4],
     more = { ...ctx, t, c };
   if (what === 'invite') return teamInvite(more);
   if (m === 'GET' && what === 'activity') return teamActivity(more);
   if (m === 'POST' && what === 'join') return joinTeam(more);
+  if (m === 'POST' && what === 'code') return newTeamCode(more);
   if (m === 'POST' && what === 'remove') return removeMember(more);
   if (m === 'POST' && what === 'leave') return leaveTeam(more);
   if (m === 'POST' && what === 'owner') return changeOwner(more);
@@ -268,4 +306,4 @@ async function teamRoute(ctx) {
   return send(res, 200, { name: t.name });
 }
 
-module.exports = { teamavatarRoute, teamorderRoute, teamRoute };
+module.exports = { letBackIn, teamavatarRoute, teamorderRoute, teamRoute };

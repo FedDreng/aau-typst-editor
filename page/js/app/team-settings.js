@@ -53,8 +53,10 @@ function teamSettingsHtml(t, note) {
       ? `<div class="sec">Waiting for an answer</div>` +
         `<div class="ppl">${t.pending.map(invited).join('')}</div>`
       : '') +
-    `<p class="mm">Everyone in the team can open and edit all of the team's projects. ` +
-    `Team code: ${tcReveal(t.code)}</p><div class="row">` +
+    `<p class="mm">Everyone in the team can open and edit all of the team's projects.</p>` +
+    `<p class="mm">Whoever has the team code can join: ${tcReveal(t.join)}` +
+    `${own ? ' · <button class="link" data-r="code">New team code…</button>' : ''}</p>` +
+    `<div class="row">` +
     (own
       ? '<button class="danger" data-r="del">Delete team</button>'
       : '<button class="danger" data-r="leave">Leave team</button>') +
@@ -172,7 +174,8 @@ async function openTeamSettings(tc, focusInvite) {
     const remove = run(async ({ dataset: { rm: email } }) => {
       const sure = await askConfirm(
         'Remove ' + email + '?',
-        'They lose access to every project in this team.',
+        'They lose access to every project in this team, and can only come back when somebody ' +
+          'invites them.',
         { ok: 'Remove', danger: true },
       );
       if (sure) await api('POST', 'team/' + tc + '/remove', { email });
@@ -185,6 +188,16 @@ async function openTeamSettings(tc, focusInvite) {
         { ok: 'Make owner' },
       );
       if (sure) await api('POST', 'team/' + tc + '/owner', { email });
+    });
+    const newCode = run(async () => {
+      const sure = await askConfirm(
+        'Make a new team code?',
+        'Nobody can join with the old one any more. Everyone who is in the team stays in it.',
+        { ok: 'New team code' },
+      );
+      if (!sure) return;
+      await api('POST', 'team/' + tc + '/code', {});
+      toast('The team has a new code. The old one no longer works.');
     });
     const rename = run(async () => {
       const name = c.querySelector('#tnm').value.trim();
@@ -231,6 +244,7 @@ async function openTeamSettings(tc, focusInvite) {
       click('[data-rm]', remove);
       click('[data-own]', makeOwner);
       click('[data-poke]', (b) => doPoke(b.dataset.poke, b.dataset.name));
+      click('[data-r=code]', newCode);
       click('[data-r=rn]', rename);
       enter('#tnm', rename);
       click('[data-r=pic]', pickPicture);

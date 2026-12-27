@@ -1,10 +1,13 @@
 /*
  * The trash: the deleted projects of a team, or your own, which can be put
- * back for 30 days. A small button under the projects opens it.
+ * back for 30 days. The button with the bin above the projects opens it.
  */
 
 const trashBtnHtml = () =>
-  dd.trash ? `<button class="link trashb" data-d="trash">Trash (${dd.trash})</button>` : '';
+  dd.trash
+    ? `<button class="trashb" data-d="trash" title="Trash" aria-label="Trash (${dd.trash})">` +
+      `${wsIc('trash', 17)}${dd.trash}</button>`
+    : '';
 
 const daysText = (n) => n + (n === 1 ? ' day' : ' days') + ' left';
 
@@ -27,7 +30,28 @@ async function openTrash() {
               `<button data-r="rm">Delete for good</button></div>`,
           )
           .join('') || '<p class="mm">The trash is empty.</p>') +
-        '</div><div class="row"><button data-r="x">Close</button></div>';
+        '</div><div class="row">' +
+        (list.length > 1 ? '<button class="danger" data-r="all">Delete all…</button>' : '') +
+        '<span style="flex:1"></span><button data-r="x">Close</button></div>';
+    };
+    const deleteAll = async (b) => {
+      const sure = await askConfirm(
+        `Delete all ${list.length} projects for good?`,
+        'Their files, history and survey answers are deleted for everyone' +
+          `${scope ? ' in the team' : ''}. This cannot be undone.`,
+        { ok: 'Delete all', danger: true },
+      );
+      if (!sure) return;
+      b.disabled = true;
+      try {
+        await api('DELETE', 'trash', { ids: list.map((d) => d.id) });
+        done(null);
+        toast('The trash is empty');
+        loadDash(true);
+      } catch (x) {
+        b.disabled = false;
+        toast(x.message);
+      }
     };
     paint();
     c.querySelector('[data-r=x]').focus();
@@ -35,6 +59,7 @@ async function openTrash() {
       const b = e.target.closest('[data-r]');
       if (!b) return;
       if (b.dataset.r === 'x') return done(null);
+      if (b.dataset.r === 'all') return deleteAll(b);
       const id = b.closest('[data-id]').dataset.id,
         d = list.find((x) => x.id === id),
         back = b.dataset.r === 'back';

@@ -49,7 +49,24 @@
 </style>
 </head>
 <body>
-<script>try{if(localStorage.getItem('aau:token'))document.documentElement.classList.add('tok')}catch(e){}</script>
+<script>
+// Before the page is drawn: who is logged in does not see the login first (tok), and on a phone that
+// opens on the notes (qnStartsHere) the top bar of the site stays away until they are there (toNotes).
+// iApp: opened from the home screen of an iPhone or iPad (phone-app.css keeps clear of its edges).
+try {
+  const c = document.documentElement.classList;
+  if (navigator.standalone === true && navigator.maxTouchPoints > 1) c.add('iApp');
+  if (localStorage.getItem('aau:token')) {
+    c.add('tok');
+    if (
+      location.hash.length < 2 &&
+      localStorage.getItem('aau:qnstart') !== '0' &&
+      matchMedia('(max-width: 760px) and (pointer: coarse)').matches
+    )
+      c.add('toNotes');
+  }
+} catch (e) {}
+</script>
 <noscript><p style="font:16px system-ui,sans-serif;padding:2rem;max-width:34rem">AAU Typst Editor needs JavaScript. Please turn it on in your browser and reload the page.</p></noscript>
 <div id="auth"><div class="card">
   <div class="logo" style="font-size:20px"><img class="lg" alt="" style="width:34px;height:34px;border-radius:8px">AAU <span>Typst Editor</span></div>
@@ -89,6 +106,7 @@
       <button data-dl="svg">SVG pages…</button>
       <button data-dl="zip">ZIP with all files</button>
     </div></div>
+  <button id="phonetip" title="How to get your notes on your phone"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><span>Notes on your phone</span></button>
   <button id="gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><div id="acct" style="display:none"><button id="acctbtn" title="Account" aria-haspopup="true"></button><div id="acctmenu" hidden></div></div>
   <input type="file" id="avin" accept="image/*" hidden>
 </header>

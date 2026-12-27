@@ -75,6 +75,7 @@ async function api(m, u, b, raw) {
     const j = await r.json().catch(() => ({}));
     const e = new Error(j.error || 'Error ' + r.status);
     e.need = j.need;
+    e.status = r.status;
     throw e;
   }
   return raw === 'bin' ? r.arrayBuffer() : r.json();

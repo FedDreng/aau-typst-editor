@@ -3,6 +3,18 @@
  * (An open note is .qned in dashboard.css: the computer has it as well.)
  */
 
+/* --sab: room at the bottom of the screen for the white line you swipe up from. From the home screen
+   an iPhone draws that line, and a blur under the clock, over the page without telling how much
+   room they need, so there it is a fixed amount. */
+:root {
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+html.iApp {
+  --sab: max(env(safe-area-inset-bottom, 0px), 24px);
+}
+html.iApp body > header {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
+}
 #pabar {
   display: none;
 }
@@ -12,23 +24,21 @@
     left: 0;
     right: 0;
     /* the bottom of what can be seen (paFit), which is not always the bottom of the page */
-    top: calc(var(--pat, 0px) + var(--pah, 100%) - 58px - env(safe-area-inset-bottom, 0px));
+    top: calc(var(--pat, 0px) + var(--pah, 100%) - 58px - var(--sab));
     z-index: 62;
     display: flex;
     box-sizing: border-box;
-    height: calc(58px + env(safe-area-inset-bottom, 0px));
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    height: calc(58px + var(--sab));
+    padding-bottom: var(--sab);
     border-top: 1px solid var(--border);
     background: var(--panel);
   }
   /* room for the bar under the projects */
   body.qnOk:not(.inEd) #dash #dmain {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(84px + var(--sab));
   }
   body.qnOk:not(.inEd) #toast {
-    bottom: calc(
-      100% - var(--pat, 0px) - var(--pah, 100%) + 72px + env(safe-area-inset-bottom, 0px)
-    );
+    bottom: calc(100% - var(--pat, 0px) - var(--pah, 100%) + 72px + var(--sab));
     z-index: 67;
   }
   /* the bar has Notes */
@@ -36,9 +46,7 @@
     display: none;
   }
   .qnundo {
-    bottom: calc(
-      100% - var(--pat, 0px) - var(--pah, 100%) + 136px + env(safe-area-inset-bottom, 0px)
-    );
+    bottom: calc(100% - var(--pat, 0px) - var(--pah, 100%) + 136px + var(--sab));
   }
   /* an open note takes the whole screen */
   .qned {
@@ -54,6 +62,15 @@
     border-radius: 0;
     background: var(--bg);
   }
+  html.iApp .qnedc header {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
+  }
+}
+/* The page under Notes and Stats is not drawn: it was seen for a moment while the keyboard slides
+   in, as they get smaller before it is all the way up. */
+html.toNotes body > header,
+body.paOn > :is(header, #dash, #unaff) {
+  visibility: hidden;
 }
 /* a window opens over the page, and the yearly summary instead of it */
 body.paOn > .modal {
@@ -91,7 +108,7 @@ body:has(> #wrap) #pa {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: env(safe-area-inset-top, 0px) 0 calc(58px + env(safe-area-inset-bottom, 0px));
+  padding: env(safe-area-inset-top, 0px) 0 calc(58px + var(--sab));
   background: var(--bg);
   color: var(--text);
 }

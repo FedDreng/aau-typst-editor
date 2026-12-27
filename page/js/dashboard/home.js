@@ -124,7 +124,7 @@ function homeNumbers({ open, late, week, done, comments }) {
     box(open, 'open tasks', late ? late + ' late' : 'none late', late) +
     box(week, 'tasks due', 'in the next 7 days') +
     box(done, 'tasks done', 'in the last 7 days') +
-    box(comments, 'open comments', 'in your projects') +
+    box(comments, 'open comments', 'in unfinished projects') +
     `</div>`
   );
 }

@@ -114,6 +114,10 @@ function settingsHtml() {
       ],
       onOff(!(me && me.noPoke)),
     ) +
+    (qnPhone()
+      ? ''
+      : p('Your notes on your phone') +
+        `<div class="row"><button data-phone="1">Show me how…</button></div>`) +
     (me && me.admin
       ? p('Administration') +
         `<div class="row"><button data-adm="1">Admin tools…</button></div>`
@@ -140,6 +144,12 @@ $('gear').onclick = () =>
       c.querySelector('#dcnt').textContent = '0';
       toast('Your added words were cleared');
     };
+    const phone = c.querySelector('[data-phone]');
+    if (phone)
+      phone.onclick = () => {
+        done(null);
+        phoneGuide();
+      };
     const adm = c.querySelector('[data-adm]');
     if (adm)
       adm.onclick = () => {

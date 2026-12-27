@@ -65,7 +65,7 @@ The ones you will meet most often:
 
 | File | Lines | What it does |
 | --- | ---: | --- |
-| [`app/start.js`](js/app/start.js) | 81 | The first lines of the script. Shortcuts used everywhere: $ finds an element by id, store reads and writes localStorage without ever failing, esc makes text safe to put in HTML. Then the state of the page (who is logged in, the open project, its files, ...) and api(), which sends a request to the server with your login token. |
+| [`app/start.js`](js/app/start.js) | 82 | The first lines of the script. Shortcuts used everywhere: $ finds an element by id, store reads and writes localStorage without ever failing, esc makes text safe to put in HTML. Then the state of the page (who is logged in, the open project, its files, ...) and api(), which sends a request to the server with your login token. |
 | [`app/login.js`](js/app/login.js) | 109 | The login screen: which fields it shows while you log in, sign up, type the emailed code or reset a password (authUi), and the "What do we store about you?" note. Also two small helpers: team codes that stay hidden until clicked (tcReveal), and whether Vim keys are on (vimOn). What the login buttons do is in login-actions.js. |
 | [`app/wrapped.js`](js/app/wrapped.js) | 246 | Wrapped: your half year in numbers, as slides, offered at the end of each semester. |
 | [`app/contributions.js`](js/app/contributions.js) | 127 | Poking someone, and the heatmap of what everybody in the team did. |
@@ -76,14 +76,14 @@ The ones you will meet most often:
 | [`app/new-codes.js`](js/app/new-codes.js) | 72 | New codes for a project, so that links shared before stop working, and what the other open pages of the project do then. |
 | [`app/drop-folders.js`](js/app/drop-folders.js) | 347 | .typ files and folders dropped (or chosen) on the dashboard become projects; inside an open project, dropped folders keep their structure. |
 | [`app/dropdowns.js`](js/app/dropdowns.js) | 88 | Drop-downs (&lt;select>) open as a menu inside the page, never as the browser's own pop-up. |
-| [`app/login-actions.js`](js/app/login-actions.js) | 152 | What the login buttons do (log in, sign up, send a new code, forgot password), the notice that this is an unofficial student project, and logging out. |
+| [`app/login-actions.js`](js/app/login-actions.js) | 153 | What the login buttons do (log in, sign up, send a new code, forgot password), the notice that this is an unofficial student project, and logging out. |
 | [`app/seasons.js`](js/app/seasons.js) | 63 | The small decoration on your own picture at Christmas, New Year, Easter and Halloween. |
 | [`app/accounts.js`](js/app/accounts.js) | 227 | Pictures of people and teams, the account menu (with the Change password dialog), and who you are to the people editing with you. |
 | [`app/projects.js`](js/app/projects.js) | 450 | Opening a project (and closing the one before): joining its live document, showing uploaded files (pictures, PDFs), opening a file in the editor, and the people in the header. |
 | [`app/dialogs.js`](js/app/dialogs.js) | 259 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes (also one you type), a new project from a template, and sharing. |
-| [`app/team-settings.js`](js/app/team-settings.js) | 248 | The Team settings window: the name and picture of a team, inviting and removing people, and leaving or deleting it. |
-| [`app/theme.js`](js/app/theme.js) | 150 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
-| [`app/boot.js`](js/app/boot.js) | 250 | Starting up: start() runs after the login check and opens the Dashboard, or the project in the address. Also starting the Typst compiler in its worker (`$typst`). |
+| [`app/team-settings.js`](js/app/team-settings.js) | 262 | The Team settings window: the name and picture of a team, inviting and removing people, and leaving or deleting it. |
+| [`app/theme.js`](js/app/theme.js) | 160 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
+| [`app/boot.js`](js/app/boot.js) | 255 | Starting up: start() runs after the login check and opens the Dashboard, or the project in the address. Also starting the Typst compiler in its worker (`$typst`). |
 | [`app/accessibility.js`](js/app/accessibility.js) | 26 | Buttons that only show a symbol are named after their tooltip, so screen readers can say what they do. |
 
 **The Typst editor and its preview**
@@ -133,9 +133,9 @@ The ones you will meet most often:
 | [`dashboard/zip-import.js`](js/dashboard/zip-import.js) | 322 | Importing a project from a .zip file (for example one exported from typst.app): drop it on the dashboard or press Import zip. |
 | [`dashboard/team-order.js`](js/dashboard/team-order.js) | 79 | Dragging your teams into the order you like (kept on the server, so it follows you to other devices). |
 | [`dashboard/dashboard-view.js`](js/dashboard/dashboard-view.js) | 222 | What the home page looks like: the side bar with your teams, the tiles of folders and projects, and what a search found. |
-| [`dashboard/dashboard.js`](js/dashboard/dashboard.js) | 426 | The home page: loading it, what its buttons do, moving projects between folders and teams, sorting, searching, and the Back and Share buttons. |
+| [`dashboard/dashboard.js`](js/dashboard/dashboard.js) | 446 | The home page: loading it, what its buttons do, moving projects between folders and teams, sorting, searching, and the Back and Share buttons. |
 | [`dashboard/home.js`](js/dashboard/home.js) | 282 | The Dashboard, the first page: what others did, a few numbers, favorites, the projects and teams you used last, the small calendar and what is coming up. (The rest of the code says "dashboard" for the Projects page around it.) |
-| [`dashboard/trash.js`](js/dashboard/trash.js) | 73 | The trash: deleted projects, which can be put back for 30 days. |
+| [`dashboard/trash.js`](js/dashboard/trash.js) | 98 | The trash: deleted projects, which can be put back for 30 days. |
 | [`dashboard/thumbnails.js`](js/dashboard/thumbnails.js) | 104 | Thumbnails for the dashboard: a picture of a project's first page, made after it compiles. |
 
 **The workspace: Canvas, Tasks, Timeline, Calendar**
@@ -147,8 +147,8 @@ The ones you will meet most often:
 | [`workspace/store.js`](js/workspace/store.js) | 710 | The workspace (Canvas, Tasks, Timeline, Calendar and Surveys around the Typst editor) starts here: its icons and colours, people (names and pictures for assignees), and the shared store. Tasks, milestones, events, canvas cards and connections live inside the project's Yjs document, so everyone sees a change at once. |
 | [`workspace/linked.js`](js/workspace/linked.js) | 282 | Live links between a screenplay and the canvas, which are in different projects: a second live connection to the other project, reading and changing a character in a .final file, characters' pictures, and the notes on a board, group or column linked to a script. |
 | [`workspace/quick-notes.js`](js/workspace/quick-notes.js) | 287 | Quick notes: notes kept apart from any project or canvas (in your own workspace's document), the window to read and change one, and the Quick notes tab of the Projects page where you put them on a canvas. |
-| [`workspace/phone-app.js`](js/workspace/phone-app.js) | 399 | The phone app: the site opens on your notes, with a bar at the bottom for Notes, Stats and Projects. |
-| [`workspace/phone-install.js`](js/workspace/phone-install.js) | 78 | Asks people on a phone to put the site on their home screen, where it opens like an app (its name and icon are in [app.webmanifest](app.webmanifest)). |
+| [`workspace/phone-app.js`](js/workspace/phone-app.js) | 429 | The phone app: the site opens on your notes, with a bar at the bottom for Notes, Stats and Projects. |
+| [`workspace/phone-install.js`](js/workspace/phone-install.js) | 135 | Asks people on a phone to put the site on their home screen, where it opens like an app (its name and icon are in [app.webmanifest](app.webmanifest)). |
 | [`workspace/ui.js`](js/workspace/ui.js) | 274 | Small parts the workspace views share: floating panels, menus, dialogs, and how dates, times and short Markdown are shown. |
 | [`workspace/shell.js`](js/workspace/shell.js) | 721 | The workspace shell (WS): the views and the tab bar, keyboard shortcuts (Ctrl/Alt+1..8, Ctrl+Tab, Ctrl+K), the projects of the home page or team, and the workspace side bar. |
 | [`workspace/palette.js`](js/workspace/palette.js) | 256 | The command palette (Ctrl/Cmd+K): jump to any project, file, task or view. Also the cheat sheet of keyboard shortcuts. |
@@ -192,13 +192,13 @@ The ones you will meet most often:
 | File | Lines | What it does |
 | --- | ---: | --- |
 | [`base.css`](css/base.css) | 104 | The basics: colours for the light and dark themes (the --variables every other file uses), the page, the header bar, buttons and text fields. |
-| [`editor.css`](css/editor.css) | 1889 | The editor screen: the side bar and its icon rail, the GitHub and Download buttons in the header, the file tree, the panes and their bars, the settings and zoom menus, the outline, comments, the GitHub panel and repository picker, the picture viewer, the editor, the resize grips, the preview and its error list, people's pictures, the account menu, the login card and the history view. |
-| [`tools.css`](css/tools.css) | 1223 | The dashboard's side bar, and the editor's helpers: bookmarks, word counts, the table editor, the BibTeX helper, favourites, the main-document switch, poke pop-ups, the spelling menu, the page's own drop-downs, and cropping pictures. |
+| [`editor.css`](css/editor.css) | 1922 | The editor screen: the side bar and its icon rail, the GitHub and Download buttons in the header, the file tree, the panes and their bars, the settings and zoom menus, the outline, comments, the GitHub panel and repository picker, the picture viewer, the editor, the resize grips, the preview and its error list, people's pictures, the account menu, the login card and the history view. |
+| [`tools.css`](css/tools.css) | 1219 | The dashboard's side bar, and the editor's helpers: bookmarks, word counts, the table editor, the BibTeX helper, favourites, the main-document switch, poke pop-ups, the spelling menu, the page's own drop-downs, and cropping pictures. |
 | [`phone.css`](css/phone.css) | 145 | Phone layout: on narrow screens the editor and the preview take turns, and the dashboard's side bar becomes a row at the top. |
-| [`phone-app.css`](css/phone-app.css) | 481 | The phone app: Notes, Stats and the bar at the bottom. |
-| [`dashboard.css`](css/dashboard.css) | 712 | Importing a .zip, compiler errors inside the editor, dragging teams into order, the supervisor's page range, and the dashboard: the folder path, folders and the list of projects. |
+| [`phone-app.css`](css/phone-app.css) | 498 | The phone app: Notes, Stats and the bar at the bottom. |
+| [`dashboard.css`](css/dashboard.css) | 710 | Importing a .zip, compiler errors inside the editor, dragging teams into order, the supervisor's page range, and the dashboard: the folder path, folders and the list of projects. |
 | [`home.css`](css/home.css) | 300 | The Dashboard behind the logo. |
-| [`dialogs.css`](css/dialogs.css) | 246 | Dialogs (the page's own replacements for the browser's pop-ups), the toast message at the bottom, and the drop zone for files. |
+| [`dialogs.css`](css/dialogs.css) | 269 | Dialogs (the page's own replacements for the browser's pop-ups), the toast message at the bottom, and the drop zone for files. |
 | [`preview-and-tiles.css`](css/preview-and-tiles.css) | 294 | The pages of the preview, the project and folder tiles on the dashboard, and other people's cursors in the editor. |
 | [`panels-and-wrapped.css`](css/panels-and-wrapped.css) | 881 | The search, chat, notes and packages panels, more of the phone layout, the dashboard search, focus rings, the activity heatmap, Wrapped, and the notes on the login page. |
 | [`workspace.css`](css/workspace.css) | 965 | The workspace around the editor (Canvas, Tasks, Timeline, Calendar, Surveys): its colours and sizes, the tab bar in the header, the workspace layer and its side bar, building blocks shared by the views, floating panels and menus, the command palette and dialogs. |

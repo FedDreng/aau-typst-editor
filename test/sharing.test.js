@@ -170,8 +170,8 @@ test('who is removed from a team, or leaves it, is sent out of what they have op
     a = await open(x.code, anna),
     other = await open(x.code, anna);
   for (const go of [
-    () => anna('POST', `team/${t}/remove`, { email: 'bo@example.com' }),
     () => bo('POST', `team/${t}/leave`),
+    () => anna('POST', `team/${t}/remove`, { email: 'bo@example.com' }),
   ]) {
     await bo('POST', `team/${t}/join`);
     // the workspace; a project he can edit only as a member; and one he has the edit code of
@@ -187,4 +187,52 @@ test('who is removed from a team, or leaves it, is sent out of what they have op
   assert.equal(await reaches(a, other), true, 'the others stay');
   a.close();
   other.close();
+});
+
+test('who is removed from a team cannot join again with its code, only when invited', async () => {
+  const t = await team('Group 4'),
+    join = () => status(bo, 'POST', `team/${t}/join`),
+    remove = () => anna('POST', `team/${t}/remove`, { email: 'bo@example.com' });
+  assert.equal(await join(), 200);
+  assert.equal(await status(bo, 'POST', `team/${t}/leave`), 200);
+  assert.equal(await join(), 200, 'who left can come back');
+  await remove();
+  assert.equal(await join(), 403);
+  assert.equal(await status(bo, 'GET', 'dash?team=' + t), 403);
+  // invited again: with the code, or by accepting
+  await anna('POST', `team/${t}/invite`, { email: 'bo@example.com' });
+  assert.equal(await join(), 200);
+  await remove();
+  await anna('POST', `team/${t}/invite`, { email: 'bo@example.com' });
+  const inv = (await bo('GET', 'home')).invites.find((i) => i.teamName === 'Group 4');
+  assert.equal(await status(bo, 'POST', `inbox/${inv.id}/accept`), 200);
+  await bo('POST', `team/${t}/leave`);
+  assert.equal(await join(), 200, 'and it is forgotten that he was removed');
+});
+
+test('a new team code: the old one no longer lets anybody in', async () => {
+  const t = await team('Group 5');
+  await anna('POST', 'doc', { title: 'Ours', team: t });
+  await bo('POST', `team/${t}/join`);
+  assert.equal(await status(bo, 'POST', `team/${t}/code`), 403, 'only the owner makes one');
+  const { join } = await anna('POST', `team/${t}/code`);
+  assert.notEqual(join, t);
+  for (const [m, url] of [
+    ['GET', 'team/' + t],
+    ['POST', `team/${t}/join`],
+    ['POST', `team/${join}/code`],
+    ['DELETE', 'team/' + join],
+  ])
+    assert.ok([403, 404].includes(await status(stranger, m, url)), m + ' ' + url);
+  // members notice nothing, and see the new one
+  const b = await bo('GET', 'dash?team=' + t);
+  assert.deepEqual([b.team.join, b.teams.find((x) => x.code === t).join], [join, join]);
+  assert.equal(b.docs.length, 1);
+  assert.equal(await status(bo, 'GET', 'ws/' + t), 200);
+  // the new one works, and not the one before it when there is another
+  assert.equal((await stranger('GET', 'team/' + join)).name, 'Group 5');
+  assert.equal((await stranger('POST', `team/${join.toLowerCase()}/join`)).code, t);
+  await stranger('POST', `team/${t}/leave`);
+  await anna('POST', `team/${t}/code`);
+  assert.equal(await status(stranger, 'POST', `team/${join}/join`), 404);
 });

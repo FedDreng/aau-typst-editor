@@ -89,7 +89,7 @@ function openAcctMenu() {
     `<button data-ac="name">Edit name</button>` +
     `<button data-ac="pw">Change password</button>` +
     `<button data-ac="docs">Documentation</button><hr>` +
-    `<button data-ac="out" class="so">Sign out</button>`;
+    `<button data-ac="out" class="signout">Sign out</button>`;
   m.hidden = false;
   $('acctbtn').setAttribute('aria-expanded', 'true');
   fillAvatars(m);

@@ -137,6 +137,7 @@ async function dashRoute({ req, res, me, isMember, liveFavs }) {
       .filter(([, t]) => isMember(t))
       .map(([c, t], i) => ({
         code: c,
+        join: t.join || c, // the code to join with
         name: t.name,
         av: t.avatar || 0,
         k: ord.indexOf(c) < 0 ? 1e6 + i : ord.indexOf(c),
@@ -163,6 +164,7 @@ async function dashRoute({ req, res, me, isMember, liveFavs }) {
     team: t
       ? {
           code: tc,
+          join: t.join || tc,
           name: t.name,
           av: t.avatar || 0,
           owner: t.owner === me.email,

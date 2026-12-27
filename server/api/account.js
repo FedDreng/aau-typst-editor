@@ -22,6 +22,7 @@ const {
 const { db, save, writeAtomic } = require('../store.js');
 const { IMG_LONG, IMG_SHORT, imgKind, sendImage } = require('../static.js');
 const { actCache, activityFor } = require('../updates.js');
+const { letBackIn } = require('./teams.js');
 const { MAILCFG, sendCode } = require('../email.js');
 const {
   bearer,
@@ -344,6 +345,7 @@ async function inboxRoute({ res, parts, key, m, me }) {
     }
     t.members = t.members || [];
     if (!t.members.includes(me.email)) t.members.push(me.email);
+    letBackIn(t, me.email);
     save();
     return send(res, 200, { code: inv.team, name: t.name });
   }

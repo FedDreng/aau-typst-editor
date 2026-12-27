@@ -64,6 +64,7 @@ function paClose() {
   if (el) el.remove();
   paTab = paFind = '';
   document.body.classList.remove('paOn');
+  document.documentElement.classList.remove('toNotes'); // (index.html)
   paBarPaint();
 }
 // after logging out: nothing of this account stays
@@ -78,22 +79,51 @@ function paReset() {
 // it, and an iPhone's home screen app can make it too tall by the height of the status bar, which
 // put the bar at the bottom out of sight. So the page and the bar are fitted to what can be seen.
 let paTall = 0, // the most seen at this width: without the keyboard
-  paWide = 0;
+  paWide = 0,
+  paKbT = 0,
+  paGuess = 0, // the height the keyboard is about to leave (paRoom)
+  paGuessT = 0;
 function paFit() {
   const v = window.visualViewport;
   if (!v || v.scale > 1.01) return; // (zoomed in by the person)
   if (paWide !== v.width) paTall = 0;
   paWide = v.width;
   paTall = Math.max(paTall, v.height);
-  const set = (k, n) => document.documentElement.style.setProperty(k, Math.round(n) + 'px');
+  const set = (k, n) => document.documentElement.style.setProperty(k, Math.round(n) + 'px'),
+    keyboard = paTall - v.height > 150;
+  // how much the keyboard leaves, once it has stopped moving (for paRoom)
+  clearTimeout(paKbT);
+  if (keyboard)
+    paKbT = setTimeout(() => store.set('aau:kbroom', v.width + ' ' + v.height), 500);
   // the bar makes room while you type
-  document.body.classList.toggle('paKb', paTall - v.height > 150);
-  set('--pah', v.height);
+  document.body.classList.toggle('paKb', keyboard || !!paGuess);
+  set('--pah', paGuess ? Math.min(paGuess, v.height) : v.height);
   set('--pat', Math.max(0, v.offsetTop));
+}
+// Makes room for the keyboard before it slides in, as much as it took last time. Otherwise the box
+// you write in is where the keyboard comes, and the phone pushes the whole page up for a moment.
+function paRoom(e) {
+  const v = window.visualViewport,
+    [w, h] = (store.get('aau:kbroom') || '').split(' ').map(Number);
+  clearTimeout(paGuessT);
+  paGuess = 0;
+  if (e.type === 'focusin') {
+    if (!qnPhone() || !e.target.matches('#pa textarea, #pa input, .qned textarea')) return;
+    if (!h || w !== v.width || document.body.classList.contains('paKb')) return;
+    paGuess = h;
+    // from then on what is really there counts (no keyboard comes if a real one is connected)
+    paGuessT = setTimeout(() => {
+      paGuess = 0;
+      paFit();
+    }, 900);
+  }
+  paFit();
 }
 if (window.visualViewport) {
   visualViewport.addEventListener('resize', paFit);
   visualViewport.addEventListener('scroll', paFit);
+  document.addEventListener('focusin', paRoom);
+  document.addEventListener('focusout', paRoom);
   // an app that has just started, or come back, may only know its size a moment later
   const soon = () => [0, 300, 1200].forEach((ms) => setTimeout(paFit, ms));
   addEventListener('pageshow', soon);

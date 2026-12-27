@@ -119,6 +119,29 @@ test('tells what is new: invitations, notes to you, and what others did', async 
   assert.deepEqual([a.invites.length, a.teams.some((x) => x.code === t)], [0, true]);
 });
 
+test('open comments are not counted after the team’s deadline', async () => {
+  const doc = async (title, o) => (await anna('POST', 'doc', { title, ...o })).code;
+  const count = async (day) => (await anna('GET', 'home?day=' + day)).n.comments;
+  // waits until the server has what was just written in the workspace
+  const becomes = async (day, n) => {
+    for (let i = 0; i < 50 && (await count(day)) !== n; i++)
+      await new Promise((r) => setTimeout(r, 40));
+    assert.equal(await count(day), n);
+  };
+  const before = await count(DAY);
+  const words = { file: 'main.typ', from: 'x', to: 'y', quote: 'q', text: 'Look at this' };
+  for (const code of [await doc('Report', { team }), await doc('Diary')])
+    await anna('POST', 'comments/' + code, words);
+  await becomes(DAY, before + 2);
+  const cfg = p.doc.getMap('wsCfg');
+  cfg.set('stats', { deadline: DAY });
+  await becomes('2026-03-11', before + 1); // the one in her own project is left
+  assert.equal(await count(DAY), before + 2); // the day itself still counts
+  cfg.set('stats', { dlMs: 'hand in' }); // a milestone, on 12 March
+  await becomes('2026-03-12', before + 2);
+  assert.equal(await count('2026-03-13'), before + 1);
+});
+
 test('a day that makes no sense is today', async () => {
   assert.equal((await anna('GET', 'home?day=nonsense')).status, 200);
 });

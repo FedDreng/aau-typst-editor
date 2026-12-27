@@ -1,14 +1,14 @@
 /*
  * /api/trash: the deleted projects of a team (?team=<code>) or your own,
- * putting one back, and deleting one for good. Whoever may delete a project
- * may do this too.
+ * putting one back, and deleting one (/api/trash/<id>) or several ({ ids })
+ * for good. Whoever may delete a project may do this too.
  */
 
 const { limited, send } = require('../util.js');
 const { db } = require('../store.js');
 const { daysLeft, removeDoc, untrashDoc } = require('../trash.js');
 
-async function trashRoute({ req, res, parts, key, m, me, isMember, scopeOk }) {
+async function trashRoute({ req, res, parts, key, m, j, me, isMember, scopeOk }) {
   if (m === 'GET' && !key) {
     const team = String(new URL(req.url, 'http://x').searchParams.get('team') || '').toUpperCase();
     if (team && !isMember(db.teams[team]))
@@ -24,6 +24,13 @@ async function trashRoute({ req, res, parts, key, m, me, isMember, scopeOk }) {
         days: Math.max(1, daysLeft(d)),
       }));
     return send(res, 200, list);
+  }
+  if (m === 'DELETE' && !key) {
+    // the ones the person saw, so not what somebody else has put in the trash since
+    const ids = new Set(Array.isArray(j.ids) ? j.ids : []),
+      gone = Object.values(db.trash).filter((d) => ids.has(d.id) && scopeOk(d));
+    gone.forEach(removeDoc);
+    return send(res, 200, { deleted: gone.length });
   }
   const d = db.trash[key];
   if (!d || !scopeOk(d)) return send(res, 404, { error: 'This project is not in the trash' });

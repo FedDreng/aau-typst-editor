@@ -118,7 +118,8 @@ $('ago').onclick = async () => {
     authUi();
     token = r.token;
     store.set('aau:token', token);
-    start(r);
+    // (the answer to logging in is only a part of what /api/me tells)
+    start(await api('GET', 'me').catch(() => r));
   } catch (e) {
     $('aerr').textContent = e.message;
   }

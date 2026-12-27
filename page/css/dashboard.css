@@ -351,8 +351,6 @@ html.tok #auth {
   border: 0;
 }
 .trashb {
-  display: block;
-  margin: 26px 0 0;
   color: var(--muted);
 }
 .modal .card.trash {

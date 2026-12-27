@@ -3,6 +3,9 @@
  * and icon are in page/app.webmanifest). Android's browsers can do it from a button; on an iPhone
  * only the person can, so there it shows how. It asks at most twice, two weeks apart, and never in
  * the app itself. The notes' menu has it too (phone-app.js).
+ *
+ * On a computer a small button next to the gear tells that there is such an app, with a guide for
+ * iPhone and Android (phoneGuide). The button can be switched off; Settings has the guide as well.
  */
 
 const piInApp = () =>
@@ -38,18 +41,19 @@ function piAsk() {
   store.set('aau:install', n + 1 + ' ' + Date.now());
   piShow();
 }
+// the icon of Apple's Share button
+const PI_SHARE =
+  '<svg class="wsi" viewBox="0 0 24 24" aria-hidden="true">' +
+  '<path d="M12 15V3.5M8 7l4-4 4 4M8 10.5H6v10h12v-10h-2"/></svg>';
 function piShow() {
   piClose();
-  const share =
-      '<svg class="wsi" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path d="M12 15V3.5M8 7l4-4 4 4M8 10.5H6v10h12v-10h-2"/></svg>',
-    steps = piEvent
-      ? ''
-      : piApple()
-        ? `<ol><li>Tap <b>Share</b> ${share} in your browser (it can be under <b>⋯</b>)</li>` +
-          `<li>Pick <b>Add to Home Screen</b></li><li>Open it from there and log in once</li></ol>`
-        : `<ol><li>Open your browser's menu</li><li>Pick <b>Install</b> or ` +
-          `<b>Add to Home screen</b></li></ol>`;
+  const steps = piEvent
+    ? ''
+    : piApple()
+      ? `<ol><li>Tap <b>Share</b> ${PI_SHARE} in your browser (it can be under <b>⋯</b>)</li>` +
+        `<li>Pick <b>Add to Home Screen</b></li><li>Open it from there and log in once</li></ol>`
+      : `<ol><li>Open your browser's menu</li><li>Pick <b>Install</b> or ` +
+        `<b>Add to Home screen</b></li></ol>`;
   const el = document.createElement('div');
   el.className = 'pins';
   el.innerHTML =
@@ -75,4 +79,57 @@ function piShow() {
     } catch {}
   });
   document.body.appendChild(el);
+}
+
+/* ---- on a computer: the button next to the gear, and the guide ---- */
+const phoneTipPaint = () =>
+  document.body.classList.toggle('phTip', store.get('aau:phonetip') !== '0');
+phoneTipPaint();
+$('phonetip').onclick = phoneGuide;
+
+const PHONE_STEPS = {
+  iphone: () => [
+    `Open <b>${esc(location.host)}</b> in Safari`,
+    `Tap <b>Share</b> ${PI_SHARE} (it can be under <b>⋯</b>)`,
+    'Pick <b>Add to Home Screen</b>, then <b>Add</b>',
+    'Open it from your home screen and log in once',
+  ],
+  android: () => [
+    `Open <b>${esc(location.host)}</b> in Chrome`,
+    'Tap <b>⋮</b> in the corner',
+    'Pick <b>Add to Home screen</b> or <b>Install app</b>',
+    'Open it from your home screen',
+  ],
+};
+function phoneGuide() {
+  return modal((c, done) => {
+    c.classList.add('phg');
+    c.innerHTML =
+      `<b>Your notes on your phone</b>` +
+      `<p class="mm">Write a note on your phone and find it here, under Quick notes. ` +
+      `Put the site on your home screen and it works like an app:</p>` +
+      `<div class="seg"><button data-k="iphone">iPhone</button>` +
+      `<button data-k="android">Android</button></div><ol></ol>` +
+      `<label><input type="checkbox"> Don't show this button again</label>` +
+      `<p class="mm">You can always find this guide in Settings.</p>` +
+      `<div class="row"><button class="primary" data-r="x">Close</button></div>`;
+    const pick = (k) => {
+      c.querySelectorAll('[data-k]').forEach((b) => {
+        b.classList.toggle('on', b.dataset.k === k);
+        b.setAttribute('aria-pressed', b.dataset.k === k);
+      });
+      c.querySelector('ol').innerHTML = PHONE_STEPS[k]()
+        .map((x) => `<li>${x}</li>`)
+        .join('');
+    };
+    c.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => pick(b.dataset.k)));
+    pick('iphone');
+    const off = c.querySelector('input');
+    off.checked = store.get('aau:phonetip') === '0';
+    off.onchange = () => {
+      store.set('aau:phonetip', off.checked ? '0' : '1');
+      phoneTipPaint();
+    };
+    c.querySelector('[data-r=x]').onclick = () => done(null);
+  });
 }

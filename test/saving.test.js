@@ -160,6 +160,23 @@ test('a deleted project comes back from the trash, with the last words', async (
   c.close();
 });
 
+test('emptying the trash deletes what was in the list, and nothing of others', async () => {
+  const mine = [await make('Old 1'), await make('Old 2'), await make('Thrown away later')],
+    his = await bo('POST', 'doc', { title: 'Bo’s' }),
+    bin = async (who) => (await who('GET', 'trash')).list.map((d) => d.title).sort(),
+    all = [...mine, his].map((d) => d.id);
+  for (const d of mine) await anna('DELETE', 'doc/' + d.code);
+  await bo('DELETE', 'doc/' + his.code);
+  assert.equal((await anna('DELETE', 'trash', {})).deleted, 0);
+  const ids = [mine[0].id, mine[1].id, mine[1].id, his.id, 'made-up', '__proto__'];
+  assert.equal((await anna('DELETE', 'trash', { ids })).deleted, 2);
+  assert.deepEqual([await bin(anna), await bin(bo)], [['Thrown away later'], ['Bo’s']]);
+  assert.equal((await anna('POST', `trash/${all[0]}/restore`)).status, 404);
+  assert.equal((await srv.nobody('DELETE', 'trash', { ids: all })).status, 401);
+  assert.equal(await until(() => !fs.existsSync(file(mine[0]))), true, 'its file is gone too');
+  assert.ok(fs.existsSync(file(mine[2])));
+});
+
 test('an older version can be put back', async () => {
   const d = await make('Versions'),
     a = await open(d);

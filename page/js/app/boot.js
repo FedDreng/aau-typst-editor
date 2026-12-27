@@ -3,11 +3,9 @@
  * the project in the address.
  */
 
+// `u`: you, as /api/me tells it
 async function start(u) {
   me = u;
-  try {
-    Object.assign(me, await api('GET', 'me'));
-  } catch {}
   $('auth').style.display = 'none';
   renderAcct();
   document.body.classList.add('qnOk');
@@ -20,10 +18,17 @@ async function start(u) {
       toast(e.message);
     }
   }
-  // on a phone the site opens on the notes, with the Projects page under them
-  const notes = qnStartsHere();
-  await showDash(!notes);
+  // on a phone the site opens on the notes, with the Projects page under them. The notes are there
+  // at once: that page takes a moment to load, and would be seen first
+  const notes = qnStartsHere(),
+    loaded = showDash(!notes);
   if (notes) paOpen('notes');
+  await loaded;
+  if (paTab === 'stats') {
+    // you were there before your teams were: now they can be chosen
+    paClose();
+    paOpen('stats');
+  }
   piAsk();
 }
 // The version history is only shown in the Version control panel, so it is only asked for while

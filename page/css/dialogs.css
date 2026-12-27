@@ -108,6 +108,29 @@ body {
   opacity: 0.5;
   cursor: default;
 }
+/* how to get the site on your phone (phone-install.js) */
+.modal .card.phg ol {
+  margin: 0;
+  padding: 12px 14px 12px 34px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  line-height: 1.9;
+}
+.modal .card.phg ol .wsi {
+  width: 17px;
+  height: 17px;
+  vertical-align: -4px;
+}
+.modal .card.phg label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.modal .card.phg label input {
+  width: auto;
+  margin: 0;
+}
 .modal .card.wide {
   width: min(520px, 94vw);
 }

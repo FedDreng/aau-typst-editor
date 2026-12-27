@@ -472,6 +472,39 @@ main {
 #imgview[hidden] {
   display: none;
 }
+/* "Notes on your phone", left of the gear: on a computer, on the pages without tabs (Dashboard,
+   Favorites and Quick notes), until you switch it off (phone-install.js) */
+#phonetip {
+  display: none;
+}
+@media (min-width: 761px) and (pointer: fine) {
+  body.phTip:not(.inEd):not(.wsTabs) #phonetip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    margin: 0;
+    padding: 0 12px 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  body.phTip #phonetip:hover {
+    background: rgba(127, 130, 150, 0.2);
+    color: var(--text);
+  }
+}
+#phonetip svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 #gear {
   padding: 0;
   margin: 0;
@@ -1625,7 +1658,7 @@ body.dragging #view {
   border-top: 1px solid var(--border);
   margin: 4px 0;
 }
-#acctmenu .so {
+#acctmenu .signout {
   color: var(--err);
 }
 .zc {

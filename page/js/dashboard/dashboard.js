@@ -54,6 +54,8 @@ async function showDash(home) {
   }
 }
 async function loadDash(quiet) {
+  // the Dashboard's own answer is asked for at the same time, so opening it waits only once
+  const home = homeOn && !quiet ? homeLoad() : null;
   let nd;
   try {
     nd = await api('GET', 'dash' + (scope ? '?team=' + scope : ''));
@@ -73,7 +75,7 @@ async function loadDash(quiet) {
   dd = nd;
   setTimeout(wsPrefetch, 0);
   qnConnect().catch(() => {}); // for the Quick notes tab and its count
-  if (homeOn) await homeLoad(same);
+  if (homeOn) await (home || homeLoad(same));
   if (folder && !dd.folders.some((f) => f.id === folder)) folder = null;
   renderDash();
 }
@@ -172,8 +174,7 @@ function renderProjects() {
     crumbsHtml() +
     toolsHtml() +
     (tiles.length ? tilesHtml(tiles) : nothingHtml(hits)) +
-    (hits.length ? hitsHtml(hits) : '') +
-    trashBtnHtml();
+    (hits.length ? hitsHtml(hits) : '');
   loadThumbs(docs);
   if (box) {
     $('dq').focus();
@@ -388,20 +389,39 @@ const dact = {
     setScope(r.code);
     await loadDash();
   },
-  async jointeam() {
-    const c = (
-      (await askText('Join a team', { placeholder: 'Team code', ok: 'Join' })) || ''
-    ).toUpperCase();
-    if (!c) return;
-    const r = await api('POST', 'team/' + c + '/join', {});
-    setScope(r.code);
-    await loadDash();
-  },
   async opencode() {
     const v = $('dcode').value.trim();
-    if (v) await openProject(v);
+    if (v) await openCode(v);
   },
 };
+// Opens what a code (or a pasted link) belongs to: a project, or a team. The two look the same, so
+// nobody has to know which one they were given.
+async function openCode(text) {
+  const c = text.split('#').pop().replace(/\s/g, '').toUpperCase(),
+    none = (e) => {
+      if (e.status !== 404) throw e;
+    };
+  if (!/^[A-Z0-9]{4,16}$/.test(c)) throw new Error('That does not look like a code');
+  const showTeam = (code) => {
+    favOpen = false;
+    setScope(code);
+    return loadDash();
+  };
+  const mine = dd.teams.find((t) => t.join === c || t.code === c);
+  if (mine) return showTeam(mine.code); // you are in it already
+  if (await openProject(c).then(() => true, none)) return;
+  const team = await api('GET', 'team/' + c).catch(none);
+  if (!team) throw new Error('No project or team has that code');
+  const ok = await askConfirm(
+    'Join "' + team.name + '"?',
+    'This is a team code. You get all of its projects, and the others see that you are in it.',
+    { ok: 'Join team' },
+  );
+  if (!ok) return;
+  const { code } = await api('POST', 'team/' + c + '/join', {});
+  toast('You joined ' + team.name);
+  await showTeam(code);
+}
 $('dash').addEventListener('click', async (e) => {
   const el = e.target.closest('[data-d]');
   if (!el) return;

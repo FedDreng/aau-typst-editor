@@ -15,7 +15,6 @@ const DI = {
     '<path d="M16.2 14.3a4.6 4.6 0 0 1 4.8 4.4"/>',
   // a sticky note with a folded corner (Quick notes)
   note: '<path d="M5 4h14v10l-6 6H5zM13 20v-6h6"/>',
-  key: '<circle cx="8" cy="14.5" r="3.6"/><path d="m10.7 11.8 8.3-8.3M16 6.5l2.6 2.6M13.4 9.1l2 2"/>',
   go: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   fold:
     '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 ' +
@@ -77,9 +76,9 @@ function sideHtml() {
     (dd.teams.length
       ? dd.teams.map(team).join('')
       : '<p class="dhint">No teams yet. A team lets you share projects with other people.</p>') +
-    `<button class="nav sub" data-d="jointeam">${ico('key')}Join a team with a code</button>` +
-    `<h3>Open by code</h3><div class="row"><input id="dcode" placeholder="Project code">` +
-    `<button data-d="opencode" title="Open project">${ico('go')}</button></div>`
+    `<h3>Open by code</h3><div class="row"><input id="dcode" placeholder="Project or team code" ` +
+    `aria-label="Project or team code" autocomplete="off" spellcheck="false">` +
+    `<button data-d="opencode" title="Open it">${ico('go')}</button></div>`
   );
 }
 
@@ -91,7 +90,7 @@ function teamHeadHtml(t) {
     code = esc(t.code);
   return (
     `<div class="thead">${teamAvatarHtml(t, 56)}<div class="tmeta">` +
-    `<b class="tn">${esc(t.name)}</b><small>Team code ${tcReveal(t.code)} · ` +
+    `<b class="tn">${esc(t.name)}</b><small>Team code ${tcReveal(t.join)} · ` +
     `<span class="mstack" title="${esc(names)}">` +
     t.members
       .slice(0, 5)
@@ -128,6 +127,7 @@ const toolsHtml = () =>
   `autocomplete="off" spellcheck="false"></span>` +
   `<span class="dsort" title="Sort the projects">` +
   `${ddHtml('dsort', sortsHere(), sortNow())}</span>` +
+  trashBtnHtml() +
   `<button data-d="newfolder">${ico('fold')}New folder</button>` +
   `<button data-d="importzip" title="Start a project from a .zip, .typ files or a folder (you ` +
   `can also drop them here)"><span class="dic"><svg viewBox="0 0 24 24">` +
