@@ -91,13 +91,14 @@ function teamHeadHtml(t) {
   return (
     `<div class="thead">${teamAvatarHtml(t, 56)}<div class="tmeta">` +
     `<b class="tn">${esc(t.name)}</b><small>Team code ${tcReveal(t.join)} · ` +
+    `<button class="tmem" data-d="shareteam" data-t="${code}" title="Team settings">` +
     `<span class="mstack" title="${esc(names)}">` +
     t.members
       .slice(0, 5)
       .map((m) => avatarHtml(m, 22))
       .join('') +
     (n > 5 ? `<span class="mmore">+${n - 5}</span>` : '') +
-    `</span>${n} member${n === 1 ? '' : 's'}</small></div>` +
+    `</span><span class="tmn">${n} member${n === 1 ? '' : 's'}</span></button></small></div>` +
     `<span class="tbtns">` +
     `<button data-d="teamact" data-t="${code}" data-n="${esc(t.name)}">` +
     `${ico('star')}Contributions</button>` +

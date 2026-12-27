@@ -1,6 +1,6 @@
 /*
- * Starting up: start() runs after the login check and opens the Dashboard, or
- * the project in the address.
+ * Starting up: start() runs after the login check and opens the Dashboard, the
+ * project in the address, or after a reload the page you were on.
  */
 
 // `u`: you, as /api/me tells it
@@ -9,7 +9,8 @@ async function start(u) {
   $('auth').style.display = 'none';
   renderAcct();
   document.body.classList.add('qnOk');
-  const c = location.hash.slice(1);
+  const page = lastPlace(),
+    c = location.hash.slice(1);
   if (c) {
     try {
       await openProject(c);
@@ -21,9 +22,10 @@ async function start(u) {
   // on a phone the site opens on the notes, with the Projects page under them. The notes are there
   // at once: that page takes a moment to load, and would be seen first
   const notes = qnStartsHere(),
-    loaded = showDash(!notes);
+    loaded = showDash(!notes && page === 'home');
   if (notes) paOpen('notes');
   await loaded;
+  if (page === 'notes' && !notes) dact.quicknotes(); // (fetches the notes too)
   if (paTab === 'stats') {
     // you were there before your teams were: now they can be chosen
     paClose();

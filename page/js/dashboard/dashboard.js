@@ -79,9 +79,10 @@ async function loadDash(quiet) {
   if (folder && !dd.folders.some((f) => f.id === folder)) folder = null;
   renderDash();
 }
-// the project behind a tile's button: one in the team (or My projects) that is open, or a favorite
+// the project behind a tile: one in the team (or My projects) that is open, a favorite, or one on
+// the Dashboard
 const tileDoc = (c) =>
-  dd.docs.find((x) => x.code === c) || (dd.favs || []).find((x) => x.code === c);
+  [dd.docs, dd.favs || [], homeData ? homeData.docs : []].flat().find((x) => x.code === c);
 function pathOf(id) {
   const out = [];
   let f = dd.folders.find((x) => x.id === id);
@@ -119,9 +120,36 @@ ddOn.dsort = (k) => {
   const b = $('dmain').querySelector('.dsort .ddb');
   if (b) b.focus(); // the list was drawn again, so the button is a new one
 };
+/* The page you are on is kept for as long as this browser tab is open, so a reload stays there and
+   a new tab starts on the Dashboard. (A project is in the address.) */
+function keepPlace() {
+  const page = homeOn ? 'home' : qnTab ? 'notes' : favOpen ? 'favs' : 'projects';
+  try {
+    sessionStorage.setItem('aau:place', JSON.stringify({ page, scope, folder }));
+  } catch {}
+}
+// → the page to open after a reload; its team and folder are set
+function lastPlace() {
+  let p = null;
+  try {
+    p = JSON.parse(sessionStorage.getItem('aau:place'));
+  } catch {}
+  if (!p) return 'home';
+  scope = p.scope || '';
+  folder = p.folder || null;
+  qnTab = p.page === 'notes';
+  favOpen = p.page === 'favs';
+  return p.page;
+}
+function forgetPlace() {
+  try {
+    sessionStorage.removeItem('aau:place');
+  } catch {}
+}
 let dashPage = ''; // which page is showing
 function renderDash() {
   renderDash0();
+  if (dd && mode === 'dash') keepPlace();
   // another page starts at its top; the same one, drawn again, stays where it was
   const page = [homeOn, favOpen, qnTab, scope, folder].join();
   if (page !== dashPage) $('dmain').scrollTop = $('dash').scrollTop = 0;
@@ -211,6 +239,7 @@ const setScope = (c) => {
   scope = c;
   store.set('aau:scope', c);
   folder = null;
+  keepPlace();
 };
 const dact = {
   wrapped: () => openWrapped(wrappedSeason() || undefined),

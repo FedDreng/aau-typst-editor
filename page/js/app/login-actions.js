@@ -141,6 +141,7 @@ function logout() {
   teardown();
   paReset();
   pvcClear(); // the previews and pictures kept in this browser
+  forgetPlace();
   homeOn = false;
   homeData = null;
   homePick = homeMonth = '';

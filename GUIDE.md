@@ -24,7 +24,7 @@ Your data is then stored in that folder (set `DATA_DIR` to put it somewhere else
 ## Using the editor
 
 ### Dashboard
-The site opens here. To come back, click the **logo** in the corner, from anywhere, or **Dashboard** in the side bar. (Reloading a project keeps you in that project, and a phone opens on your notes.) On one page, for all your teams together:
+The site opens here. To come back, click the **logo** in the corner, from anywhere, or **Dashboard** in the side bar. (Reloading keeps you where you are: in a project, on a team's page, in a folder. A new browser tab starts here, and a phone opens on your notes.) On one page, for all your teams together:
 - **Four numbers:** your open tasks (and how many are late), tasks due in the next 7 days, tasks done in the last 7 days, and open comments in your projects (not those of a team whose deadline on its **Stats** page has passed). In a team, tasks are your own and the ones nobody has taken.
 - **Invitations** to a team, with Accept and Decline (only when there is one).
 - **While you were away:** mentions, pokes and other notes to you, and what others did, since you last pressed "Mark all as read". Click it to see the whole list, and click a line to open that project.
@@ -86,6 +86,7 @@ The **Download** button offers a PDF, a ZIP with every file of the project (all 
 - **Add a reference** (book icon): pick the source type (article, book, conference paper, website, report, other), fill in the form and it is appended to your `.bib` file (`refs.bib` is created when none exists, and `#bibliography` is added to `main.typ`). A DOI can be pasted to fill the form automatically; this makes the server contact `api.crossref.org` (outbound HTTPS only, DOI lookups are rate limited).
 - **Bookmarks** (bookmark icon or Ctrl/Cmd+Alt+B): private to each person, listed in the Bookmarks tab of the left rail, they follow the line when text moves.
 - **Favorites**: star a project (up to 5) and it shows in a Favorites tab above My projects.
+- **Right-click a project** (also on the Dashboard and in Favorites) to open it, open it in a new tab, star, rename, move or delete it. Folders have such a menu too.
 
 ### Settings, editor font and preview following
 The gear at the top of the home screen opens Settings.

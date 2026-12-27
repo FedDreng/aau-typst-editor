@@ -1189,6 +1189,24 @@ header .logo:focus-visible {
   background: var(--accent);
   transition: width 0.25s;
 }
+/* who is in the team, next to its code: opens Team settings */
+.thead .tmem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.thead .tmem:hover {
+  color: var(--text);
+}
+.thead .tmem:hover .tmn {
+  text-decoration: underline;
+}
 .mstack {
   display: inline-flex;
   align-items: center;
