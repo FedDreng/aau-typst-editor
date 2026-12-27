@@ -33,9 +33,6 @@ const svMine = (t, me) =>
   t.owner === me.email ||
   !!(t.team && db.teams[t.team] && (db.teams[t.team].members || []).includes(me.email));
 
-/* for people who can edit the project: the survey list with links and counts, answers, and
-   switching links on and off */
-
 /* ---------- survey data inside reports: the survey lives in a home/team workspace, the data file
    is written into a project ---------- */
 const svAccessibleWs = (me) =>
@@ -247,125 +244,126 @@ function svSyncRoute(req, res, parts, j, me) {
   }
   return send(res, 200, { results: out });
 }
-function svEditor(req, res, parts, j, me) {
-  const m = req.method,
-    [d, edit] = findDoc(parts[3], req, me);
-  if (!d) return send(res, 404, { error: 'Project not found' });
-  if (!edit)
-    return send(res, 403, { error: 'Only people who can edit the project can manage its surveys' });
-  const base = String(process.env.PUBLIC_URL || '').replace(/\/+$/, '');
-  const info = (sid) => {
-    const t = (d.svTokens || {})[sid],
-      s = svState(d.id, sid);
-    const c = svConsentOf(d, sid);
-    return {
-      on: !!t,
-      path: t ? '/s/' + t : null,
-      n: s.n,
-      last: s.last,
-      consent: c ? { title: c.title, at: c.at, size: c.size } : null,
-    };
+
+/* ---------- the survey editor's requests: /api/sv/<project>[/<survey>] ---------- */
+
+// what the editor shows about a survey: is the link on, how many answers, the consent form
+function svInfo(d, sid) {
+  const t = (d.svTokens || {})[sid],
+    s = svState(d.id, sid),
+    c = svConsentOf(d, sid);
+  return {
+    on: !!t,
+    path: t ? '/s/' + t : null,
+    n: s.n,
+    last: s.last,
+    consent: c ? { title: c.title, at: c.at, size: c.size } : null,
   };
-  const sid = parts[4] ? String(parts[4]) : '';
-  if (sid && !SVLIB.isId(sid)) return send(res, 400, { error: 'Unknown survey' });
-  if (m === 'GET' && !sid) {
-    const out = {};
-    for (const id of svIds(d)) out[id] = info(id);
-    return send(res, 200, { base, surveys: out });
-  }
-  if (m === 'GET' && parts[5] === 'file') {
-    // GET /api/sv/<project>/<survey>/file/<response>/<question>: a text file someone sent
-    let rid = '',
-      qid = '';
-    try {
-      rid = decodeURIComponent(parts[6] || '');
-      qid = decodeURIComponent(parts[7] || '');
-    } catch {}
-    const r = svRead(d.id, sid).find((x) => x.id === rid),
-      hit = r && svFileAnswers(r).find(([q]) => q === qid);
-    if (!hit) return send(res, 404, { error: 'That file is not there any more' });
-    const v = hit[1];
-    // always a download, never shown as a page of this site
-    res.setHeader(
-      'Content-Disposition',
-      "attachment; filename*=UTF-8''" + encodeURIComponent(String(v.f || 'file.txt')),
-    );
-    res.setHeader('Content-Security-Policy', 'sandbox');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    return streamPlain(
-      req,
-      res,
-      path.join(svFilesDir(d.id, sid), v.k + '.txt'),
-      'text/plain; charset=utf-8',
-      'private, no-cache',
-    );
-  }
-  if (m === 'GET') {
-    return send(res, 200, {
-      base,
-      info: info(sid),
-      links: svLinksOf(d, sid, me),
-      responses: svRead(d.id, sid).map((r) => ({ id: r.id, t: r.t, a: r.a })),
-    });
-  }
-  if (m !== 'POST') return send(res, 405, { error: 'Method not allowed' });
-  if (limited('svmk:' + me.email, 300, 3600e3))
-    return send(res, 429, { error: 'Too many changes. Try again later.' });
-  const a = String(j.action || ''),
-    id = String(j.sid || '');
-  if (!SVLIB.isId(id)) return send(res, 400, { error: 'Unknown survey' });
-  if (a === 'enable' || a === 'regen') {
+}
+
+// The secret part of a survey's public link.
+function svNewToken(d, sid) {
+  const t = crypto.randomBytes(18).toString('base64url');
+  d.svTokens[sid] = t;
+  svIdx.set(t, { id: d.id, sid });
+}
+
+// The public link of a survey stops working. True if there was one.
+function svTokenOff(d, sid) {
+  if (!d.svTokens || !d.svTokens[sid]) return false;
+  svIdx.delete(d.svTokens[sid]);
+  delete d.svTokens[sid];
+  if (!Object.keys(d.svTokens).length) delete d.svTokens;
+  return true;
+}
+
+// GET /api/sv/<project>/<survey>/file/<response>/<question>: a text file someone sent
+function svAnswerFile(req, res, parts, d, sid) {
+  let rid = '',
+    qid = '';
+  try {
+    rid = decodeURIComponent(parts[6] || '');
+    qid = decodeURIComponent(parts[7] || '');
+  } catch {}
+  const r = svRead(d.id, sid).find((x) => x.id === rid),
+    hit = r && svFileAnswers(r).find(([q]) => q === qid);
+  if (!hit) return send(res, 404, { error: 'That file is not there any more' });
+  const v = hit[1];
+  // always a download, never shown as a page of this site
+  res.setHeader(
+    'Content-Disposition',
+    "attachment; filename*=UTF-8''" + encodeURIComponent(String(v.f || 'file.txt')),
+  );
+  res.setHeader('Content-Security-Policy', 'sandbox');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  return streamPlain(
+    req,
+    res,
+    path.join(svFilesDir(d.id, sid), v.k + '.txt'),
+    'text/plain; charset=utf-8',
+    'private, no-cache',
+  );
+}
+
+/* What the editor can ask for, by the name it sends as `action`. Each gets `ctx`:
+     d, id      the project (or workspace) the survey is in, and the survey's id
+     j, me      what was sent, and who sent it
+     answer(x)  answers with the survey's new state and `x`
+     project()  the other project the request is about, as [project, may they edit it]; null when
+                there is none (then "not found" has been answered already) */
+const SV_ACTIONS = {
+  // turn the public link on
+  enable({ res, d, id, answer }) {
     if (!svExists(d, id)) return send(res, 404, { error: 'That survey is not in this project' });
     d.svTokens = d.svTokens || {};
-    if (!d.svTokens[id] && Object.keys(d.svTokens).length >= SVLIB.LIM.perProject)
-      return send(res, 400, {
-        error: 'A project can have at most ' + SVLIB.LIM.perProject + ' public survey links.',
-      });
-    if (d.svTokens[id] && a === 'regen') {
-      svIdx.delete(d.svTokens[id]);
-      delete d.svTokens[id];
-    }
     if (!d.svTokens[id]) {
-      d.svTokens[id] = crypto.randomBytes(18).toString('base64url');
-      svIdx.set(d.svTokens[id], { id: d.id, sid: id });
+      if (Object.keys(d.svTokens).length >= SVLIB.LIM.perProject)
+        return send(res, 400, {
+          error: 'A project can have at most ' + SVLIB.LIM.perProject + ' public survey links.',
+        });
+      svNewToken(d, id);
     }
     save();
-    return send(res, 200, { base, info: info(id) });
-  }
-  if (a === 'off') {
-    if (d.svTokens && d.svTokens[id]) {
-      svIdx.delete(d.svTokens[id]);
-      delete d.svTokens[id];
-      if (!Object.keys(d.svTokens).length) delete d.svTokens;
-      save();
+    return answer();
+  },
+  // a new link; the old one stops working
+  regen(ctx) {
+    const { d, id } = ctx,
+      old = (d.svTokens || {})[id];
+    if (old && svExists(d, id)) {
+      svIdx.delete(old);
+      svNewToken(d, id);
     }
-    return send(res, 200, { base, info: info(id) });
-  }
-  if (a === 'push') {
-    const [t, te] = findDoc(String(j.project || ''), req, me);
-    if (!t || t.ws) return send(res, 404, { error: 'Project not found' });
+    return SV_ACTIONS.enable(ctx);
+  },
+  // turn the link off
+  off({ d, id, answer }) {
+    if (svTokenOff(d, id)) save();
+    return answer();
+  },
+  // put the answers into a project, as a data file
+  push({ res, d, id, j, me, answer, project }) {
+    const other = project();
+    if (!other) return;
+    const [t, te] = other;
     if (!te) return send(res, 403, { error: 'You need edit access to that project' });
     if (!svExists(d, id)) return send(res, 404, { error: 'That survey no longer exists' });
-    if (!(
-      t.owner === me.email ||
-      (t.team && db.teams[t.team] && (db.teams[t.team].members || []).includes(me.email))
-    ))
+    if (!svMine(t, me))
       return send(res, 403, {
         error: "You can only add survey data to your own projects and your teams' projects",
       });
     const r = svWriteInto(t, d, id, svTzOf(j), true);
     svLinkAdd(d, id, t);
-    return send(res, 200, {
-      base,
-      info: info(id),
+    return answer({
       result: Object.assign({ project: t.title, code: t.editCode }, r),
       links: svLinksOf(d, id, me),
     });
-  }
-  if (a === 'consentsrc') {
-    // the files of a project, so the editor can make the consent form's PDF from them
-    const [t, te] = findDoc(String(j.project || ''), req, me);
-    if (!t || t.ws) return send(res, 404, { error: 'Project not found' });
+  },
+  // the files of a project, so the editor can make the consent form's PDF from them
+  consentsrc({ res, me, project }) {
+    const other = project();
+    if (!other) return;
+    const [t, te] = other;
     if (!te || !svMine(t, me))
       return send(res, 403, {
         error: "You can only use your own projects and your teams' projects",
@@ -380,24 +378,26 @@ function svEditor(req, res, parts, j, me) {
         assets: [...doc.getMap('assets').keys()],
       });
     });
-  }
-  if (a === 'reloadall') {
-    const out = [];
+  },
+  // write the newest answers into every project that uses them
+  reloadall({ d, id, j, me, answer }) {
+    const results = [];
     for (const l of svLinksOf(d, id, me)) {
       const t = db.docs[l.id];
       try {
         const r = svWriteInto(t, d, id, svTzOf(j), false);
-        out.push({ project: t.title, file: r.file, n: r.n, changed: r.changed, ok: true });
+        results.push({ project: t.title, file: r.file, n: r.n, changed: r.changed, ok: true });
       } catch (e) {
-        out.push({ project: t.title, ok: false, why: e.message });
+        results.push({ project: t.title, ok: false, why: e.message });
       }
     }
-    return send(res, 200, { base, info: info(id), results: out, links: svLinksOf(d, id, me) });
-  }
-  if (a === 'unlink') {
-    // takes the survey out of a project: its data file goes, and the link with it
-    const [t, te] = findDoc(String(j.project || ''), req, me);
-    if (!t || t.ws) return send(res, 404, { error: 'Project not found' });
+    return answer({ results, links: svLinksOf(d, id, me) });
+  },
+  // takes the survey out of a project: its data file goes, and the link with it
+  unlink({ res, d, id, me, answer, project }) {
+    const other = project();
+    if (!other) return;
+    const [t, te] = other;
     if (!te || !svMine(t, me))
       return send(res, 403, {
         error: "You can only change your own projects and your teams' projects",
@@ -417,32 +417,24 @@ function svEditor(req, res, parts, j, me) {
       if (!d.svLinks[id].length) delete d.svLinks[id];
     }
     save();
-    return send(res, 200, {
-      base,
-      info: info(id),
-      result: { project: t.title, files: gone },
-      links: svLinksOf(d, id, me),
-    });
-  }
-  if (a === 'delete') {
-    const rid = String(j.rid || '');
-    const rs = svRead(d.id, id),
-      keep = rs.filter((r) => r.id !== rid);
-    if (keep.length !== rs.length) svRewrite(d.id, id, keep);
-    return send(res, 200, { base, info: info(id) });
-  }
-  if (a === 'clear') {
+    return answer({ result: { project: t.title, files: gone }, links: svLinksOf(d, id, me) });
+  },
+  // delete one response
+  delete({ d, id, j, answer }) {
+    const rid = String(j.rid || ''),
+      all = svRead(d.id, id),
+      keep = all.filter((r) => r.id !== rid);
+    if (keep.length !== all.length) svRewrite(d.id, id, keep);
+    return answer();
+  },
+  // delete all responses
+  clear({ d, id, answer }) {
     svRewrite(d.id, id, []);
-    return send(res, 200, { base, info: info(id) });
-  }
-  if (a === 'drop') {
-    // the survey itself was deleted in the project: its link and answers go too
-    if (d.svTokens && d.svTokens[id]) {
-      svIdx.delete(d.svTokens[id]);
-      delete d.svTokens[id];
-      if (!Object.keys(d.svTokens).length) delete d.svTokens;
-      save();
-    }
+    return answer();
+  },
+  // the survey itself was deleted in the project: its link and answers go too
+  drop({ res, d, id }) {
+    if (svTokenOff(d, id)) save();
     svRewrite(d.id, id, []);
     svConsentDrop(d, id);
     svDefCache.delete(d.id + '/' + id);
@@ -451,8 +443,54 @@ function svEditor(req, res, parts, j, me) {
       save();
     }
     return send(res, 200, { ok: true });
+  },
+};
+
+function svEditor(req, res, parts, j, me) {
+  const m = req.method,
+    [d, edit] = findDoc(parts[3], req, me);
+  if (!d) return send(res, 404, { error: 'Project not found' });
+  if (!edit)
+    return send(res, 403, { error: 'Only people who can edit the project can manage its surveys' });
+  const base = String(process.env.PUBLIC_URL || '').replace(/\/+$/, ''),
+    sid = String(parts[4] || '');
+  if (sid && !SVLIB.isId(sid)) return send(res, 400, { error: 'Unknown survey' });
+
+  if (m === 'GET' && !sid) {
+    const surveys = {};
+    for (const id of svIds(d)) surveys[id] = svInfo(d, id);
+    return send(res, 200, { base, surveys });
   }
-  return send(res, 400, { error: 'Unknown action' });
+  if (m === 'GET' && parts[5] === 'file') return svAnswerFile(req, res, parts, d, sid);
+  if (m === 'GET')
+    return send(res, 200, {
+      base,
+      info: svInfo(d, sid),
+      links: svLinksOf(d, sid, me),
+      responses: svRead(d.id, sid).map((r) => ({ id: r.id, t: r.t, a: r.a })),
+    });
+
+  if (m !== 'POST') return send(res, 405, { error: 'Method not allowed' });
+  if (limited('svmk:' + me.email, 300, 3600e3))
+    return send(res, 429, { error: 'Too many changes. Try again later.' });
+  const action = String(j.action || ''),
+    id = String(j.sid || '');
+  if (!SVLIB.isId(id)) return send(res, 400, { error: 'Unknown survey' });
+  if (!Object.hasOwn(SV_ACTIONS, action)) return send(res, 400, { error: 'Unknown action' });
+  return SV_ACTIONS[action]({
+    res,
+    d,
+    id,
+    j,
+    me,
+    answer: (more) => send(res, 200, { base, info: svInfo(d, id), ...more }),
+    project() {
+      const [t, te] = findDoc(String(j.project || ''), req, me);
+      if (t && !t.ws) return [t, te];
+      send(res, 404, { error: 'Project not found' });
+      return null;
+    },
+  });
 }
 
 function svConsentDrop(d, sid) {

@@ -242,140 +242,146 @@ const WTL = (function () {
     }
     return h;
   }
-  function draw() {
-    if (!host) return;
-    const body = host.querySelector('.tl-body');
-    if (!body) return;
-    const sc = body.querySelector('.tl-scroll');
-    if (sc) {
-      if (keepL == null) keepL = sc.scrollLeft;
-      keepT = sc.scrollTop;
-    }
-    const m = model(),
-      rows = rowsOf(m),
-      p = ppd(),
+  // the row of a group (a column of the board) in the list on the left
+  const groupRow = (g, n) =>
+    `<div class="tl-lr tl-gh${g.hint ? ' un' : ''}" style="height:${RH}px">` +
+    (g.h >= 0 && g.id ? `<i class="ws-dot ws-tone" style="${wsTone(g.h)}"></i>` : '') +
+    `<b>${esc(g.n)}</b><em>${n}</em></div>`;
+  // the row of a task or milestone in the list
+  function itemRow(it) {
+    const pr = it.pri | 0;
+    return (
+      `<div class="tl-lr" style="height:${RH}px" data-id="${esc(it.id)}">` +
+      (it.k === 'ms'
+        ? '<i class="tl-ldia"></i>'
+        : `<button type="button" class="tl-ck${it.done ? ' on' : ''}" data-a="ck" aria-label="` +
+          (it.done ? 'Mark as not done' : 'Mark as done') +
+          `">${wsIc('check', 11)}</button>`) +
+      `<span class="tl-ti${it.done ? ' done' : ''}">` +
+      `${esc(it.title || '(untitled)')}</span>` +
+      (pr >= 3
+        ? `<i class="tl-pri p${pr}" title="${esc(WS_PRI[pr][1])} priority">` +
+          `${wsIc('flag', 12)}</i>`
+        : '') +
+      `<span class="tl-ppl">` +
+      (it.who || [])
+        .slice(0, 2)
+        .map((w) => wsAvatar(w, 18))
+        .join('') +
+      `</span></div>`
+    );
+  }
+  // the two lines with dates above the bars; `tk`: from ticks()
+  function dateHead(tk) {
+    const day = (c) =>
+      zoom === 'day'
+        ? `<small>${esc(c.s)}</small><b>${esc(c.l)}</b>`
+        : `<b>${esc(c.l)}</b>${zoom === 'week' ? `<small>${esc(c.s)}</small>` : ''}`;
+    const top = (c) =>
+      `<div class="tl-c" style="left:${c.x}px;width:${c.w}px"><span>` +
+      `${esc(c.w < 90 && c.ls ? c.ls : c.l)}</span></div>`;
+    const bottom = (c) =>
+      `<div class="tl-c${c.we ? ' we' : ''}${c.today ? ' today' : ''}${c.cur ? ' cur' : ''}" ` +
+      `style="left:${c.x}px;width:${c.w}px">${day(c)}</div>`;
+    return (
+      `<div class="tl-tier">${tk.top.map(top).join('')}</div>` +
+      `<div class="tl-tier b${zoom === 'day' ? ' d' : ''}">${tk.bot.map(bottom).join('')}</div>`
+    );
+  }
+  // the bars (or "Drag to schedule" for a task without dates) and the bands of the groups
+  function chartRow(r, i) {
+    const { m, p } = cur,
+      at = `top:${i * RH}px;height:${RH}px`;
+    if (r.g) return { band: `<div class="tl-gb" style="${at}"></div>`, bar: '' };
+    const span = m.spans.get(r.it.id);
+    let bar = '';
+    if (span) bar = barHtml(r.it, span, i, m, p);
+    else if (WS.canEdit())
+      bar =
+        `<div class="tl-uns" style="${at}" data-id="${esc(r.it.id)}" data-a="new">` +
+        `<span>Drag to schedule</span></div>`;
+    return { band: '', bar };
+  }
+  // `tx`: where today is, in pixels (null when it is not in these dates)
+  function bodyHtml(tx) {
+    const { m, rows, p } = cur,
       W = Math.round(m.days * p),
-      H = rows.length * RH,
+      H = Math.max(rows.length * RH, 60),
+      n = rows.filter((r) => r.it).length,
       tk = ticks(m, p),
-      t = WD.today();
-    const idx = new Map();
-    rows.forEach((r, i) => {
-      if (r.it) idx.set(r.it.id, i);
-    });
-    cur = { m, rows, idx, p };
-    if (lastA && lastZ === zoom && lastA !== m.a && keepL != null) keepL += WD.diff(m.a, lastA) * p;
-    const first = lastA == null || lastZ !== zoom;
-    lastA = m.a;
-    lastZ = zoom;
-    const can = WS.canEdit();
-    let list = '',
-      bars = '',
-      bands = '';
-    rows.forEach((r, i) => {
-      if (r.g) {
-        list +=
-          `<div class="tl-lr tl-gh${r.g.hint ? ' un' : ''}" style="height:${RH}px">` +
-          (r.g.h >= 0 && r.g.id ? `<i class="ws-dot ws-tone" style="${wsTone(r.g.h)}"></i>` : '') +
-          `<b>${esc(r.g.n)}</b><em>${r.n}</em></div>`;
-        bands += `<div class="tl-gb" style="top:${i * RH}px;height:${RH}px"></div>`;
-        return;
-      }
-      const it = r.it,
-        sp = m.spans.get(it.id),
-        col = it.k === 'task' ? WSD.colOf(it) : null,
-        pr = it.pri | 0;
-      list +=
-        `<div class="tl-lr" style="height:${RH}px" data-id="${esc(it.id)}">` +
-        (it.k === 'ms'
-          ? '<i class="tl-ldia"></i>'
-          : `<button type="button" class="tl-ck${it.done ? ' on' : ''}" data-a="ck" aria-label="` +
-            (it.done ? 'Mark as not done' : 'Mark as done') +
-            `">${wsIc('check', 11)}</button>`) +
-        `<span class="tl-ti${it.done ? ' done' : ''}">` +
-        `${esc(it.title || '(untitled)')}</span>` +
-        (pr >= 3
-          ? `<i class="tl-pri p${pr}" title="${esc(WS_PRI[pr][1])} priority">` +
-            `${wsIc('flag', 12)}</i>`
-          : '') +
-        `<span class="tl-ppl">` +
-        (it.who || [])
-          .slice(0, 2)
-          .map((w) => wsAvatar(w, 18))
-          .join('') +
-        `</span></div>`;
-      if (sp) bars += barHtml(it, sp, i, m, p);
-      else if (can)
-        bars +=
-          `<div class="tl-uns" style="top:${i * RH}px;height:${RH}px" data-id="${esc(it.id)}" data-a="new">` +
-          `<span>Drag to schedule</span></div>`;
-    });
-    const hd =
-      `<div class="tl-tier">` +
-      tk.top
-        .map(
-          (c) =>
-            `<div class="tl-c" style="left:${c.x}px;width:${c.w}px"><span>` +
-            `${esc(c.w < 90 && c.ls ? c.ls : c.l)}</span></div>`,
-        )
-        .join('') +
-      `</div><div class="tl-tier b${zoom === 'day' ? ' d' : ''}">` +
-      tk.bot
-        .map(
-          (c) =>
-            `<div class="tl-c${c.we ? ' we' : ''}${c.today ? ' today' : ''}${c.cur ? ' cur' : ''}" style="left:${c.x}` +
-            `px;width:${c.w}px">` +
-            (zoom === 'day'
-              ? `<small>${esc(c.s)}</small><b>${esc(c.l)}</b>`
-              : zoom === 'week'
-                ? `<b>${esc(c.l)}</b><small>${esc(c.s)}</small>`
-                : `<b>${esc(c.l)}</b>`) +
-            `</div>`,
-        )
-        .join('') +
-      `</div>`;
-    const vl = tk.lines.map((x) => `<i class="tl-vl" style="left:${x}px"></i>`).join('');
-    const tx = WD.diff(m.a, t) >= 0 && WD.diff(t, m.b) >= 0 ? xOf(t, m.a, p) + p / 2 : null;
-    body.innerHTML =
+      parts = rows.map(chartRow);
+    return (
       `<div class="tl-scroll" style="--rh:${RH}px;--ppd:${p}px;--lw:var(--tlw,280px)">` +
       `<div class="tl-grid" style="width:calc(var(--lw) + ${W}px)">` +
-      `<div class="tl-corner"><span>${rows.filter((r) => r.it).length} item` +
-      (rows.filter((r) => r.it).length === 1 ? '' : 's') +
-      `</span></div><div class="tl-head" style="width:${W}px">${hd}` +
+      `<div class="tl-corner"><span>${n} item${n === 1 ? '' : 's'}</span></div>` +
+      `<div class="tl-head" style="width:${W}px">${dateHead(tk)}` +
       (tx != null ? `<i class="tl-tpill" style="left:${tx}px">Today</i>` : '') +
       `</div>` +
-      `<div class="tl-list">${list || ''}</div><div class="tl-chart${zoom === 'month' ? ' mo' : ''}" style="width:${W}` +
-      `px;height:${Math.max(H, 60)}px">${bands}${vl}` +
+      `<div class="tl-list">` +
+      rows.map((r) => (r.g ? groupRow(r.g, r.n) : itemRow(r.it))).join('') +
+      `</div><div class="tl-chart${zoom === 'month' ? ' mo' : ''}" ` +
+      `style="width:${W}px;height:${H}px">${parts.map((x) => x.band).join('')}` +
+      tk.lines.map((x) => `<i class="tl-vl" style="left:${x}px"></i>`).join('') +
       (tx != null ? `<i class="tl-today" style="left:${tx - 1}px"></i>` : '') +
-      `${bars}<svg class="tl-deps" width="${W}" height="${Math.max(H, 60)}">` +
-      `${depsHtml()}</svg></div>` +
+      parts.map((x) => x.bar).join('') +
+      `<svg class="tl-deps" width="${W}" height="${H}">${depsHtml()}</svg></div>` +
       (rows.length
         ? ''
         : `<div class="tl-none"><b>Nothing to plan yet</b>` +
           `<p>Tasks with a start date and a due date, and milestones, appear here as ` +
           `bars.</p></div>`) +
-      `</div></div>`;
-    const s2 = body.querySelector('.tl-scroll');
-    if (s2) {
-      if (first || keepL == null) {
-        const target = tx != null ? tx - Math.min(260, (s2.clientWidth || 900) * 0.3) : 0;
-        s2.scrollLeft = Math.max(0, target);
-      } else s2.scrollLeft = keepL;
-      s2.scrollTop = keepT;
-      keepL = s2.scrollLeft;
-    }
+      `</div></div>`
+    );
+  }
+  // shows on the buttons above the timeline what is on
+  function paintButtons() {
+    const on = (sel, yes) => {
+      const b = host.querySelector(sel);
+      if (b) b.classList.toggle('on', yes);
+    };
     host
       .querySelectorAll('[data-zoom]')
       .forEach((b) => b.classList.toggle('on', b.dataset.zoom === zoom));
-    const g = host.querySelector('[data-a="grp"]');
-    if (g) g.classList.toggle('on', grp);
-    const au = host.querySelector('[data-a="auto"]');
-    if (au) au.classList.toggle('on', auto);
-    const fb = host.querySelector('[data-a="filter"]');
-    if (fb) {
-      fb.classList.toggle('on', WS.filterActive());
-      const d = fb.querySelector('.ws-filtdot');
-      if (d) d.hidden = !WS.filterActive();
+    on('[data-a="grp"]', grp);
+    on('[data-a="auto"]', auto);
+    on('[data-a="filter"]', WS.filterActive());
+    const dot = host.querySelector('[data-a="filter"] .ws-filtdot');
+    if (dot) dot.hidden = !WS.filterActive();
+  }
+  function draw() {
+    if (!host) return;
+    const body = host.querySelector('.tl-body');
+    if (!body) return;
+    const old = body.querySelector('.tl-scroll');
+    if (old) {
+      if (keepL == null) keepL = old.scrollLeft;
+      keepT = old.scrollTop;
     }
+    const m = model(),
+      rows = rowsOf(m),
+      p = ppd(),
+      idx = new Map(); // which row each task is in
+    rows.forEach((r, i) => {
+      if (r.it) idx.set(r.it.id, i);
+    });
+    cur = { m, rows, idx, p };
+    // Keeps the same days in view, also when the timeline starts on another day than before. The
+    // first time, and after zooming, it goes to today.
+    const first = lastA == null || lastZ !== zoom;
+    if (!first && lastA !== m.a && keepL != null) keepL += WD.diff(m.a, lastA) * p;
+    lastA = m.a;
+    lastZ = zoom;
+    const t = WD.today(),
+      tx = WD.diff(m.a, t) >= 0 && WD.diff(t, m.b) >= 0 ? xOf(t, m.a, p) + p / 2 : null;
+    body.innerHTML = bodyHtml(tx);
+    const sc = body.querySelector('.tl-scroll');
+    if (first || keepL == null)
+      sc.scrollLeft =
+        tx == null ? 0 : Math.max(0, tx - Math.min(260, (sc.clientWidth || 900) * 0.3));
+    else sc.scrollLeft = keepL;
+    sc.scrollTop = keepT;
+    keepL = sc.scrollLeft;
+    paintButtons();
     fillAvatars(body);
   }
   /* ---- scheduling: when a task moves, whatever waits for it moves along (never backwards) ---- */

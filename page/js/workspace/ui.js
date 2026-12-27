@@ -88,13 +88,29 @@ function wsFloat(anchor, node, o = {}) {
   return api2;
 }
 /* a list of choices; items: [{v,t,sub,dot(hue),ic,on,danger,sep,hdr,k}] or a function returning
-   them */
+   them (sep: a line between them, hdr: a heading, k: its keys) */
+const wsCanPick = (it) => !!it && !it.sep && !it.hdr && !it.disabled;
+// `hl`: it is the one you are at with the arrow keys
+function wsMenuItemHtml(it, i, hl) {
+  if (it.sep) return '<hr>';
+  if (it.hdr) return `<div class="ws-mh">${esc(it.t)}</div>`;
+  return (
+    `<button type="button" role="menuitem" class="ws-mi${it.on ? ' on' : ''}` +
+    `${it.danger ? ' dg' : ''}${hl ? ' hl' : ''}" data-i="${i}"${it.disabled ? ' disabled' : ''}>` +
+    (it.dot != null ? `<i class="ws-dot ws-tone" style="${wsTone(it.dot)}"></i>` : '') +
+    `${it.lead || (it.ic ? wsIc(it.ic) : '')}<span class="ws-mt">${esc(it.t)}` +
+    `${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span>` +
+    (it.on ? wsIc('check', 15, 'ws-ck') : '') +
+    `${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}</button>`
+  );
+}
+// → the chosen item's v, or undefined. With o.multi the menu stays open and calls o.onPick for
+// each one. Also in o: search (true, or the text in the empty field), w (width), right, cls
 function wsMenu(anchor, items, o = {}) {
   return new Promise((res) => {
     let q = '',
-      idx = -1,
-      cur = [];
-    const get = () => (typeof items === 'function' ? items() : items);
+      idx = -1, // the item you are at with the arrow keys
+      cur = []; // the items on the page
     const node = document.createElement('div');
     node.className = 'ws-menu';
     let input = null;
@@ -109,8 +125,22 @@ function wsMenu(anchor, items, o = {}) {
     ul.className = 'ws-ml';
     ul.setAttribute('role', 'menu');
     node.appendChild(ul);
+
+    const found = (it) =>
+      !it.sep && !it.hdr && [it.t, it.sub || ''].some((x) => String(x).toLowerCase().includes(q));
+    const draw = () => {
+      cur = typeof items === 'function' ? items() : items;
+      if (q) cur = cur.filter(found);
+      if (!wsCanPick(cur[idx])) idx = q ? cur.findIndex(wsCanPick) : -1;
+      ul.innerHTML =
+        cur.map((it, i) => wsMenuItemHtml(it, i, i === idx)).join('') ||
+        '<div class="ws-mh">Nothing found</div>';
+      fillAvatars(ul);
+      const h = ul.querySelector('.hl');
+      if (h) h.scrollIntoView({ block: 'nearest' });
+    };
     const pick = (it) => {
-      if (!it || it.disabled || it.sep || it.hdr) return;
+      if (!wsCanPick(it)) return;
       if (o.multi) {
         if (o.onPick) o.onPick(it.v, it);
         draw();
@@ -120,44 +150,15 @@ function wsMenu(anchor, items, o = {}) {
         fl.close();
       }
     };
-    function draw() {
-      let L = get();
-      if (q)
-        L = L.filter(
-          (i) =>
-            !i.sep &&
-            !i.hdr &&
-            (String(i.t).toLowerCase().includes(q) ||
-              String(i.sub || '')
-                .toLowerCase()
-                .includes(q)),
-        );
-      cur = L;
-      const sel = L.map((i, k) => k).filter((k) => !L[k].sep && !L[k].hdr && !L[k].disabled);
-      if (idx < 0 || !sel.includes(idx)) idx = q ? (sel[0] ?? -1) : -1;
-      ul.innerHTML = L.length
-        ? L.map((it, i) =>
-            it.sep
-              ? '<hr>'
-              : it.hdr
-                ? `<div class="ws-mh">${esc(it.t)}</div>`
-                : `<button type="button" role="menuitem" class="ws-mi${it.on ? ' on' : ''}${it.danger ? ' dg' : ''}` +
-                  `${i === idx ? ' hl' : ''}" data-i="${i}"` +
-                  `${it.disabled ? ' disabled' : ''}>` +
-                  (it.dot != null
-                    ? `<i class="ws-dot ws-tone" style="${wsTone(it.dot)}"></i>`
-                    : '') +
-                  `${it.lead || (it.ic ? wsIc(it.ic) : '')}<span class="ws-mt">${esc(it.t)}` +
-                  (it.sub ? `<small>${esc(it.sub)}</small>` : '') +
-                  `</span>` +
-                  ((o.multi || it.on) && it.on ? wsIc('check', 15, 'ws-ck') : '') +
-                  `${it.k ? `<kbd>${esc(it.k)}</kbd>` : ''}</button>`,
-          ).join('')
-        : '<div class="ws-mh">Nothing found</div>';
-      if (typeof fillAvatars === 'function') fillAvatars(ul);
-      const h = ul.querySelector('.hl');
-      if (h) h.scrollIntoView({ block: 'nearest' });
-    }
+    // to the next (d = 1) or previous (d = -1) item, round and round
+    const move = (d) => {
+      const can = cur.map((_, i) => i).filter((i) => wsCanPick(cur[i])),
+        at = can.indexOf(idx);
+      if (!can.length) return;
+      if (at < 0) idx = d > 0 ? can[0] : can[can.length - 1];
+      else idx = can[(at + d + can.length) % can.length];
+      draw();
+    };
     const fl = wsFloat(anchor, node, {
       minW: o.w || 190,
       right: o.right,
@@ -166,39 +167,27 @@ function wsMenu(anchor, items, o = {}) {
     });
     draw();
     fl.place();
+
     ul.addEventListener('click', (e) => {
       const b = e.target.closest('[data-i]');
       if (b) pick(cur[+b.dataset.i]);
     });
     ul.addEventListener('pointermove', (e) => {
       const b = e.target.closest('[data-i]');
-      if (b && +b.dataset.i !== idx) {
-        idx = +b.dataset.i;
-        ul.querySelectorAll('.hl').forEach((x) => x.classList.remove('hl'));
-        b.classList.add('hl');
-      }
+      if (!b || +b.dataset.i === idx) return;
+      idx = +b.dataset.i;
+      ul.querySelectorAll('.hl').forEach((x) => x.classList.remove('hl'));
+      b.classList.add('hl');
     });
-    const move = (d) => {
-      const sel = cur
-        .map((i, k) => k)
-        .filter((k) => !cur[k].sep && !cur[k].hdr && !cur[k].disabled);
-      if (!sel.length) return;
-      let p = sel.indexOf(idx);
-      p = p < 0 ? (d > 0 ? 0 : sel.length - 1) : (p + d + sel.length) % sel.length;
-      idx = sel[p];
-      draw();
-    };
     node.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        move(1);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        move(-1);
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        if (idx >= 0) pick(cur[idx]);
-      }
+      const act = {
+        ArrowDown: () => move(1),
+        ArrowUp: () => move(-1),
+        Enter: () => pick(cur[idx]),
+      }[e.key];
+      if (!act) return;
+      e.preventDefault();
+      act();
     });
     if (input)
       input.addEventListener('input', () => {
@@ -207,10 +196,9 @@ function wsMenu(anchor, items, o = {}) {
         draw();
         fl.place();
       });
-    (input || node).tabIndex = -1;
-    setTimeout(() => {
-      (input || node).focus({ preventScroll: true });
-    }, 0);
+    const first = input || node;
+    first.tabIndex = -1;
+    setTimeout(() => first.focus({ preventScroll: true }), 0);
   });
 }
 function wsDlg(build, cls) {

@@ -76,6 +76,125 @@ function useSource(s) {
 // text of a note, with the letters that mean something in Typst made plain
 const typstPlain = (s) =>
   s.replace(/\s+/g, ' ').replace(/[\\#$*_`<>@~[\]]/g, (c) => '\\' + c);
+
+/* ---------- the "Cite a source" window ---------- */
+
+function canCite() {
+  const ok = view && /\.typ$/i.test(active || '');
+  if (!ok) toast('Open a .typ file to insert a citation');
+  return ok;
+}
+// puts text at the cursor, in place of what is selected
+function insertCite(text) {
+  const sel = view.state.selection.main;
+  view.dispatch({
+    changes: { from: sel.from, to: sel.to, insert: text },
+    selection: { anchor: sel.from + text.length },
+    scrollIntoView: true,
+  });
+  view.focus();
+}
+// What matches the search: `list` are the project's own references, `team` the team's sources.
+// → { own, more: sources that are not in the project yet, notes: [{ s: source, n: note }] }
+function findCites(search, list, team) {
+  const q = search.toLowerCase(),
+    has = (text) => text.toLowerCase().includes(q),
+    found = (s) => has(WSSRC.title(s) + ' ' + WSSRC.byline(s)),
+    inProject = (s) => list.some((x) => x.f && BIBLIB.same(x.f, s.f));
+  return {
+    own: list.filter((x) => has(x.key + ' ' + x.author + ' ' + x.title + ' ' + x.year)),
+    more: team.filter((s) => found(s) && !inProject(s)),
+    // notes only once you search: they are long
+    notes: !q
+      ? []
+      : team.flatMap((s) =>
+          WSSRC.notes(s)
+            .filter((n) => found(s) || has(n.t))
+            .map((n) => ({ s, n })),
+        ),
+  };
+}
+function citeListHtml(search, list, team) {
+  const { own, more, notes } = findCites(search, list, team),
+    printed = [...files.values()].some(printsBib);
+  const row = (data, name, detail) =>
+    `<button class="cit" ${data}><span>${name} <small>${esc(detail)}</small></span></button>`;
+  const none = list.length
+    ? 'Nothing matches your search.'
+    : 'No references yet. Add one to get started.';
+  return (
+    `<b>Cite a source</b><input type="text" id="cq" value="${esc(search)}" ` +
+    `placeholder="Search by author, title, year or key" autocomplete="off" spellcheck="false">` +
+    `<div class="ppl">` +
+    (own
+      .map((x) => row(`data-k="${esc(x.key)}"`, `<b>${esc(x.key)}</b>`, citeDetail(x)))
+      .join('') || `<p class="mm">${none}</p>`) +
+    (more.length ? `<div class="cit-h">From Sources</div>` : '') +
+    more
+      .slice(0, 50)
+      .map((s) =>
+        row(`data-s="${esc(s.id)}"`, `<b>${esc(WSSRC.title(s))}</b>`, WSSRC.byline(s)),
+      )
+      .join('') +
+    (notes.length ? `<div class="cit-h">Notes, put in with their citation</div>` : '') +
+    notes
+      .slice(0, 30)
+      .map(({ s, n }) =>
+        row(
+          `data-s="${esc(s.id)}" data-n="${esc(n.id)}"`,
+          esc(n.t.slice(0, 300)),
+          [WSSRC.byline(s), WSSRC.pageOf(n)].filter(Boolean).join(', '),
+        ),
+      )
+      .join('') +
+    `</div>` +
+    (printed
+      ? ''
+      : `<p class="mm">Your document does not print a reference list yet. ` +
+        `<button class="link" data-r="addbib">Add one to main.typ</button></p>`) +
+    `<div class="row"><button data-r="new">+ Add a reference</button>` +
+    `<button data-r="x">Close</button></div>`
+  );
+}
+const citeAddHtml = (draft, err) =>
+  `<b>Add a reference</b>` +
+  `<p class="mm">Paste a BibTeX entry (most library sites, Google Scholar and ` +
+  `DOI pages offer one under "Cite" or "Export"). It is saved to your bibliography ` +
+  `file.</p>` +
+  `<textarea id="bibin" rows="9" spellcheck="false" placeholder="@article{key2024, ...}">` +
+  `${esc(draft)}</textarea>` +
+  (err ? `<p class="mm" style="color:var(--err)">${esc(err)}</p>` : '') +
+  `<div class="row"><button data-r="skel">Insert example</button>` +
+  `<button data-r="back">Back</button>` +
+  `<button class="primary" data-r="add">Add reference</button></div>`;
+// Saves pasted BibTeX in the project. → { key: of the first entry }, or { err: what is wrong }
+function saveBibtex(draft) {
+  const entries = bibEntries(draft),
+    known = allCites();
+  if (!entries.length)
+    return { err: 'No BibTeX entry found. It should start with something like @article{key, ...' };
+  const twice = entries.find((e) => known.some((x) => x.key === e.key));
+  if (twice)
+    return {
+      err: `A reference with the key "${twice.key}" already exists. Change the key in your entry.`,
+    };
+  const bibs = [...files.keys()].filter((n) => /\.bib$/i.test(n)),
+    file =
+      bibs.find((n) => /^(sources|refs|references|bibliography)\.bib$/i.test(n)) ||
+      bibs[0] ||
+      'sources.bib';
+  ydoc.transact(() => appendBib(file, draft.trim()));
+  toast(`Added ${entries.map((e) => e.key).join(', ')} to ${file}`);
+  return { key: entries[0].key };
+}
+// prints the reference list at the end of the main document
+function addBibliography() {
+  const file = [...files.keys()].find((n) => /\.(bib|ya?ml)$/i.test(n)) || 'sources.bib',
+    main = files.get(mainName());
+  if (main) main.insert(main.length, `\n#bibliography("${file}")\n`);
+  toast(`Added #bibliography("${file}") to main.typ`);
+}
+
 function openCite() {
   if (!proj || !files) return Promise.resolve();
   if (!proj.canEdit) {
@@ -84,221 +203,84 @@ function openCite() {
   }
   return modal((c, done) => {
     c.classList.add('wide');
-    let q = '',
-      adding = false,
+    let search = '',
+      adding = false, // the page where you paste BibTeX, instead of the list
       draft = '',
-      err = '',
-      team = [];
-    const hasBib = () => [...files.values()].some((t) => /bibliography\s*\(/.test(t.toString()));
-    const paint = () => {
-      const list = allCites();
-      if (adding) {
-        c.innerHTML =
-          `<b>Add a reference</b>` +
-          `<p class="mm">Paste a BibTeX entry (most library sites, Google Scholar and ` +
-          `DOI pages offer one under "Cite" or "Export"). It is saved to your bibliography ` +
-          `file.</p>` +
-          `<textarea id="bibin" rows="9" spellcheck="false" placeholder="@article{key2024, ...}">` +
-          `${esc(draft)}</textarea>` +
-          (err ? `<p class="mm" style="color:var(--err)">${esc(err)}</p>` : '') +
-          `<div class="row"><button data-r="skel">Insert example</button>` +
-          `<button data-r="back">Back</button>` +
-          `<button class="primary" data-r="add">Add reference</button></div>`;
-        const ta = c.querySelector('#bibin');
-        ta.focus();
-        ta.oninput = () => {
-          draft = ta.value;
-        };
-        c.querySelector('[data-r=skel]').onclick = () => {
-          draft = BIB_SKELETON;
-          err = '';
-          paint();
-        };
-        c.querySelector('[data-r=back]').onclick = () => {
-          adding = false;
-          err = '';
-          paint();
-        };
-        c.querySelector('[data-r=add]').onclick = () => {
-          const ents = bibEntries(draft);
-          if (!ents.length) {
-            err = 'No BibTeX entry found. It should start with something like @article{key, ...';
-            paint();
-            return;
-          }
-          const dup = ents.find((e) => list.some((x) => x.key === e.key));
-          if (dup) {
-            err =
-              'A reference with the key "' +
-              dup.key +
-              '" already exists. Change the key in your entry.';
-            paint();
-            return;
-          }
-          const names = [...files.keys()].filter((n) => /\.bib$/i.test(n)),
-            target =
-              names.find((n) => /^(sources|refs|references|bibliography)\.bib$/i.test(n)) ||
-              names[0] ||
-              'sources.bib';
-          ydoc.transact(() => {
-            const t = files.get(target);
-            if (t) {
-              const cur = t.toString();
-              t.insert(
-                t.length,
-                (cur && !cur.endsWith('\n') ? '\n' : '') + (cur ? '\n' : '') + draft.trim() + '\n',
-              );
-            } else files.set(target, new Y.Text(draft.trim() + '\n'));
-          });
-          toast('Added ' + ents.map((e) => e.key).join(', ') + ' to ' + target);
-          draft = '';
-          adding = false;
-          err = '';
-          q = ents[0].key;
-          paint();
-        };
-        return;
-      }
-      const ql = q.toLowerCase(),
-        shown = list.filter(
-          (x) =>
-            !ql ||
-            (x.key + ' ' + x.author + ' ' + x.title + ' ' + x.year).toLowerCase().includes(ql),
-        ),
-        inProj = (s) => list.some((x) => x.f && BIBLIB.same(x.f, s.f)),
-        found = (s) => (WSSRC.title(s) + ' ' + WSSRC.byline(s)).toLowerCase().includes(ql),
-        more = team.filter((s) => (!ql || found(s)) && !inProj(s)),
-        // notes only once you search: they are long
-        noted = !ql
-          ? []
-          : team.flatMap((s) =>
-              WSSRC.notes(s)
-                .filter((n) => found(s) || n.t.toLowerCase().includes(ql))
-                .map((n) => ({ s, n })),
-            );
-      c.innerHTML =
-        `<b>Cite a source</b><input type="text" id="cq" value="${esc(q)}` +
-        `" placeholder="Search by author, title, year or key" autocomplete="off" spellcheck="false">` +
-        `<div class="ppl">` +
-        (shown.length
-          ? shown
-              .map(
-                (x) =>
-                  `<button class="cit" data-k="${esc(x.key)}"><span><b>${esc(x.key)}` +
-                  `</b> <small>${esc(citeDetail(x))}</small></span></button>`,
-              )
-              .join('')
-          : `<p class="mm">` +
-            (list.length
-              ? 'Nothing matches your search.'
-              : 'No references yet. Add one to get started.') +
-            `</p>`) +
-        (more.length
-          ? `<div class="cit-h">From Sources</div>` +
-            more
-              .slice(0, 50)
-              .map(
-                (s) =>
-                  `<button class="cit" data-s="${esc(s.id)}"><span><b>${esc(WSSRC.title(s))}` +
-                  `</b> <small>${esc(WSSRC.byline(s))}</small></span></button>`,
-              )
-              .join('')
-          : '') +
-        (noted.length
-          ? `<div class="cit-h">Notes, put in with their citation</div>` +
-            noted
-              .slice(0, 30)
-              .map(
-                ({ s, n }) =>
-                  `<button class="cit" data-s="${esc(s.id)}" data-n="${esc(n.id)}"><span>` +
-                  `${esc(n.t.slice(0, 300))} <small>` +
-                  esc([WSSRC.byline(s), WSSRC.pageOf(n)].filter(Boolean).join(', ')) +
-                  `</small></span></button>`,
-              )
-              .join('')
-          : '') +
-        `</div>` +
-        (!hasBib()
-          ? `<p class="mm">Your document does not print a reference list yet. <button class="link" data-r="addbib">Add ` +
-            `one to main.typ</button></p>`
-          : '') +
-        `<div class="row"><button data-r="new">+ Add a reference</button><button data-r="x">Close</button></div>`;
-      const qi = c.querySelector('#cq');
-      qi.focus();
-      qi.setSelectionRange(q.length, q.length);
-      qi.oninput = () => {
-        q = qi.value;
-        const pos = qi.selectionStart;
-        paint();
-        const n = c.querySelector('#cq');
-        n.focus();
-        n.setSelectionRange(pos, pos);
-      };
-      qi.onkeydown = (e) => {
-        if (e.key === 'Enter') {
-          const b = c.querySelector('.cit');
-          if (b) {
-            e.preventDefault();
-            b.click();
-          }
-        }
-      };
-      c.querySelectorAll('.cit').forEach(
-        (b) =>
-          (b.onclick = () => {
-            const s = team.find((x) => x.id === b.dataset.s),
-              n = s && s[b.dataset.n];
-            if (!s) insert('@' + b.dataset.k);
-            else if (canInsert()) {
-              const p = n ? WSSRC.pageOf(n) : '';
-              insert(
-                (n ? typstPlain(n.t) + ' ' : '') +
-                  '@' +
-                  useSource(s) +
-                  (p ? `[${typstPlain(p)}]` : ''),
-              );
-            }
-            done(true);
-          }),
-      );
-      c.querySelector('[data-r=new]').onclick = () => {
-        adding = true;
-        paint();
-      };
-      c.querySelector('[data-r=x]').onclick = () => done(null);
-      const ab = c.querySelector('[data-r=addbib]');
-      if (ab)
-        ab.onclick = () => {
-          const bibs = [...files.keys()].filter((n) => /\.(bib|ya?ml)$/i.test(n)),
-            b = bibs[0] || 'sources.bib',
-            m = files.get(mainName());
-          if (m) {
-            m.insert(m.length, '\n#bibliography("' + b + '")\n');
-          }
-          paint();
-          toast('Added #bibliography("' + b + '") to main.typ');
-        };
+      team = []; // the team's sources
+    const on = (name, fn) => {
+      const b = c.querySelector(`[data-r=${name}]`);
+      if (b) b.onclick = fn;
     };
-    const canInsert = () => {
-      const ok = view && /\.typ$/i.test(active || '');
-      if (!ok) toast('Open a .typ file to insert a citation');
-      return ok;
-    };
-    const insert = (text) => {
-      if (!canInsert()) return;
-      const sel = view.state.selection.main;
-      view.dispatch({
-        changes: { from: sel.from, to: sel.to, insert: text },
-        selection: { anchor: sel.from + text.length },
-        scrollIntoView: true,
+
+    const showAdd = (err = '') => {
+      adding = true;
+      c.innerHTML = citeAddHtml(draft, err);
+      const ta = c.querySelector('#bibin');
+      ta.focus();
+      ta.oninput = () => (draft = ta.value);
+      on('skel', () => {
+        draft = BIB_SKELETON;
+        showAdd();
       });
-      view.focus();
+      on('back', () => showList());
+      on('add', () => {
+        const { key, err } = saveBibtex(draft);
+        if (err) return showAdd(err);
+        draft = '';
+        search = key;
+        showList();
+      });
     };
-    paint();
+
+    // `at`: where the cursor goes in the search field (its end, if not given)
+    const showList = (at = search.length) => {
+      adding = false;
+      c.innerHTML = citeListHtml(search, allCites(), team);
+      const input = c.querySelector('#cq');
+      input.focus();
+      input.setSelectionRange(at, at);
+      input.oninput = () => {
+        search = input.value;
+        showList(input.selectionStart);
+      };
+      input.onkeydown = (e) => {
+        const first = c.querySelector('.cit');
+        if (e.key !== 'Enter' || !first) return;
+        e.preventDefault();
+        first.click();
+      };
+      c.querySelectorAll('.cit').forEach((b) => {
+        b.onclick = () => {
+          if (canCite()) cite(b.dataset);
+          done(true);
+        };
+      });
+      on('new', () => showAdd());
+      on('x', () => done(null));
+      on('addbib', () => {
+        addBibliography();
+        showList();
+      });
+    };
+
+    // k: the key of one of the project's references; or s: a source of the team, with n: a note
+    const cite = ({ k, s, n }) => {
+      const source = team.find((x) => x.id === s),
+        note = source && source[n];
+      if (!source) return insertCite('@' + k);
+      const page = note ? WSSRC.pageOf(note) : '';
+      insertCite(
+        (note ? typstPlain(note.t) + ' ' : '') +
+          ('@' + useSource(source)) +
+          (page ? `[${typstPlain(page)}]` : ''),
+      );
+    };
+
+    showList();
     teamSources().then((l) => {
       if (!l.length || !c.isConnected) return;
       team = l;
-      if (!adding) paint();
+      if (!adding) showList();
     });
   });
 }

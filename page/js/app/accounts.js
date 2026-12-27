@@ -120,27 +120,6 @@ function syncPresenceUser() {
     });
   }
 }
-async function squarePicture(file) {
-  const bmp = await createImageBitmap(file),
-    side = Math.min(bmp.width, bmp.height),
-    cv = document.createElement('canvas');
-  cv.width = cv.height = 256;
-  cv.getContext('2d').drawImage(
-    bmp,
-    (bmp.width - side) / 2,
-    (bmp.height - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    256,
-    256,
-  );
-  const blob = (t) => new Promise((r) => cv.toBlob(r, t, 0.88));
-  let b = await blob('image/png');
-  if (!b || b.size > 250000) b = await blob('image/jpeg');
-  return b;
-}
 $('avin').onchange = async (e) => {
   const f = e.target.files[0];
   e.target.value = '';

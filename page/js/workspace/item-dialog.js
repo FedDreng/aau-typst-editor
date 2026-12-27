@@ -108,15 +108,39 @@ function wsDraft(o) {
   for (const x of ['tags', 'deps', 'who', 'att', 'cl']) if (!Array.isArray(d[x])) d[x] = [];
   return d;
 }
-const wsSwatches = (cur, attr) =>
-  `<div class="ws-sw">` +
-  WS_HUES.map(
-    (h) =>
-      `<button type="button" class="ws-swb ws-tone${cur === h ? ' on' : ''}" style="${wsTone(h)}" data-a="${attr}` +
-      `" data-h="${h}" aria-label="Colour ${h}"></button>`,
-  ).join('') +
-  `</div>`;
+/* The new start and end of an event after one of its fields changed: `f` is sd or st (the day or
+   time it starts), or ed or et (when it ends). Moving the start moves the end along, so it takes as
+   long as before. An event never ends before it starts. */
+function wsEventTimes(it, f, value) {
+  const allday = it.allday || (it.start || '').length <= 10,
+    mins = (time) => WD.mins('2000-01-01T' + time);
+  let day1 = WD.day(it.start || WD.today()),
+    day2 = WD.day(it.end || it.start || day1),
+    time1 = WD.time(it.start) || '09:00',
+    time2 = WD.time(it.end || it.start) || '10:00';
+  if (f === 'sd') {
+    const days = Math.max(0, WD.diff(day1, day2));
+    day1 = value || day1;
+    day2 = WD.add(day1, days);
+  } else if (f === 'st') {
+    const long = mins(time2) - mins(time1) + WD.diff(day1, day2) * 1440;
+    time1 = value || time1;
+    if (long > 0) {
+      const end = mins(time1) + long;
+      day2 = WD.add(day1, Math.floor(end / 1440));
+      time2 = wsFmtT(end % 1440);
+    }
+  } else if (f === 'ed') day2 = value || day2;
+  else time2 = value || time2;
+  if (WD.diff(day1, day2) < 0) day2 = day1;
+  if (allday) return { start: day1, end: day2 };
+  if (day1 === day2 && mins(time2) <= mins(time1))
+    time2 = wsFmtT(Math.min(1439, mins(time1) + 60));
+  return { start: day1 + 'T' + time1, end: day2 + 'T' + time2 };
+}
 
+/* The dialog. `id`: the item to open; without one it makes a new item, and `o` says what kind (and
+   what it starts with). `o.day`: for a meeting that repeats, which day. */
 function wsItemDialog(id, o) {
   o = o || {};
   if (id && !WSD.item(id)) return;
@@ -151,7 +175,6 @@ function wsItemDialog(id, o) {
       if (editing && !day && meeting(cur())) day = WSMT.near(cur());
       draw();
     };
-    const pend = new Set();
     // The window shows what the task has. A part that is empty is a small "+" button until you
     // open it, and a part that has been shown stays for as long as the window is open.
     const open = new Set();
@@ -189,149 +212,11 @@ function wsItemDialog(id, o) {
       flush();
       fin();
     };
-    const attName = (a) => (a.t === 'proj' ? a.n : a.t === 'file' ? a.n : a.l || a.u);
-    const missing = (a) =>
-      a.t === 'file' && !(files && (files.has(a.n) || (assets && assets.has(a.n))));
-    const projGone = (a) => {
-      if (a.t !== 'proj') return false;
-      const l = wsProjects();
-      return !!l && !l.some((p) => codeIs(p, a.c));
-    };
+
+    /* ---- what it looks like (the parts are in item-dialog-view.js) ---- */
     const fieldsOf = (it) => {
-      const k = it.k;
-      if (k === 'task') {
-        const col = WSD.col(it.col) || WSD.cfg().cols[0],
-          pri = it.pri | 0,
-          tags = WSD.cfg().tags;
-        const pris = has('pri', pri),
-          tagged = has('tags', (it.tags || []).length),
-          starts = has('start', it.start),
-          prog = has('prog', it.prog | 0);
-        return (
-          `<div class="ws-pr"><label>Status</label>` +
-          `<button type="button" class="ws-pb ws-tone" style="${wsTone(col.h)}" data-a="col">` +
-          `<i class="ws-dot"></i>${esc(col.n)}${wsIc('chev', 14)}</button></div>` +
-          `<div class="ws-pr"><label>Assignees</label><div class="ws-pv">` +
-          ((it.who || []).length
-            ? `<span class="ws-avs">` +
-              it.who.map((w) => wsAvatar(w, 22)).join('') +
-              `</span><span class="ws-pn">` +
-              it.who.map((w) => esc(wsPerson(w).name.split(' ')[0])).join(', ') +
-              `</span>`
-            : '') +
-          `<button type="button" class="wsbtn gh sq" data-a="who" title="Assign people" aria-label="Assign people">` +
-          `${wsIc('plus', 15)}</button></div></div>` +
-          `<div class="ws-pr"><label>Due</label><div class="ws-pv">` +
-          `<input type="date" data-f="due" value="${esc(it.due || '')}">` +
-          (it.due
-            ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="due" aria-label="Clear due date">` +
-              `${wsIc('x', 14)}</button>`
-            : '') +
-          `</div></div>` +
-          (starts
-            ? `<div class="ws-pr"><label>Start</label><div class="ws-pv">` +
-              `<input type="date" data-f="start" value="${esc(it.start || '')}">` +
-              (it.start
-                ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="start" aria-label="Clear start date">` +
-                  `${wsIc('x', 14)}</button>`
-                : '') +
-              `</div></div>`
-            : '') +
-          (pris
-            ? `<div class="ws-pr"><label>Priority</label>` +
-              `<button type="button" class="ws-pb" data-a="pri">${wsIc('flag', 15)}` +
-              `${esc(WS_PRI[pri][1])}${wsIc('chev', 14)}</button></div>`
-            : '') +
-          (tagged
-            ? `<div class="ws-pr"><label>Tags</label><div class="ws-pv ws-wrap">` +
-              (it.tags || [])
-                .map((t) => {
-                  const x = tags.find((y) => y.id === t);
-                  return x
-                    ? `<span class="ws-chip ws-tone" style="${wsTone(x.h)}">${esc(x.n)}</span>`
-                    : '';
-                })
-                .join('') +
-              `<button type="button" class="wsbtn gh sq" data-a="tags" title="Add tags" aria-label="Add tags">` +
-              `${wsIc('plus', 15)}</button></div></div>`
-            : '') +
-          (prog
-            ? `<div class="ws-pr"><label>Progress</label><div class="ws-pv">` +
-              `<input type="range" min="0" max="100" step="5" data-f="prog" value="${it.prog | 0}">` +
-              `<span class="ws-pn">${it.prog | 0}%</span></div></div>`
-            : '') +
-          adds([
-            !starts && plus('part', 'Start date', 'start'),
-            !pris && plus('pri', 'Priority'),
-            !tagged && plus('tags', 'Tags'),
-            !prog && plus('part', 'Progress', 'prog'),
-          ])
-        );
-      }
-      if (k === 'ms') {
-        return (
-          `<div class="ws-pr"><label>Date</label><div class="ws-pv">` +
-          `<input type="date" data-f="due" value="${esc(it.due || '')}"></div>` +
-          `</div>` +
-          `<div class="ws-pr"><label>Status</label><div class="ws-pv">` +
-          `<label class="ws-ck2"><input type="checkbox" data-f="msdone" ` +
-          `${it.done ? 'checked' : ''}> Reached</label></div></div>` +
-          `<div class="ws-pr"><label>Colour</label>${wsSwatches(wsHue(it), 'hue')}</div>`
-        );
-      }
-      const st = it.start || '',
-        en = it.end || st,
-        ad = it.allday || st.length <= 10,
-        rr = it.rr || {},
-        wd = rr.d && rr.d.length ? rr.d : [WD.dow(WD.day(st) || WD.today())];
-      return (
-        `<div class="ws-pr"><label>Type</label>` +
-        `<button type="button" class="ws-pb ws-tone" style="${wsTone(wsEvHue(it))}" data-a="ek">` +
-        `<i class="ws-dot"></i>` +
-        esc((WS_EVK.find((x) => x[0] === it.ek) || WS_EVK[3])[1]) +
-        `${wsIc('chev', 14)}</button></div>` +
-        `<div class="ws-pr"><label>All day</label><div class="ws-pv">` +
-        `<label class="ws-ck2"><input type="checkbox" data-f="allday" ` +
-        `${ad ? 'checked' : ''}> All-day event</label></div></div>` +
-        `<div class="ws-pr"><label>Starts</label><div class="ws-pv">` +
-        `<input type="date" data-f="sd" value="${esc(WD.day(st))}">` +
-        (ad
-          ? ''
-          : `<input type="time" step="900" data-f="st" value="${esc(WD.time(st) || '09:00')}">`) +
-        `</div></div>` +
-        `<div class="ws-pr"><label>Ends</label><div class="ws-pv">` +
-        `<input type="date" data-f="ed" value="${esc(WD.day(en))}">` +
-        (ad
-          ? ''
-          : `<input type="time" step="900" data-f="et" value="${esc(WD.time(en) || '10:00')}">`) +
-        `</div></div>` +
-        `<div class="ws-pr"><label>Repeat</label>` +
-        `<button type="button" class="ws-pb" data-a="rep">${wsIc('repeat', 15)}` +
-        esc((WS_REP.find((x) => x[0] === (rr.f || '')) || WS_REP[0])[1]) +
-        `${wsIc('chev', 14)}</button></div>` +
-        (rr.f === 'w' || rr.f === '2w'
-          ? `<div class="ws-pr"><label>On</label><div class="ws-wds">` +
-            WS_WD.map(
-              (l, i) =>
-                `<button type="button" class="ws-wd${wd.includes(i) ? ' on' : ''}" data-a="wd" data-i="${i}">` +
-                `${l}</button>`,
-            ).join('') +
-            `</div></div>`
-          : '') +
-        (rr.f
-          ? `<div class="ws-pr"><label>Until</label><div class="ws-pv">` +
-            `<input type="date" data-f="until" value="${esc(rr.u || '')}">` +
-            (rr.u
-              ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="until" aria-label="Repeat forever">` +
-                `${wsIc('x', 14)}</button>`
-              : '') +
-            `</div></div>`
-          : '') +
-        `<div class="ws-pr"><label>Where</label><div class="ws-pv">` +
-        `<input type="text" data-f="loc" value="${esc(it.loc || '')}" placeholder="Room or link">` +
-        `</div></div>` +
-        `<div class="ws-pr"><label>Colour</label>${wsSwatches(wsEvHue(it), 'hue')}</div>`
-      );
+      if (it.k === 'task') return wsTaskFields(it, { has, plus, adds });
+      return it.k === 'ms' ? wsMilestoneFields(it) : wsEventFields(it);
     };
     /* a text with lists and so on (rich-text.js), and for a meeting the agenda and what was said */
     const meeting = (it) => it.k === 'ev' && WSMT.isMeeting(it);
@@ -386,109 +271,31 @@ function wsItemDialog(id, o) {
     };
     const mainOf = (it) => {
       const k = it.k,
-        att = it.att || [];
-      let h = '';
-      h +=
-        `<textarea class="ws-ttl" data-f="title" rows="1" placeholder="` +
-        (k === 'task'
-          ? 'What needs to be done?'
-          : k === 'ms'
-            ? 'Name of the milestone'
-            : 'Name of the event') +
-        `" aria-label="Title" data-autofocus>${esc(it.title || '')}</textarea>`;
+        ask = {
+          task: 'What needs to be done?',
+          ms: 'Name of the milestone',
+          ev: 'Name of the event',
+        };
+      let h =
+        `<textarea class="ws-ttl" data-f="title" rows="1" placeholder="${ask[k]}" ` +
+        `aria-label="Title" data-autofocus>${esc(it.title || '')}</textarea>`;
       const meet = meeting(it),
         desc = meet || has('desc', it.desc);
       if (meet) h += notesOf(it);
       else if (desc)
         h += part('Description', 'desc', 'Add details. You can use **bold**, - lists and links.');
+
       const list = k === 'task' && has('cl', (it.cl || []).length);
-      if (list) {
-        const cl = it.cl || [],
-          dn = cl.filter((x) => x.d).length;
-        h +=
-          `<div class="ws-sec2"><label>Checklist` +
-          (cl.length ? ` <span class="ws-ct">${dn}/${cl.length}</span>` : '') +
-          `</label>` +
-          (cl.length
-            ? `<div class="ws-bar2"><span style="width:${Math.round((100 * dn) / cl.length)}%">` +
-              `</span></div>`
-            : '') +
-          `<div class="ws-cl">` +
-          cl
-            .map(
-              (x) =>
-                `<div class="ws-cli${x.d ? ' d' : ''}" data-cid="${esc(x.id)}">` +
-                `<input type="checkbox" data-a="cltoggle" ${x.d ? 'checked' : ''}` +
-                ` aria-label="Done">` +
-                `<input type="text" class="ws-clt" data-a="cltext" value="${esc(x.t)}" aria-label="Item">` +
-                `<button type="button" class="wsbtn gh sq" data-a="cldel" aria-label="Remove item">` +
-                `${wsIc('x', 14)}</button></div>`,
-            )
-            .join('') +
-          `</div>` +
-          `<input type="text" class="ws-cladd" data-a="cladd" placeholder="Add an item and press Enter" ` +
-          `aria-label="Add a checklist item"></div>`;
-      }
-      const atts = has('att', att.length);
-      if (atts)
-        h +=
-          `<div class="ws-sec2"><label>Attachments</label><div class="ws-atts">` +
-          att
-            .map(
-              (a, i) =>
-                `<span class="ws-att${missing(a) || projGone(a) ? ' miss' : ''}" title="` +
-                esc(
-                  a.t === 'proj'
-                    ? projGone(a)
-                      ? 'This project no longer exists'
-                      : 'Open the project'
-                    : a.t === 'file'
-                      ? missing(a)
-                        ? 'This file no longer exists'
-                        : 'Attached file'
-                      : a.u,
-                ) +
-                `"><button type="button" class="ws-atb" data-a="openatt" data-i="${i}">` +
-                wsIc(a.t === 'file' || a.t === 'proj' ? 'docs' : 'link', 15) +
-                `<span>${esc(attName(a))}</span></button>` +
-                `<button type="button" class="ws-atx" data-a="rmatt" data-i="${i}" aria-label="Remove">` +
-                `${wsIc('x', 12)}</button></span>`,
-            )
-            .join('') +
-          `<button type="button" class="wsbtn" data-a="att">${wsIc('clip', 15)}` +
-          `Attach</button></div></div>`;
+      if (list) h += wsChecklistHtml(it);
+
+      const atts = has('att', (it.att || []).length);
+      if (atts) h += wsAttachmentsHtml(it);
+
       const deps = (it.deps || []).map((d) => WSD.item(d)).filter(Boolean),
         blocks = editing ? WSD.items().filter((x) => (x.deps || []).includes(id)) : [],
         links = k !== 'ev' && has('deps', deps.length || blocks.length);
-      if (links) {
-        h +=
-          `<div class="ws-sec2"><label>Depends on</label><div class="ws-atts">` +
-          deps
-            .map(
-              (d) =>
-                `<span class="ws-att">` +
-                `<button type="button" class="ws-atb" data-a="opendep" data-id="${esc(d.id)}">` +
-                `${wsIc(d.k === 'ms' ? 'ms' : 'task', 15)}<span>` +
-                `${esc(d.title || '(untitled)')}</span></button>` +
-                `<button type="button" class="ws-atx" data-a="rmdep" data-id="${esc(d.id)}" aria-label="Remove">` +
-                `${wsIc('x', 12)}</button></span>`,
-            )
-            .join('') +
-          `<button type="button" class="wsbtn" data-a="dep">${wsIc('dep', 15)}` +
-          `Add dependency</button></div>` +
-          (blocks.length
-            ? `<p class="ws-hint">Blocks: ` +
-              blocks
-                .map(
-                  (b) =>
-                    `<button type="button" class="ws-lnk" data-a="opendep" data-id="${esc(b.id)}">` +
-                    `${esc(b.title || '(untitled)')}</button>`,
-                )
-                .join(', ') +
-              `</p>`
-            : '') +
-          `</div>`;
-      }
+      if (links) h += wsLinksHtml(deps, blocks);
+
       h += adds([
         !desc && plus('part', 'Description', 'desc'),
         k === 'task' && !list && plus('part', 'Checklist', 'cl'),
@@ -497,86 +304,73 @@ function wsItemDialog(id, o) {
       ]);
       return h;
     };
-    function draw() {
-      const it = cur(),
-        af =
-          document.activeElement && c.contains(document.activeElement)
-            ? document.activeElement
-            : null,
-        key = af
-          ? af.dataset.rt
-            ? '[data-rt="' + af.dataset.rt + '"]'
-            : af.dataset.f
-              ? '[data-f="' + af.dataset.f + '"]'
-              : af.dataset.a
-                ? '[data-a="' + af.dataset.a + '"]'
-                : ''
-          : '',
-        pos = af && af.selectionStart != null ? af.selectionStart : null;
-      const sc = c.querySelector('.ws-dm') ? c.querySelector('.ws-dm').scrollTop : 0;
-      const own = it.by && WSP.get(it.by) ? WSP.get(it.by).name : (it.by || '').split('@')[0];
-      c.innerHTML =
-        `<div class="ws-dh"><span class="ws-kind">` +
-        wsIc(it.k === 'task' ? 'task' : it.k === 'ms' ? 'ms' : 'event', 16) +
-        `${wsKindName(it.k)}${editing ? '' : '<em>New</em>'}</span>` +
-        `<span class="sp"></span>` +
-        (editing && it.k === 'task'
-          ? `<button type="button" class="wsbtn${it.done ? ' pri' : ''}" data-a="done">` +
-            `${wsIc('check', 15)}${it.done ? 'Completed' : 'Mark complete'}</button>`
-          : '') +
-        `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
-        `${wsIc('x')}</button></div>` +
-        `<div class="ws-db"><div class="ws-dm">${mainOf(it)}</div><div class="ws-dp">${fieldsOf(it)}</div></div>` +
-        `<div class="ws-df">` +
-        (editing && can
+    const headOf = (it) =>
+      `<div class="ws-dh"><span class="ws-kind">` +
+      wsIc({ task: 'task', ms: 'ms' }[it.k] || 'event', 16) +
+      `${wsKindName(it.k)}${editing ? '' : '<em>New</em>'}</span>` +
+      `<span class="sp"></span>` +
+      (editing && it.k === 'task'
+        ? `<button type="button" class="wsbtn${it.done ? ' pri' : ''}" data-a="done">` +
+          `${wsIc('check', 15)}${it.done ? 'Completed' : 'Mark complete'}</button>`
+        : '') +
+      `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
+      `${wsIc('x')}</button></div>`;
+    // the buttons at the bottom, for a new item and for one that exists
+    const newFoot = (it) =>
+      `<span class="sp"></span>` +
+      `<button type="button" class="wsbtn" data-a="close">Cancel</button>` +
+      `<button type="button" class="wsbtn pri" data-a="create">Create ` +
+      `${esc(wsKindName(it.k).toLowerCase())}</button>`;
+    const editFoot = (it) => {
+      const by = it.by && WSP.get(it.by) ? WSP.get(it.by).name : (it.by || '').split('@')[0],
+        placed = WCV.cardsOf('item', it.id).length;
+      return (
+        (can
           ? `<button type="button" class="wsbtn dg" data-a="delete">` +
             `${wsIc('trash', 15)}Delete</button>` +
             `<button type="button" class="wsbtn gh" data-a="dup">${wsIc('copy', 15)}` +
             `Duplicate</button>`
           : '') +
-        (editing &&
-        WS.visible().includes('canvas') &&
-        typeof WCV !== 'undefined' &&
-        (can || WCV.cardsOf('item', it.id).length)
+        (WS.visible().includes('canvas') && (can || placed)
           ? `<button type="button" class="wsbtn gh" data-a="oncanvas" title="` +
-            (WCV.cardsOf('item', it.id).length
-              ? 'Show where it is on the canvas'
-              : 'Put it on the canvas') +
-            `">${wsIc('canvas', 15)}` +
-            (WCV.cardsOf('item', it.id).length ? 'On canvas' : 'Add to canvas') +
-            `</button>`
+            `${placed ? 'Show where it is on the canvas' : 'Put it on the canvas'}">` +
+            `${wsIc('canvas', 15)}${placed ? 'On canvas' : 'Add to canvas'}</button>`
           : '') +
-        `<span class="sp"></span>` +
-        (editing
-          ? `<small class="ws-by">` +
-            (own ? 'Created by ' + esc(own) + ' · ' : '') +
-            (it.at ? esc(new Date(it.at).toLocaleDateString()) : '') +
-            `</small>`
-          : '') +
-        (editing
-          ? `<button type="button" class="wsbtn pri" data-a="close">Done</button>`
-          : `<button type="button" class="wsbtn" data-a="close">Cancel</button>` +
-            `<button type="button" class="wsbtn pri" data-a="create">Create ` +
-            `${esc(wsKindName(it.k).toLowerCase())}</button>`) +
-        `</div>`;
+        `<span class="sp"></span><small class="ws-by">` +
+        (by ? 'Created by ' + esc(by) + ' · ' : '') +
+        (it.at ? esc(new Date(it.at).toLocaleDateString()) : '') +
+        `</small><button type="button" class="wsbtn pri" data-a="close">Done</button>`
+      );
+    };
+    // Draws the whole window again. What you were in the middle of stays: the field with the
+    // cursor, where the cursor is in it, and how far you had scrolled.
+    function draw() {
+      const it = cur(),
+        now = c.contains(document.activeElement) ? document.activeElement : null,
+        name = now && ['rt', 'f', 'a'].find((x) => now.dataset[x]),
+        cursor = now && now.selectionStart,
+        scrolled = (c.querySelector('.ws-dm') || { scrollTop: 0 }).scrollTop,
+        same = name && `[data-${name}="${now.dataset[name]}"]`;
+      c.innerHTML =
+        headOf(it) +
+        `<div class="ws-db"><div class="ws-dm">${mainOf(it)}</div>` +
+        `<div class="ws-dp">${fieldsOf(it)}</div></div>` +
+        `<div class="ws-df">${editing ? editFoot(it) : newFoot(it)}</div>`;
       if (!can)
         c.querySelectorAll('input,textarea,button[data-a]').forEach((x) => {
           if (!/close|mday|mlog/.test(x.dataset.a || '')) x.disabled = true;
         });
       c.querySelectorAll('textarea.ws-ttl,textarea.ws-desc').forEach(fit);
       tasksIn();
-      if (key) {
-        const n = c.querySelector(key);
-        if (n) {
-          n.focus({ preventScroll: true });
-          if (pos != null)
-            try {
-              n.setSelectionRange(pos, pos);
-            } catch {}
-        }
+      const field = same && c.querySelector(same);
+      if (field) {
+        field.focus({ preventScroll: true });
+        if (cursor != null)
+          try {
+            field.setSelectionRange(cursor, cursor);
+          } catch {}
       }
-      const m = c.querySelector('.ws-dm');
-      if (m) m.scrollTop = sc;
+      c.querySelector('.ws-dm').scrollTop = scrolled;
     }
     function fit(t) {
       t.style.height = 'auto';
@@ -589,8 +383,8 @@ function wsItemDialog(id, o) {
       if (!rr.f) return set({ rr: null });
       set({ rr });
     };
-    const saveDates = (p) => set(p);
-    /* text and date fields write when you leave them */
+    /* ---- what you do ---- */
+    // text and date fields write when you leave them
     c.addEventListener('input', (e) => {
       if (e.target.matches('textarea.ws-ttl,textarea.ws-desc')) fit(e.target);
       if (e.target.dataset.f === 'prog') {
@@ -598,104 +392,56 @@ function wsItemDialog(id, o) {
         if (s) s.textContent = e.target.value + '%';
       }
     });
-    c.addEventListener('change', (e) => {
-      const t = e.target,
-        f = t.dataset.f,
-        a = t.dataset.a,
-        it = cur();
-      if (!can) return;
-      if (a === 'cltext' || a === 'cltoggle') {
-        const row = t.closest('[data-cid]');
-        if (!row) return;
-        set({
-          cl: (it.cl || []).map((x) =>
-            x.id === row.dataset.cid
-              ? a === 'cltext'
-                ? { ...x, t: t.value.trim() || x.t }
-                : { ...x, d: t.checked ? 1 : 0 }
-              : x,
-          ),
-        });
-        return;
-      }
-      if (!f) return;
-      if (f === 'title') {
+    // one line of the checklist
+    const clChange = (t, change) => {
+      const { cid } = t.closest('[data-cid]').dataset;
+      set({ cl: (cur().cl || []).map((x) => (x.id === cid ? { ...x, ...change } : x)) });
+    };
+    const times = (t, it) => set(wsEventTimes(it, t.dataset.f, t.value));
+    // What to do when a field changes, by its data-f (or data-a): `t` is the field, `it` the item.
+    const onChange = {
+      cltext: (t) => clChange(t, t.value.trim() ? { t: t.value.trim() } : {}),
+      cltoggle: (t) => clChange(t, { d: t.checked ? 1 : 0 }),
+      title(t, it) {
         const v = t.value.trim();
-        if (!v && editing) {
-          t.value = it.title || '';
-          return;
-        }
-        set({ title: v }, true);
-        return;
-      }
-      if (f === 'loc') {
-        set({ loc: t.value.trim() }, true);
-        return;
-      }
-      if (f === 'prog') {
-        set({ prog: +t.value });
-        return;
-      }
-      if (f === 'start') {
+        if (v || !editing) set({ title: v }, true);
+        else t.value = it.title || ''; // it always has a name
+      },
+      loc: (t) => set({ loc: t.value.trim() }, true),
+      prog: (t) => set({ prog: +t.value }),
+      // the start and the due date push each other along, so they stay in order
+      start(t, it) {
         const v = t.value || null;
-        const p = { start: v };
-        if (v && it.due && v > it.due) p.due = v;
-        set(p);
-        return;
-      }
-      if (f === 'due') {
-        const v = t.value || null;
-        const p = { due: v };
-        if (it.k === 'task' && v && it.start && v < it.start) p.start = v;
-        set(p);
-        return;
-      }
-      if (f === 'msdone') {
-        set({ done: t.checked ? Date.now() : null });
-        return;
-      }
-      if (f === 'allday') {
+        set(v && it.due && v > it.due ? { start: v, due: v } : { start: v });
+      },
+      due(t, it) {
+        const v = t.value || null,
+          push = it.k === 'task' && v && it.start && v < it.start;
+        set(push ? { due: v, start: v } : { due: v });
+      },
+      msdone: (t) => set({ done: t.checked ? Date.now() : null }),
+      allday(t, it) {
         const s = it.start || WD.today(),
-          e2 = it.end || s;
-        if (t.checked) set({ allday: true, start: WD.day(s), end: WD.day(e2) });
+          e = it.end || s;
+        if (t.checked) set({ allday: true, start: WD.day(s), end: WD.day(e) });
         else
           set({
             allday: null,
             start: WD.day(s) + 'T' + (WD.time(s) || '09:00'),
-            end: WD.day(e2) + 'T' + (WD.time(e2) || '10:00'),
+            end: WD.day(e) + 'T' + (WD.time(e) || '10:00'),
           });
-        return;
-      }
-      if (f === 'sd' || f === 'st' || f === 'ed' || f === 'et') {
-        const ad = it.allday || (it.start || '').length <= 10,
-          tm = (x) => WD.mins('2000-01-01T' + x);
-        let sd = WD.day(it.start || WD.today()),
-          ed = WD.day(it.end || it.start || sd),
-          stt = WD.time(it.start) || '09:00',
-          ett = WD.time(it.end || it.start) || '10:00';
-        if (f === 'sd') {
-          const dur = WD.diff(sd, ed);
-          sd = t.value || sd;
-          ed = WD.add(sd, Math.max(0, dur));
-        } else if (f === 'ed') ed = t.value || ed;
-        else if (f === 'st') {
-          const dm = tm(ett) - tm(stt) + WD.diff(sd, ed) * 1440;
-          stt = t.value || stt;
-          if (dm > 0) {
-            const n = tm(stt) + dm;
-            ed = WD.add(sd, Math.floor(n / 1440));
-            ett = wsFmtT(n % 1440);
-          }
-        } else ett = t.value || ett;
-        if (WD.diff(sd, ed) < 0) ed = sd;
-        if (!ad && sd === ed && tm(ett) <= tm(stt)) ett = wsFmtT(Math.min(1439, tm(stt) + 60));
-        set(ad ? { start: sd, end: ed } : { start: sd + 'T' + stt, end: ed + 'T' + ett });
-        return;
-      }
-      if (f === 'until') {
-        rrSet({ u: t.value || null });
-        return;
-      }
+      },
+      // the day and time an event starts, and ends
+      sd: times,
+      st: times,
+      ed: times,
+      et: times,
+      until: (t) => rrSet({ u: t.value || null }),
+    };
+    c.addEventListener('change', (e) => {
+      const t = e.target,
+        run = onChange[t.dataset.a] || onChange[t.dataset.f];
+      if (can && run) run(t, cur());
     });
     c.addEventListener('keydown', (e) => {
       const t = e.target;
@@ -744,9 +490,10 @@ function wsItemDialog(id, o) {
       }
       close(nid);
     }
-    async function menuFor(a, btn) {
-      const it = cur();
-      if (a === 'col') {
+    // What the buttons do, by their data-a: `b` is the button, `it` the item. First the ones that
+    // open a menu.
+    const onClick = {
+      async col(btn, it) {
         const v = await wsMenu(
           btn,
           WSD.cfg().cols.map((x) => ({ v: x.id, t: x.n, dot: x.h, on: x.id === it.col })),
@@ -757,14 +504,17 @@ function wsItemDialog(id, o) {
           else set({ col: v });
           draw();
         }
-      } else if (a === 'pri') {
+      },
+      async pri(btn, it) {
         const v = await wsMenu(
           btn,
           WS_PRI.map(([n, l]) => ({ v: n, t: l, on: (it.pri | 0) === +n, ic: 'flag' })),
           { w: 190 },
         );
         if (v !== undefined) set({ pri: +v || null });
-      } else if (a === 'ek') {
+      },
+      // the kind of event
+      async ek(btn, it) {
         const v = await wsMenu(
           btn,
           WS_EVK.map((x) => ({ v: x[0], t: x[1], dot: x[2], on: (it.ek || 'other') === x[0] })),
@@ -774,7 +524,8 @@ function wsItemDialog(id, o) {
           set({ ek: v }, true);
           findDay();
         }
-      } else if (a === 'rep') {
+      },
+      async rep(btn, it) {
         const v = await wsMenu(
           btn,
           WS_REP.map((x) => ({ v: x[0] || '-', t: x[1], on: ((it.rr && it.rr.f) || '') === x[0] })),
@@ -794,7 +545,8 @@ function wsItemDialog(id, o) {
             findDay();
           }
         }
-      } else if (a === 'who') {
+      },
+      who(btn) {
         wsMenu(
           btn,
           () =>
@@ -815,7 +567,8 @@ function wsItemDialog(id, o) {
             },
           },
         );
-      } else if (a === 'tags') {
+      },
+      tags(btn) {
         wsMenu(
           btn,
           () => [
@@ -848,7 +601,8 @@ function wsItemDialog(id, o) {
             },
           },
         );
-      } else if (a === 'att') {
+      },
+      att(btn) {
         wsDashLoad();
         wsMenu(
           btn,
@@ -918,7 +672,8 @@ function wsItemDialog(id, o) {
             },
           },
         );
-      } else if (a === 'dep') {
+      },
+      async dep(btn, it) {
         const others = WSD.items().filter(
           (x) =>
             (x.k === 'task' || x.k === 'ms') &&
@@ -937,68 +692,13 @@ function wsItemDialog(id, o) {
           { w: 280, search: true },
         );
         if (v) set({ deps: [...(cur().deps || []), v] });
-      }
-    }
-    c.addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-a]');
-      if (!b || b.matches('input[type=text],input[type=checkbox]')) return;
-      const a = b.dataset.a,
-        it = cur();
-      if (a === 'close') {
+      },
+
+      close() {
         close(null);
-        return;
-      }
-      if (a === 'mday') {
-        day = WSMT.step(it, day, +b.dataset.n) || day;
-        draw();
-        return;
-      }
-      if (a === 'mlog') {
-        close(null);
-        WS.show('calendar');
-        WCAL.showLog();
-        return;
-      }
-      if (!can && a !== 'openatt' && a !== 'opendep') return;
-      if (a === 'agall') {
-        set({ desc: WSMT.agenda(it, day), ['ag:' + day]: null });
-        return;
-      }
-      if (a === 'totask') {
-        const title = WSMT.itemText(b.closest('li')),
-          there = WSMT.taskOf(id, title);
-        if (there) {
-          close(null);
-          setTimeout(() => wsItemDialog(there.id), 30);
-          return;
-        }
-        const on = WSMT.dayName(day || WD.day(it.start));
-        WSD.addItem({ k: 'task', title, from: id, desc: `From ${it.title}, ${on}` });
-        toast('Added to Tasks');
-        draw();
-        return;
-      }
-      if (a === 'create') return create();
-      if (a === 'part') {
-        open.add(b.dataset.part);
-        draw();
-        const at = { cl: '.ws-cladd', desc: '[data-rt="desc"]' }[b.dataset.part],
-          f = c.querySelector(at || `[data-f="${b.dataset.part}"]`);
-        if (f) f.focus();
-        return;
-      }
-      if (a === 'done') {
-        const cols = WSD.cfg().cols,
-          dc = cols.find((x) => x.dn);
-        if (it.done) {
-          const back = cols.find((x) => !x.dn) || cols[0];
-          WSD.moveTask(id, back.id, 1e9);
-        } else if (dc) WSD.moveTask(id, dc.id, 1e9);
-        else WSD.setItem(id, { done: Date.now(), prog: 100 });
-        draw();
-        return;
-      }
-      if (a === 'delete') {
+      },
+      create,
+      async delete(b, it) {
         if (
           await askConfirm(
             'Delete this ' + wsKindName(it.k).toLowerCase() + '?',
@@ -1013,14 +713,8 @@ function wsItemDialog(id, o) {
           WSD.delItem(id);
           close(null);
         }
-        return;
-      }
-      if (a === 'oncanvas') {
-        close(null);
-        setTimeout(() => WCV.addItem(it.id), 30);
-        return;
-      }
-      if (a === 'dup') {
+      },
+      dup(b, it) {
         const cp = WSMT.blank({ ...it });
         delete cp.id;
         delete cp.done;
@@ -1029,19 +723,40 @@ function wsItemDialog(id, o) {
         const nid = WSD.addItem(cp);
         close(null);
         if (nid) setTimeout(() => wsItemDialog(nid), 30);
-        return;
-      }
-      if (a === 'clear') {
+      },
+      oncanvas(b, it) {
+        close(null);
+        setTimeout(() => WCV.addItem(it.id), 30);
+      },
+      // to the "done" column and back
+      done(b, it) {
+        const cols = WSD.cfg().cols,
+          dc = cols.find((x) => x.dn);
+        if (it.done) {
+          const back = cols.find((x) => !x.dn) || cols[0];
+          WSD.moveTask(id, back.id, 1e9);
+        } else if (dc) WSD.moveTask(id, dc.id, 1e9);
+        else WSD.setItem(id, { done: Date.now(), prog: 100 });
+        draw();
+      },
+      // an empty part that was hidden: show it, and start typing in it
+      part(b) {
+        open.add(b.dataset.part);
+        draw();
+        const at = { cl: '.ws-cladd', desc: '[data-rt="desc"]' }[b.dataset.part],
+          f = c.querySelector(at || `[data-f="${b.dataset.part}"]`);
+        if (f) f.focus();
+      },
+      hue(b) {
+        set({ h: +b.dataset.h });
+      },
+      clear(b) {
         const f = b.dataset.f;
         if (f === 'until') rrSet({ u: null });
         else set({ [f]: null });
-        return;
-      }
-      if (a === 'hue') {
-        set({ h: +b.dataset.h });
-        return;
-      }
-      if (a === 'wd') {
+      },
+      // the days of the week it repeats on (always at least one)
+      wd(b, it) {
         const i = +b.dataset.i,
           rr = it.rr || {},
           d = new Set(rr.d && rr.d.length ? rr.d : [WD.dow(WD.day(it.start || WD.today()))]);
@@ -1049,22 +764,18 @@ function wsItemDialog(id, o) {
           if (d.size > 1) d.delete(i);
         } else d.add(i);
         rrSet({ d: [...d].sort() });
-        return;
-      }
-      if (a === 'cldel') {
+      },
+      cldel(b, it) {
         const row = b.closest('[data-cid]');
         set({ cl: (it.cl || []).filter((x) => x.id !== row.dataset.cid) });
-        return;
-      }
-      if (a === 'rmatt') {
+      },
+      rmatt(b, it) {
         set({ att: (it.att || []).filter((_, i) => i !== +b.dataset.i) });
-        return;
-      }
-      if (a === 'rmdep') {
+      },
+      rmdep(b, it) {
         set({ deps: (it.deps || []).filter((x) => x !== b.dataset.id) });
-        return;
-      }
-      if (a === 'openatt') {
+      },
+      openatt(b, it) {
         const at = (it.att || [])[+b.dataset.i];
         if (!at) return;
         if (at.t === 'link') {
@@ -1072,17 +783,47 @@ function wsItemDialog(id, o) {
         } else if (at.t === 'proj') {
           close(null);
           openProject(at.c).catch((x) => toast(x.message || 'That project could not be opened'));
-        } else if (!missing(at)) {
+        } else if (!wsAttMissing(at)) {
           close(null);
         }
-        return;
-      }
-      if (a === 'opendep') {
+      },
+      opendep(b) {
         close(null);
         setTimeout(() => wsItemDialog(b.dataset.id), 30);
-        return;
-      }
-      menuFor(a, b);
+      },
+      // meetings: another day, the log, the same agenda every time, a point that becomes a task
+      mday(b, it) {
+        day = WSMT.step(it, day, +b.dataset.n) || day;
+        draw();
+      },
+      mlog() {
+        close(null);
+        WS.show('calendar');
+        WCAL.showLog();
+      },
+      agall(b, it) {
+        set({ desc: WSMT.agenda(it, day), ['ag:' + day]: null });
+      },
+      totask(b, it) {
+        const title = WSMT.itemText(b.closest('li')),
+          there = WSMT.taskOf(id, title);
+        if (there) {
+          close(null);
+          setTimeout(() => wsItemDialog(there.id), 30);
+          return;
+        }
+        const on = WSMT.dayName(day || WD.day(it.start));
+        WSD.addItem({ k: 'task', title, from: id, desc: `From ${it.title}, ${on}` });
+        toast('Added to Tasks');
+        draw();
+      },
+    };
+    const LOOKING = ['close', 'mday', 'mlog', 'openatt', 'opendep']; // these change nothing
+    c.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-a]');
+      if (!b || b.matches('input[type=text],input[type=checkbox]')) return;
+      const a = b.dataset.a;
+      if (onClick[a] && (can || LOOKING.includes(a))) onClick[a](b, cur());
     });
     if (editing)
       unsub = WSD.on((ch) => {
@@ -1108,92 +849,4 @@ function wsItemDialog(id, o) {
       t.focus();
     }
   }, 'ws-itemdlg');
-}
-
-/* ---------- tags ---------- */
-async function wsNewTag() {
-  const n = await askText('New tag', { placeholder: 'Research, Writing, Figures…', ok: 'Create' });
-  if (!n) return null;
-  const tags = WSD.cfg().tags,
-    used = new Set(tags.map((t) => t.h)),
-    h = WS_HUES.filter((x) => x >= 0).find((x) => !used.has(x));
-  const t = { id: wsId(), n: n.trim().slice(0, 30), h: h == null ? WS_HUES[tags.length % 9] : h };
-  WSD.setCfg({ tags: [...tags, t] });
-  return t;
-}
-function wsTagsDialog() {
-  return wsDlg((c, done) => {
-    const draw = () => {
-      const tags = WSD.cfg().tags;
-      c.innerHTML =
-        `<div class="ws-dh"><span class="ws-kind">${wsIc('tag', 16)}Tags</span>` +
-        `<span class="sp"></span>` +
-        `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
-        `${wsIc('x')}</button></div>` +
-        `<div class="ws-db" style="display:block;padding:16px 20px;overflow:auto">` +
-        (tags.length
-          ? tags
-              .map(
-                (t) =>
-                  `<div class="ws-tgr" data-id="${esc(t.id)}"><span class="ws-tone" style="${wsTone(t.h)}">` +
-                  `<i class="ws-dot"></i></span><input type="text" value="${esc(t.n)}" data-a="rename" aria-label="Tag name">` +
-                  `<div class="ws-sw">` +
-                  WS_HUES.map(
-                    (h) =>
-                      `<button type="button" class="ws-swb ws-tone${t.h === h ? ' on' : ''}" style="${wsTone(h)}" data-a="hue" data-h="` +
-                      `${h}" aria-label="Colour"></button>`,
-                  ).join('') +
-                  `</div>` +
-                  `<button type="button" class="wsbtn gh sq dg" data-a="del" aria-label="Delete tag">` +
-                  `${wsIc('trash', 15)}</button></div>`,
-              )
-              .join('')
-          : '<p class="ws-none">No tags yet.</p>') +
-        `<button type="button" class="wsbtn" data-a="new" style="margin-top:10px">` +
-        `${wsIc('plus', 15)}New tag</button></div>`;
-    };
-    c.addEventListener('change', (e) => {
-      const r = e.target.closest('[data-id]');
-      if (!r || e.target.dataset.a !== 'rename') return;
-      const v = e.target.value.trim();
-      WSD.setCfg({
-        tags: WSD.cfg().tags.map((t) => (t.id === r.dataset.id ? { ...t, n: v || t.n } : t)),
-      });
-      draw();
-    });
-    c.addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-a]');
-      if (!b) return;
-      const r = b.closest('[data-id]'),
-        a = b.dataset.a;
-      if (a === 'close') return done(null);
-      if (a === 'hue') {
-        WSD.setCfg({
-          tags: WSD.cfg().tags.map((t) => (t.id === r.dataset.id ? { ...t, h: +b.dataset.h } : t)),
-        });
-        draw();
-      } else if (a === 'del') {
-        if (
-          !(await askConfirm('Delete this tag?', 'It is removed from every task that uses it.', {
-            ok: 'Delete',
-            danger: true,
-          }))
-        )
-          return;
-        const tid = r.dataset.id;
-        WSD.batch(() => {
-          WSD.setCfg({ tags: WSD.cfg().tags.filter((t) => t.id !== tid) });
-          WSD.items().forEach((i) => {
-            if ((i.tags || []).includes(tid))
-              WSD.setItem(i.id, { tags: i.tags.filter((x) => x !== tid) });
-          });
-        });
-        draw();
-      } else if (a === 'new') {
-        await wsNewTag();
-        draw();
-      }
-    });
-    draw();
-  }, 'ws-itemdlg ws-narrow');
 }

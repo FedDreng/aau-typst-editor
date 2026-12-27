@@ -15,17 +15,21 @@ The server is one Node.js program with no database and no `npm install`. The lib
 | [`store.js`](store.js) | `db`, the data from `data.json`, which is kept in memory. Call `save()` after changing it and it is written to disk shortly after. Open projects (`rooms`) are saved here too. |
 | [`util.js`](util.js) | Small helpers used everywhere: `send()` (answer with JSON), `httpErr()`, cleaning text, the caller's IP address, rate limits. |
 
-**The API: one file per area, each request type is one function**
+**The API: one file per area**
+
+Each request type starts in one function, whose name ends in `Route`. Where it can do many things (comments, teams), that function only checks who is asking and then calls a small function for each.
 
 | File | Requests |
 | --- | --- |
-| [`api/account.js`](api/account.js) | Signing up, logging in, password reset, changing your password, your profile, notes, inbox |
+| [`api/account.js`](api/account.js) | Signing up, logging in, password reset, changing your password, your profile, quick notes, invitations and updates |
 | [`api/projects.js`](api/projects.js) | Dashboard, folders, search, favourites, bookmarks, import, creating, changing, moving and deleting projects |
 | [`api/versions.js`](api/versions.js) | The automatic versions of a project: the list, what is in one, putting one back |
 | [`api/trash.js`](api/trash.js) | Deleted projects: the list, putting one back, deleting one for good |
 | [`api/files.js`](api/files.js) | Uploading, downloading, moving and deleting the uploaded files of a project (pictures, data files) |
 | [`api/teams.js`](api/teams.js) | Teams: creating them, inviting, members, settings |
-| [`api/social.js`](api/social.js) | Comments and suggested edits, chat, poke, Wrapped |
+| [`api/comments.js`](api/comments.js) | Comments and suggested edits, and the chat |
+| [`api/poke.js`](api/poke.js) | Poking somebody in your team |
+| [`api/wrapped.js`](api/wrapped.js) | Wrapped: your half year in numbers |
 | [`api/sources.js`](api/sources.js) | The Sources tab: which sources each project has and how often it cites them, and adding sources to a project's `.bib` file |
 | [`api/meetings.js`](api/meetings.js) | The meeting log: puts the notes of a workspace's meetings into a project, as `meeting-log.typ` |
 | [`api/home.js`](api/home.js) | The Dashboard: the projects and teams you used last, what is planned in all your teams, and a few numbers |

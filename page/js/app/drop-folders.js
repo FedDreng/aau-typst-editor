@@ -144,100 +144,81 @@ async function importScreenplays(list, ctx) {
   }
   if (groups.length) await importLoose(groups, ctx);
 }
+const tooLargeDialog = () =>
+  modal((c, done) => {
+    c.innerHTML =
+      `<b>That is too large</b><p class="mm">One project would be over ${ZIP_MAX / 1e6} MB. ` +
+      `Leave out big files (for example videos or fonts) and try again.</p>` +
+      `<div class="row"><button class="primary" data-r="x">OK</button></div>`;
+    c.querySelector('[data-r=x]').onclick = () => done(null);
+  });
+// Asks what to call the new project; for several, only if they should be made. → their titles, or
+// null
+async function askTitles(groups, where) {
+  if (groups.length > 1) {
+    const sure = await askConfirm(
+      `Create ${groups.length} projects`,
+      `Each of them becomes its own new project in ${where}.`,
+      { ok: 'Create' },
+    );
+    return sure ? groups.map((g) => g.title) : null;
+  }
+  const [g] = groups,
+    n = g.files.length,
+    what = n === 1 ? 'The file becomes' : `The ${n} files become`;
+  const t = await askText(`New project from “${g.name}”`, {
+    value: g.title,
+    ok: 'Create',
+    label: `${what} a new project in ${where}. What should it be called?`,
+  });
+  return t ? [t] : null;
+}
+// Sends the files to the server as a .zip, which makes a project of them.
+async function importGroup(g, title, sc, fo) {
+  const entries = [];
+  for (const x of g.files) entries.push([x.path, new Uint8Array(await x.file.arrayBuffer())]);
+  entries.sort((a, b) => a[0].localeCompare(b[0]));
+  const q =
+    'import?title=' +
+    encodeURIComponent(title) +
+    (sc ? '&team=' + encodeURIComponent(sc) : '') +
+    (fo ? '&folder=' + encodeURIComponent(fo) : '');
+  return api('POST', q, await makeZip(entries).arrayBuffer(), 'bin-up');
+}
+// Makes a project of each group of files: { name, title, files: [{ path, file }] }. `ctx`: the
+// team and folder to put them in (else the ones that are open).
 async function importLoose(groups, ctx) {
   const sc = ctx ? ctx.scope : scope,
-    fo = ctx ? ctx.folder : folder;
-  const left = [];
-  groups = groups.map((g) => {
-    const keep = [];
-    for (const x of g.files) {
-      if (LOOSE_OK.test(x.path)) keep.push(x);
-      else left.push(x.path);
-    }
-    return Object.assign({}, g, { files: keep, hasTyp: keep.some((x) => /\.typ$/i.test(x.path)) });
-  });
-  const skipNoTyp = groups.filter((g) => !g.hasTyp);
-  groups = groups.filter((g) => g.hasTyp);
+    fo = ctx ? ctx.folder : folder,
+    all = groups.flatMap((g) => g.files.map((x) => x.path)),
+    left = all.filter((path) => !LOOSE_OK.test(path)), // kinds of files a project cannot have
+    first = groups.find((g) => !g.files.some((x) => /\.typ$/i.test(x.path)));
+  groups = groups
+    .map((g) => ({ ...g, files: g.files.filter((x) => LOOSE_OK.test(x.path)) }))
+    .filter((g) => g.files.some((x) => /\.typ$/i.test(x.path)));
   if (!groups.length) {
-    toast(
-      'No Typst file (.typ) found in ' +
-        (skipNoTyp[0] ? skipNoTyp[0].name : 'what you dropped') +
-        '.',
-    );
+    toast(`No Typst file (.typ) found in ${first ? first.name : 'what you dropped'}.`);
     return;
   }
-  const total = groups.reduce(
-    (a, g) =>
-      Math.max(
-        a,
-        g.files.reduce((b, x) => b + x.file.size, 0),
-      ),
-    0,
-  );
-  if (total > ZIP_MAX) {
-    await modal((c, done) => {
-      c.innerHTML =
-        '<b>That is too large</b><p class="mm">One project would be over ' +
-        ZIP_MAX / 1e6 +
-        ' MB. Leave out big files (for example videos or fonts) and try again.</p>' +
-        '<div class="row"><button class="primary" data-r="x">OK</button></div>';
-      c.querySelector('[data-r=x]').onclick = () => done(null);
-    });
+  const size = (g) => g.files.reduce((sum, x) => sum + x.file.size, 0);
+  if (groups.some((g) => size(g) > ZIP_MAX)) {
+    await tooLargeDialog();
     return;
   }
-  const where = await importWhere(sc, fo);
-  let titles;
-  if (groups.length === 1) {
-    const g = groups[0],
-      n = g.files.length;
-    const t = await askText('New project from “' + g.name + '”', {
-      value: g.title,
-      ok: 'Create',
-      label:
-        (n === 1 ? 'The file becomes' : 'The ' + n + ' files become') +
-        ' a new project in ' +
-        where +
-        '. What should it be called?',
-    });
-    if (!t) return;
-    titles = [t];
-  } else {
-    if (
-      !(await askConfirm(
-        'Create ' + groups.length + ' projects',
-        'Each of them becomes its own new project in ' + where + '.',
-        { ok: 'Create' },
-      ))
-    )
-      return;
-    titles = groups.map((g) => g.title);
-  }
-  const bz = busyBox(
-    'Creating…',
-    groups.length === 1 ? 'Reading your files and creating the project' : 'Starting',
-  );
-  const results = [];
+  const titles = await askTitles(groups, await importWhere(sc, fo));
+  if (!titles) return;
+
+  const many = groups.length > 1,
+    reading = 'Reading your files and creating the project',
+    bz = busyBox('Creating…', many ? 'Starting' : reading),
+    results = [];
   try {
-    for (let i = 0; i < groups.length; i++) {
-      const g = groups[i];
-      bz.set(
-        groups.length > 1
-          ? 'Project ' + (i + 1) + ' of ' + groups.length + ': ' + g.name
-          : 'Reading your files and creating the project',
-      );
+    for (const [i, g] of groups.entries()) {
+      bz.set(many ? `Project ${i + 1} of ${groups.length}: ${g.name}` : reading);
       try {
-        const entries = [];
-        for (const x of g.files) entries.push([x.path, new Uint8Array(await x.file.arrayBuffer())]);
-        entries.sort((a, b) => a[0].localeCompare(b[0]));
-        const zip = makeZip(entries);
-        const q =
-          'import?title=' +
-          encodeURIComponent(titles[i]) +
-          (sc ? '&team=' + encodeURIComponent(sc) : '') +
-          (fo ? '&folder=' + encodeURIComponent(fo) : '');
-        const r = await api('POST', q, await zip.arrayBuffer(), 'bin-up');
+        const r = await importGroup(g, titles[i], sc, fo);
         if (left.length && r.import) {
-          r.import.skipped = [...left.slice(0, 30), ...(r.import.skipped || [])].slice(0, 30);
+          r.import.skipped = [...left, ...(r.import.skipped || [])].slice(0, 30);
           r.import.skippedCount = (r.import.skippedCount || 0) + left.length;
         }
         results.push({ f: g.name, r });

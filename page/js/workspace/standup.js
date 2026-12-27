@@ -197,180 +197,158 @@ const WSU = (function () {
   const stat = (n, l, cls) =>
     `<div class="su-stat${cls ? ' ' + cls : ''}"><b>${n}</b><span>${esc(l)}</span></div>`;
 
-  function build() {
-    const d = gather(),
-      S = [],
-      sp = space(),
-      day = wsFmtD(d.t, { weekday: 'long', day: 'numeric', month: 'long' });
-    const sinceL = WD.diff(d.since, d.t) === 1 ? 'yesterday' : wsFmtD(d.since, { weekday: 'long' });
-    const kick = (t) =>
-      `${wsIc('play', 13)}<span>Stand-up</span><span class="su-dim">· ${esc(t)}</span>`;
+  /* ---- the slides: each is { key, label, html }, from what gather() found (d) ---- */
+  const longDay = (d) => wsFmtD(d.t, { weekday: 'long', day: 'numeric', month: 'long' });
+  const sinceDay = (d) =>
+    WD.diff(d.since, d.t) === 1 ? 'yesterday' : wsFmtD(d.since, { weekday: 'long' });
+  // the small line above a slide's title
+  const kick = (t) =>
+    `${wsIc('play', 13)}<span>Stand-up</span><span class="su-dim">· ${esc(t)}</span>`;
+  const tasks = (list, d, who) => list.map((i) => task(i, d, who));
+  const cols = (...boxes) => `<div class="su-cols">${boxes.join('')}</div>`;
+  const slide = (...html) => `<div class="su-s">${html.join('')}</div>`;
 
-    /* 1. cover */
-    const ms = d.nextMs,
-      msD = ms ? WD.diff(d.t, WD.day(ms.due || ms.start)) : 0;
-    const msTxt = ms
-      ? `<span class="su-ms ws-tone" style="${wsTone(275)}">${wsIc('ms', 13)}` +
-        `</span> ${esc(ms.title || 'Milestone')} ` +
-        (msD === 0 ? 'is today' : msD === 1 ? 'is tomorrow' : 'in ' + msD + ' days')
-      : 'A quick round: what got done, what is next, and what is in the way.';
-    const nEv = d.today.filter((e) => e.k === 'ev').length;
-    S.push({
+  function coverSlide(d) {
+    let sub = 'A quick round: what got done, what is next, and what is in the way.';
+    if (d.nextMs) {
+      const days = WD.diff(d.t, WD.day(d.nextMs.due || d.nextMs.start)),
+        when = ['is today', 'is tomorrow'][days] || 'in ' + days + ' days';
+      sub =
+        `<span class="su-ms ws-tone" style="${wsTone(275)}">${wsIc('ms', 13)}` +
+        `</span> ${esc(d.nextMs.title || 'Milestone')} ${when}`;
+    }
+    const events = d.today.filter((e) => e.k === 'ev').length;
+    return {
       key: 'cover',
       label: 'Overview',
       html:
-        `<div class="su-s su-cover">${head(kick(sp), esc(day), msTxt)}<div class="su-stats">` +
-        stat(d.tasks.filter(d.fresh).length, 'done since ' + sinceL) +
+        `<div class="su-s su-cover">${head(kick(space()), esc(longDay(d)), sub)}` +
+        `<div class="su-stats">` +
+        stat(d.tasks.filter(d.fresh).length, 'done since ' + sinceDay(d)) +
         stat(d.open.filter(d.doing).length, 'in progress') +
         stat(d.open.filter((i) => i.due === d.t).length, 'due today') +
         stat(d.overdue.length, 'overdue', d.overdue.length ? 'bad' : '') +
-        stat(nEv, nEv === 1 ? 'event today' : 'events today') +
+        stat(events, events === 1 ? 'event today' : 'events today') +
         `</div></div>`,
-    });
-
-    /* 2. the calendar: today and the week ahead */
-    S.push({
+    };
+  }
+  function calendarSlide(d) {
+    const today = d.today.map((e) => occ(e, false)),
+      week = d.week.map((e) => occ(e, true));
+    return {
       key: 'today',
       label: 'Today',
-      html:
-        `<div class="su-s">${head(kick(day), 'Today and this week')}<div class="su-cols">` +
-        box(
-          'Today',
-          'clock',
-          d.today.map((e) => occ(e, false)),
-          'Nothing on the calendar today.',
-          9,
-        ) +
-        box(
-          'Next 7 days',
-          'calendar',
-          d.week.map((e) => occ(e, true)),
-          'No deadlines, milestones or events this week.',
-          9,
-        ) +
-        `</div></div>`,
-    });
-
-    /* 3. what is stuck */
-    if (d.overdue.length || d.blocked.length)
-      S.push({
-        key: 'stuck',
-        label: 'Needs attention',
-        html:
-          `<div class="su-s">` +
-          head(kick(day), 'Needs attention', 'Late tasks, and tasks that wait on another task.') +
-          `<div class="su-cols">` +
+      html: slide(
+        head(kick(longDay(d)), 'Today and this week'),
+        cols(
+          box('Today', 'clock', today, 'Nothing on the calendar today.', 9),
           box(
-            'Overdue',
-            'flag',
-            d.overdue.map((i) => task(i, d, true)),
-            'Nothing is late.',
-          ) +
-          box(
-            'Waiting on something',
-            'dep',
-            d.blocked.map((i) => task(i, d, true)),
-            'Nothing is waiting.',
-          ) +
-          `</div></div>`,
-      });
-
-    /* 4. one slide per person: done, doing, next */
-    for (const p of wsPeopleList()) {
-      const mine = d.tasks.filter((i) => (i.who || []).includes(p.email));
-      const done = mine.filter(d.fresh).sort((a, b) => b.done - a.done),
-        now = mine.filter(d.doing).sort(byDue),
-        next = mine.filter(d.soon).sort(byDue);
-      const isMe = me && p.email === me.email,
-        nm = esc(p.name || p.email);
-      const who = `<span class="su-who">${wsAvatar(p.email, 52)}</span>`;
-      const body =
-        done.length || now.length || next.length
-          ? `<div class="su-cols">` +
-            box(
-              'Done since ' + sinceL,
-              'check',
-              done.map((i) => task(i, d)),
-              'Nothing marked done.',
-            ) +
-            box(
-              'Working on',
-              'task',
-              now.map((i) => task(i, d)),
-              'Nothing in progress.',
-            ) +
-            box(
-              'Coming up',
-              'calendar',
-              next.map((i) => task(i, d)),
-              'No deadlines this week.',
-            ) +
-            `</div>`
-          : `<div class="su-empty"><b>Nothing on the board for ${isMe ? 'you' : nm}` +
-            ` this week.</b><p>Add what ${isMe ? 'you are' : 'they are'}` +
-            ` working on as a task, and it shows up here next time.</p></div>`;
-      S.push({
-        key: 'p:' + p.email,
-        label: p.name || p.email,
-        person: 1,
-        html:
-          `<div class="su-s">` +
-          head(
-            kick(day),
-            who + `<span>${nm}${isMe ? ' <span class="su-dim">(you)</span>' : ''}</span>`,
-            '',
-            `<span class="su-spk" title="Time on this slide">${wsIc('clock', 14)}` +
-              `<span data-spk>0:00</span></span>`,
-          ) +
-          `${body}</div>`,
-      });
-    }
-
-    /* 5. nobody has these yet */
+            'Next 7 days',
+            'calendar',
+            week,
+            'No deadlines, milestones or events this week.',
+            9,
+          ),
+        ),
+      ),
+    };
+  }
+  function stuckSlide(d) {
+    if (!d.overdue.length && !d.blocked.length) return null;
+    return {
+      key: 'stuck',
+      label: 'Needs attention',
+      html: slide(
+        head(
+          kick(longDay(d)),
+          'Needs attention',
+          'Late tasks, and tasks that wait on another task.',
+        ),
+        cols(
+          box('Overdue', 'flag', tasks(d.overdue, d, true), 'Nothing is late.'),
+          box('Waiting on something', 'dep', tasks(d.blocked, d, true), 'Nothing is waiting.'),
+        ),
+      ),
+    };
+  }
+  // what person `p` did, is doing and does next
+  function personSlide(d, p) {
+    const mine = d.tasks.filter((i) => (i.who || []).includes(p.email)),
+      done = mine.filter(d.fresh).sort((a, b) => b.done - a.done),
+      now = mine.filter(d.doing).sort(byDue),
+      next = mine.filter(d.soon).sort(byDue),
+      isMe = me && p.email === me.email,
+      name = esc(p.name || p.email);
+    const title =
+      `<span class="su-who">${wsAvatar(p.email, 52)}</span>` +
+      `<span>${name}${isMe ? ' <span class="su-dim">(you)</span>' : ''}</span>`;
+    const clock =
+      `<span class="su-spk" title="Time on this slide">${wsIc('clock', 14)}` +
+      `<span data-spk>0:00</span></span>`;
+    const body =
+      done.length || now.length || next.length
+        ? cols(
+            box('Done since ' + sinceDay(d), 'check', tasks(done, d), 'Nothing marked done.'),
+            box('Working on', 'task', tasks(now, d), 'Nothing in progress.'),
+            box('Coming up', 'calendar', tasks(next, d), 'No deadlines this week.'),
+          )
+        : `<div class="su-empty"><b>Nothing on the board for ${isMe ? 'you' : name}` +
+          ` this week.</b><p>Add what ${isMe ? 'you are' : 'they are'}` +
+          ` working on as a task, and it shows up here next time.</p></div>`;
+    return {
+      key: 'p:' + p.email,
+      label: p.name || p.email,
+      person: 1,
+      html: slide(head(kick(longDay(d)), title, '', clock), body),
+    };
+  }
+  // tasks in progress or due soon that nobody has
+  function nobodySlide(d) {
     const free = d.open
       .filter((i) => !(i.who || []).length && (d.doing(i) || d.soon(i)))
       .sort(byDue);
-    if (free.length)
-      S.push({
-        key: 'free',
-        label: 'Nobody yet',
-        html:
-          `<div class="su-s">` +
-          head(
-            kick(day),
-            'Nobody has these yet',
-            'In progress or due this week, but not given to anyone. Who takes them?',
-          ) +
-          `<div class="su-cols su-one">` +
-          box(
-            'Not assigned',
-            'user',
-            free.map((i) => task(i, d)),
-            '',
-            14,
-          ) +
-          `</div></div>`,
-      });
-
-    /* 6. the end */
-    S.push({
+    if (!free.length) return null;
+    return {
+      key: 'free',
+      label: 'Nobody yet',
+      html: slide(
+        head(
+          kick(longDay(d)),
+          'Nobody has these yet',
+          'In progress or due this week, but not given to anyone. Who takes them?',
+        ),
+        `<div class="su-cols su-one">${box('Not assigned', 'user', tasks(free, d), '', 14)}</div>`,
+      ),
+    };
+  }
+  function endSlide(d) {
+    const next = esc(wsFmtD(nextWorkday(d.t), { weekday: 'long' }));
+    return {
       key: 'end',
       label: 'Done',
       html:
         `<div class="su-s su-cover">` +
         head(
-          kick(sp),
+          kick(space()),
           'That is the stand-up',
-          'Took <span data-total>0:00</span>. Next one: ' +
-            esc(wsFmtD(nextWorkday(d.t), { weekday: 'long' })) +
-            '.',
+          `Took <span data-total>0:00</span>. Next one: ${next}.`,
         ) +
         `<div class="su-endb">` +
         `<button type="button" class="su-btn pri" data-a="x">${wsIc('check', 16)}` +
         `Finish</button><button type="button" class="su-btn" data-a="again">` +
         `${wsIc('repeat', 16)}Start over</button></div></div>`,
-    });
-    return S;
+    };
+  }
+  function build() {
+    const d = gather();
+    return [
+      coverSlide(d),
+      calendarSlide(d),
+      stuckSlide(d),
+      ...wsPeopleList().map((p) => personSlide(d, p)),
+      nobodySlide(d),
+      endSlide(d),
+    ].filter(Boolean);
   }
 
   function tick() {

@@ -334,6 +334,40 @@ const WSSRC = (function () {
   }
   const splitTags = (v) =>
     [...new Set(v.split(',').map((t) => t.trim().slice(0, 40)))].filter(Boolean).slice(0, 20);
+  // the window to add a source, or change one (`old`)
+  function editHtml(old, type, f, tags) {
+    const kinds = Object.entries(BIBT).map(([k, t]) => [k, t.label]);
+    // a kind from an imported file that the form does not offer stays as it is
+    if (!BIBT[type]) kinds.push([type, type]);
+    return (
+      `<b>${old ? 'Edit source' : 'Add a source'}</b>` +
+      (old
+        ? ''
+        : `<div class="bibdoi"><input type="text" class="sr-doi" placeholder="Paste a DOI to ` +
+          `fill it in, e.g. 10.1000/xyz123" autocomplete="off" spellcheck="false">` +
+          `<button data-r="doi">Fill in</button></div>`) +
+      `<div class="bibk">` +
+      kinds
+        .map(
+          ([k, l]) =>
+            `<button data-k="${esc(k)}" class="${k === type ? 'on' : ''}">${esc(l)}</button>`,
+        )
+        .join('') +
+      `</div><div class="bibf">` +
+      fieldsOf(type, f)
+        .map(
+          ([k, l, p]) =>
+            `<label>${esc(l)}<input type="text" data-f="${esc(k)}" ` +
+            `value="${esc(f[k] || '')}" placeholder="${esc(p || '')}" ` +
+            `autocomplete="off" spellcheck="false"></label>`,
+        )
+        .join('') +
+      `<label>Tags, with commas between<input type="text" class="sr-tags" ` +
+      `value="${esc(tags)}" placeholder="method, interviews" autocomplete="off"></label>` +
+      `</div><div class="row"><button data-r="x">Cancel</button>` +
+      `<button class="primary" data-r="ok">${old ? 'Save' : 'Add source'}</button></div>`
+    );
+  }
   const edit = (id) =>
     modal((c, done) => {
       c.classList.add('wide');
@@ -341,38 +375,7 @@ const WSSRC = (function () {
       let type = old ? old.type : 'article',
         f = { ...(old ? old.f : {}) },
         tags = old ? tagsOf(old).join(', ') : tag;
-      const draw = () => {
-        const kinds = Object.entries(BIBT).map(([k, t]) => [k, t.label]);
-        // a kind from an imported file that the form does not offer stays as it is
-        if (!BIBT[type]) kinds.push([type, type]);
-        c.innerHTML =
-          `<b>${old ? 'Edit source' : 'Add a source'}</b>` +
-          (old
-            ? ''
-            : `<div class="bibdoi"><input type="text" class="sr-doi" placeholder="Paste a DOI to ` +
-              `fill it in, e.g. 10.1000/xyz123" autocomplete="off" spellcheck="false">` +
-              `<button data-r="doi">Fill in</button></div>`) +
-          `<div class="bibk">` +
-          kinds
-            .map(
-              ([k, l]) =>
-                `<button data-k="${esc(k)}" class="${k === type ? 'on' : ''}">${esc(l)}</button>`,
-            )
-            .join('') +
-          `</div><div class="bibf">` +
-          fieldsOf(type, f)
-            .map(
-              ([k, l, p]) =>
-                `<label>${esc(l)}<input type="text" data-f="${esc(k)}" ` +
-                `value="${esc(f[k] || '')}" placeholder="${esc(p || '')}" ` +
-                `autocomplete="off" spellcheck="false"></label>`,
-            )
-            .join('') +
-          `<label>Tags, with commas between<input type="text" class="sr-tags" ` +
-          `value="${esc(tags)}" placeholder="method, interviews" autocomplete="off"></label>` +
-          `</div><div class="row"><button data-r="x">Cancel</button>` +
-          `<button class="primary" data-r="ok">${old ? 'Save' : 'Add source'}</button></div>`;
-      };
+      const draw = () => (c.innerHTML = editHtml(!!old, type, f, tags));
       const read = () => {
         c.querySelectorAll('[data-f]').forEach((i) => (f[i.dataset.f] = i.value));
         tags = c.querySelector('.sr-tags').value;
@@ -440,28 +443,38 @@ const WSSRC = (function () {
     });
 
   /* ---- one source: who read it, its notes, where it is used ---- */
+  const openHtml = (can) =>
+    `<b class="sr-h"></b><div class="sr-m sr-i"></div><div class="sr-c sr-l"></div>` +
+    `<div class="sr-st"><span class="ws-seg">` +
+    STATE.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('') +
+    `</span><span class="sr-r"></span></div>` +
+    `<h4>Notes</h4><div class="sr-notes"></div>` +
+    (can
+      ? `<div class="sr-new"><textarea rows="2" maxlength="4000" placeholder="What is it ` +
+        `good for? A quote, a number, an idea…"></textarea><input type="text" ` +
+        `maxlength="20" placeholder="Page" aria-label="Page"><button data-r="note">Add note` +
+        `</button></div>`
+      : '') +
+    `<div class="row">` +
+    (can
+      ? `<button data-r="del" class="sr-del">Delete</button><button data-r="edit">Edit` +
+        `</button><button data-r="add">Add to project</button>`
+      : '') +
+    `<button class="primary" data-r="x">Close</button></div>`;
+  const noteHtml = (n, can) =>
+    `<div class="sr-note">${wsAvatar(n.by, 24)}<div><small>` +
+    `${esc(wsPerson(n.by).name)}${n.p ? ` · ${esc(pageOf(n))}` : ''}</small>` +
+    `<div class="sr-nt">${esc(n.t)}</div></div>` +
+    (can && n.by === me.email
+      ? `<button class="wsbtn gh sq" data-n="${esc(n.id)}" title="Delete this note" ` +
+        `aria-label="Delete this note">${wsIc('trash', 14)}</button>`
+      : '') +
+    `</div>`;
   const open = (id) =>
     modal((c, done) => {
       c.classList.add('wide', 'sr-one');
       const can = WS.canEdit();
-      c.innerHTML =
-        `<b class="sr-h"></b><div class="sr-m sr-i"></div><div class="sr-c sr-l"></div>` +
-        `<div class="sr-st"><span class="ws-seg">` +
-        STATE.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('') +
-        `</span><span class="sr-r"></span></div>` +
-        `<h4>Notes</h4><div class="sr-notes"></div>` +
-        (can
-          ? `<div class="sr-new"><textarea rows="2" maxlength="4000" placeholder="What is it ` +
-            `good for? A quote, a number, an idea…"></textarea><input type="text" ` +
-            `maxlength="20" placeholder="Page" aria-label="Page"><button data-r="note">Add note` +
-            `</button></div>`
-          : '') +
-        `<div class="row">` +
-        (can
-          ? `<button data-r="del" class="sr-del">Delete</button><button data-r="edit">Edit` +
-            `</button><button data-r="add">Add to project</button>`
-          : '') +
-        `<button class="primary" data-r="x">Close</button></div>`;
+      c.innerHTML = openHtml(can);
       const part = (sel, h) => {
         const el = c.querySelector(sel);
         if (el.dataset.h === h) return;
@@ -495,17 +508,7 @@ const WSSRC = (function () {
         part(
           '.sr-notes',
           notes(s)
-            .map(
-              (n) =>
-                `<div class="sr-note">${wsAvatar(n.by, 24)}<div><small>` +
-                `${esc(wsPerson(n.by).name)}${n.p ? ` · ${esc(pageOf(n))}` : ''}</small>` +
-                `<div class="sr-nt">${esc(n.t)}</div></div>` +
-                (can && n.by === me.email
-                  ? `<button class="wsbtn gh sq" data-n="${esc(n.id)}" title="Delete this note" ` +
-                    `aria-label="Delete this note">${wsIc('trash', 14)}</button>`
-                  : '') +
-                `</div>`,
-            )
+            .map((n) => noteHtml(n, can))
             .join('') || '<p class="mm">No notes yet.</p>',
         );
       };

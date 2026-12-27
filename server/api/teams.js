@@ -64,22 +64,188 @@ async function teamorderRoute({ res, j, me, isMember }) {
   save();
   return send(res, 200, { ok: true, order: me.teamOrder });
 }
-async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
-  if (m === 'POST' && !key) {
-    const name = cleanText(j.name, 60);
-    if (!name) return send(res, 400, { error: 'Team name required' });
-    if (
-      Object.values(db.teams).filter((t) => t.owner === me.email).length >= 40 ||
-      limited('mkteam:' + me.email, 20, 3600e3)
-    )
-      return send(res, 429, {
-        error: 'You have created a lot of teams. Delete unused ones or try again later.',
-      });
-    const c = code(8);
-    db.teams[c] = { name, owner: me.email, members: [me.email] };
-    save();
-    return send(res, 200, { code: c, name });
+
+// ---- /api/team[/<team code>[/<what>]]
+
+/* Each of these gets `ctx`: what the router gives every route, plus the team `t` and its code `c`.
+   Most of them only the owner of the team may do. */
+
+function createTeam({ res, j, me }) {
+  const name = cleanText(j.name, 60);
+  if (!name) return send(res, 400, { error: 'Team name required' });
+  if (
+    Object.values(db.teams).filter((t) => t.owner === me.email).length >= 40 ||
+    limited('mkteam:' + me.email, 20, 3600e3)
+  )
+    return send(res, 429, {
+      error: 'You have created a lot of teams. Delete unused ones or try again later.',
+    });
+  const c = code(8);
+  db.teams[c] = { name, owner: me.email, members: [me.email] };
+  save();
+  return send(res, 200, { code: c, name });
+}
+
+function joinTeam({ res, t, c, me }) {
+  if (!t.members.includes(me.email)) {
+    if (t.members.length >= 300) return send(res, 400, { error: 'This team is full' });
+    t.members.push(me.email);
   }
+  db.invites = db.invites.filter((i) => !(i.team === c && i.email === me.email));
+  save();
+  return send(res, 200, { code: c, name: t.name });
+}
+
+// Contributions: what one member typed in the team's projects (`ids`) since a day.
+function memberActivity(email, ids, since, me) {
+  const u = db.users[email] || { email },
+    days = {};
+  let chars = 0,
+    minutes = 0;
+  for (const [id, perDay] of Object.entries(db.act[email] || {})) {
+    if (!ids.has(id)) continue;
+    for (const [day, [ch, min]] of Object.entries(perDay)) {
+      if (day < since) continue;
+      const sum = days[day] || (days[day] = [0, 0]);
+      sum[0] += ch;
+      sum[1] += min;
+      chars += ch;
+      minutes += min;
+    }
+  }
+  return {
+    email,
+    name: u.name || email,
+    ...pubUser(u),
+    days,
+    chars,
+    minutes,
+    me: email === me.email,
+  };
+}
+function teamActivity({ req, res, t, c, me, isMember }) {
+  if (!isMember(t)) return send(res, 403, { error: 'Only team members can see this' });
+  const asked = +new URL(req.url, 'http://x').searchParams.get('days') || 182,
+    n = Math.max(7, Math.min(400, asked)),
+    since = dayOf(Date.now() - (n - 1) * 864e5),
+    docs = Object.values(db.docs).filter((d) => d.team === c),
+    ids = new Set(docs.map((d) => d.id));
+  return send(res, 200, {
+    since,
+    today: dayOf(Date.now()),
+    members: t.members.map((e) => memberActivity(e, ids, since, me)),
+  });
+}
+
+function invitePerson({ res, t, c, me }, who) {
+  if (!okDomain(who))
+    return send(res, 400, {
+      error: ALLOWED_DOMAIN ? `Invite someone with an @${ALLOWED_DOMAIN} email` : 'Invalid email',
+    });
+  if (t.members.includes(who))
+    return send(res, 400, { error: 'That person is already in the team' });
+  if (
+    limited('inv:' + me.email, 60, 3600e3) ||
+    db.invites.filter((i) => i.team === c).length >= 200
+  )
+    return send(res, 429, { error: 'Too many invitations. Try again later.' });
+  if (!db.invites.some((i) => i.team === c && i.email === who)) {
+    db.invites.push({ id: code(10), team: c, email: who, by: me.email, time: Date.now() });
+    notify(who, {
+      kind: 'invite',
+      title: me.name + ' invited you to ' + t.name,
+      text: 'You can accept it on the Dashboard.',
+    });
+  }
+  save();
+  return send(res, 200, { ok: true });
+}
+// POST invites somebody, DELETE takes the invitation back
+function teamInvite(ctx) {
+  const { req, res, m, j, t, c, isMember } = ctx;
+  if (!isMember(t)) return send(res, 403, { error: 'Only team members can invite people' });
+  const who = String(j.email || new URL(req.url, 'http://x').searchParams.get('email') || '')
+    .trim()
+    .toLowerCase();
+  if (m === 'POST') return invitePerson(ctx, who);
+  if (m === 'DELETE') {
+    db.invites = db.invites.filter((i) => !(i.team === c && i.email === who));
+    save();
+    return send(res, 200, { ok: true });
+  }
+  return send(res, 200, { name: t.name });
+}
+
+function removeMember({ res, j, t, c, me }) {
+  if (t.owner !== me.email)
+    return send(res, 403, { error: 'Only the team owner can remove members' });
+  const who = String(j.email || '').toLowerCase();
+  if (who === t.owner) return send(res, 400, { error: 'The owner cannot be removed' });
+  t.members = t.members.filter((e) => e !== who);
+  leftTeam(c, who);
+  save();
+  return send(res, 200, { ok: true });
+}
+
+function leaveTeam({ res, t, c, me }) {
+  if (t.owner === me.email)
+    return send(res, 400, {
+      error: 'The owner cannot leave. Make someone else the owner first.',
+    });
+  t.members = t.members.filter((e) => e !== me.email);
+  leftTeam(c, me.email);
+  save();
+  return send(res, 200, { ok: true });
+}
+
+function changeOwner({ res, j, t, me }) {
+  if (t.owner !== me.email) return send(res, 403, { error: 'Only the team owner can do that' });
+  const who = String(j.email || '').toLowerCase();
+  if (!t.members.includes(who))
+    return send(res, 400, { error: 'That person is not in the team' });
+  t.owner = who;
+  save();
+  return send(res, 200, { ok: true });
+}
+
+// ?projects=delete puts the team's projects in the trash; otherwise they are kept
+async function deleteTeam({ req, res, t, c, me }) {
+  if (t.owner !== me.email)
+    return send(res, 403, { error: 'Only the team owner can delete the team' });
+  const wipe = new URL(req.url, 'http://x').searchParams.get('projects') === 'delete',
+    docs = Object.values(db.docs).filter((d) => d.team === c && !d.ws);
+  if (wipe) for (const d of docs) await trashDoc(d, me.email);
+  // what is left goes to the person who made it: to their personal projects, or their trash
+  for (const d of [...Object.values(db.docs), ...Object.values(db.trash)]) {
+    if (d.team !== c) continue;
+    if (d.ws) removeDoc(d);
+    else {
+      delete d.team;
+      delete d.folder;
+    }
+  }
+  for (const [id, f] of Object.entries(db.folders)) if (f.team === c) delete db.folders[id];
+  db.invites = db.invites.filter((i) => i.team !== c);
+  if (t.avatar) fs.rm(path.join(AVATARS_DIR, 'team-' + c), { force: true }, () => {});
+  delete db.teams[c];
+  actCache.clear();
+  save();
+  return send(res, 200, { ok: true, projects: docs.length, deleted: wipe });
+}
+
+function renameTeam({ res, j, t, me }) {
+  if (t.owner !== me.email)
+    return send(res, 403, { error: 'Only the team owner can rename the team' });
+  const name = cleanText(j.name, 60);
+  if (!name) return send(res, 400, { error: 'Team name required' });
+  t.name = name;
+  save();
+  return send(res, 200, { name });
+}
+
+async function teamRoute(ctx) {
+  const { req, res, parts, key, m } = ctx;
+  if (m === 'POST' && !key) return createTeam(ctx);
   if (probeBlocked(req))
     return send(res, 429, { error: 'Too many wrong codes. Try again in a few minutes.' });
   const c = String(key).toUpperCase(),
@@ -89,152 +255,16 @@ async function teamRoute({ req, res, parts, kind, key, m, j, me, isMember }) {
     return send(res, 404, { error: 'Team not found' });
   }
   t.members = t.members || [];
-  if (m === 'POST' && parts[4] === 'join') {
-    if (!t.members.includes(me.email)) {
-      if (t.members.length >= 300) return send(res, 400, { error: 'This team is full' });
-      t.members.push(me.email);
-    }
-    db.invites = db.invites.filter((i) => !(i.team === c && i.email === me.email));
-    save();
-    return send(res, 200, { code: c, name: t.name });
-  }
-  if (m === 'GET' && parts[4] === 'activity') {
-    if (!isMember(t)) return send(res, 403, { error: 'Only team members can see this' });
-    const nd = Math.max(
-        7,
-        Math.min(400, +new URL(req.url, 'http://x').searchParams.get('days') || 182),
-      ),
-      since = dayOf(Date.now() - (nd - 1) * 864e5);
-    const ids = new Set(
-      Object.values(db.docs)
-        .filter((d) => d.team === c)
-        .map((d) => d.id),
-    );
-    const members = t.members.map((e) => {
-      const u = db.users[e] || { email: e },
-        days = {};
-      let c1 = 0,
-        m1 = 0;
-      for (const [id, dd] of Object.entries(db.act[e] || {})) {
-        if (!ids.has(id)) continue;
-        for (const [day, v] of Object.entries(dd)) {
-          if (day < since) continue;
-          const x = days[day] || (days[day] = [0, 0]);
-          x[0] += v[0];
-          x[1] += v[1];
-          c1 += v[0];
-          m1 += v[1];
-        }
-      }
-      return {
-        email: e,
-        name: u.name || e,
-        ...pubUser(u),
-        days,
-        chars: c1,
-        minutes: m1,
-        me: e === me.email,
-      };
-    });
-    return send(res, 200, { since, today: dayOf(Date.now()), members });
-  }
-  if (parts[4] === 'invite') {
-    if (!isMember(t)) return send(res, 403, { error: 'Only team members can invite people' });
-    const who = String(j.email || new URL(req.url, 'http://x').searchParams.get('email') || '')
-      .trim()
-      .toLowerCase();
-    if (m === 'POST') {
-      if (!okDomain(who))
-        return send(res, 400, {
-          error: ALLOWED_DOMAIN
-            ? `Invite someone with an @${ALLOWED_DOMAIN} email`
-            : 'Invalid email',
-        });
-      if (t.members.includes(who))
-        return send(res, 400, { error: 'That person is already in the team' });
-      if (
-        limited('inv:' + me.email, 60, 3600e3) ||
-        db.invites.filter((i) => i.team === c).length >= 200
-      )
-        return send(res, 429, { error: 'Too many invitations. Try again later.' });
-      if (!db.invites.some((i) => i.team === c && i.email === who)) {
-        db.invites.push({ id: code(10), team: c, email: who, by: me.email, time: Date.now() });
-        notify(who, {
-          kind: 'invite',
-          title: me.name + ' invited you to ' + t.name,
-          text: 'You can accept it on the Dashboard.',
-        });
-      }
-      save();
-      return send(res, 200, { ok: true });
-    }
-    if (m === 'DELETE') {
-      db.invites = db.invites.filter((i) => !(i.team === c && i.email === who));
-      save();
-      return send(res, 200, { ok: true });
-    }
-  }
-  if (m === 'POST' && parts[4] === 'remove') {
-    if (t.owner !== me.email)
-      return send(res, 403, { error: 'Only the team owner can remove members' });
-    const who = String(j.email || '').toLowerCase();
-    if (who === t.owner) return send(res, 400, { error: 'The owner cannot be removed' });
-    t.members = t.members.filter((e) => e !== who);
-    leftTeam(c, who);
-    save();
-    return send(res, 200, { ok: true });
-  }
-  if (m === 'POST' && parts[4] === 'leave') {
-    if (t.owner === me.email)
-      return send(res, 400, {
-        error: 'The owner cannot leave. Make someone else the owner first.',
-      });
-    t.members = t.members.filter((e) => e !== me.email);
-    leftTeam(c, me.email);
-    save();
-    return send(res, 200, { ok: true });
-  }
-  if (m === 'POST' && parts[4] === 'owner') {
-    if (t.owner !== me.email) return send(res, 403, { error: 'Only the team owner can do that' });
-    const who = String(j.email || '').toLowerCase();
-    if (!t.members.includes(who))
-      return send(res, 400, { error: 'That person is not in the team' });
-    t.owner = who;
-    save();
-    return send(res, 200, { ok: true });
-  }
-  if (m === 'DELETE' && !parts[4]) {
-    if (t.owner !== me.email)
-      return send(res, 403, { error: 'Only the team owner can delete the team' });
-    const wipe = new URL(req.url, 'http://x').searchParams.get('projects') === 'delete',
-      docs = Object.values(db.docs).filter((d) => d.team === c && !d.ws);
-    if (wipe) for (const d of docs) await trashDoc(d, me.email);
-    // what is left goes to the person who made it: to their personal projects, or their trash
-    for (const d of [...Object.values(db.docs), ...Object.values(db.trash)]) {
-      if (d.team !== c) continue;
-      if (d.ws) removeDoc(d);
-      else {
-        delete d.team;
-        delete d.folder;
-      }
-    }
-    for (const [id, f] of Object.entries(db.folders)) if (f.team === c) delete db.folders[id];
-    db.invites = db.invites.filter((i) => i.team !== c);
-    if (t.avatar) fs.rm(path.join(AVATARS_DIR, 'team-' + c), { force: true }, () => {});
-    delete db.teams[c];
-    actCache.clear();
-    save();
-    return send(res, 200, { ok: true, projects: docs.length, deleted: wipe });
-  }
-  if (m === 'PUT' && !parts[4]) {
-    if (t.owner !== me.email)
-      return send(res, 403, { error: 'Only the team owner can rename the team' });
-    const name = cleanText(j.name, 60);
-    if (!name) return send(res, 400, { error: 'Team name required' });
-    t.name = name;
-    save();
-    return send(res, 200, { name });
-  }
+  const what = parts[4],
+    more = { ...ctx, t, c };
+  if (what === 'invite') return teamInvite(more);
+  if (m === 'GET' && what === 'activity') return teamActivity(more);
+  if (m === 'POST' && what === 'join') return joinTeam(more);
+  if (m === 'POST' && what === 'remove') return removeMember(more);
+  if (m === 'POST' && what === 'leave') return leaveTeam(more);
+  if (m === 'POST' && what === 'owner') return changeOwner(more);
+  if (m === 'DELETE' && !what) return deleteTeam(more);
+  if (m === 'PUT' && !what) return renameTeam(more);
   return send(res, 200, { name: t.name });
 }
 

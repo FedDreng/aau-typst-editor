@@ -6,10 +6,7 @@
 const spStatuses = ['', 'Idea', 'Draft', 'Revising', 'Done'];
 const spStatusOpts = spStatuses.map((x) => ({ v: x, t: x || 'None' }));
 const spReEsc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function spBuild() {
-  const v = spEl('spv');
-  if (!v || v.firstChild) return;
-  v.innerHTML = `<div class="spbar">
+const spViewHtml = () => `<div class="spbar">
     <span class="spvn" id="spvn"></span>
     <span class="spsep sp-w"></span>
     <button type="button" class="spelb" id="spel" data-sp="type" title="What the current paragraph is (Ctrl/Cmd+Shift+E)" aria-haspopup="menu"><span id="spelt">Action</span>${wsIc('sel', 14)}</button>
@@ -37,89 +34,28 @@ function spBuild() {
     <span class="spgrow"></span>
     <span class="sphint">Enter: next element · Tab: change element · Shift+Enter: line break · Ctrl/Cmd+Shift+E: element list</span>
   </div>`;
+// Puts the writing view on the page, the first time a screenplay is opened.
+function spBuild() {
+  const v = spEl('spv');
+  if (!v || v.firstChild) return;
+  v.innerHTML = spViewHtml();
   spDom = spEl('spdoc');
   try {
-    document.execCommand('styleWithCSS', false, false);
+    document.execCommand('styleWithCSS', false, false); // <b> and <i> instead of styles
   } catch {}
   const bar = v.querySelector('.spbar');
   bar.addEventListener('mousedown', (e) => {
-    if (e.target.closest('button')) e.preventDefault();
+    if (e.target.closest('button')) e.preventDefault(); // the cursor stays in the text
   });
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sp]');
     if (b) spBarAct(b.dataset.sp);
   });
-  spDom.addEventListener('keydown', spKey);
-  spDom.addEventListener('beforeinput', spBefore);
-  spDom.addEventListener('paste', spPaste);
-  spDom.addEventListener('copy', (e) => spCopy(e, false));
-  spDom.addEventListener('cut', (e) => spCopy(e, true));
-  spDom.addEventListener('drop', (e) => e.preventDefault());
-  spDom.addEventListener('compositionstart', () => {
-    spComp = true;
-  });
-  spDom.addEventListener('compositionend', () => {
-    spComp = false;
-    const r = spRange();
-    if (r) {
-      const el = spDom.children[r.a];
-      if (el) spSync(el);
-    }
-  });
-  spDom.addEventListener('input', (e) => {
-    if (!spDoc) return;
-    const r = spRange();
-    if (!r) return;
-    for (let i = r.a; i <= r.z; i++) {
-      const el = spDom.children[i];
-      if (el) spSync(el);
-    }
-    if (!spComp) spSugUpdate();
-  });
-  spDom.addEventListener('blur', () =>
-    setTimeout(() => {
-      if (
-        document.activeElement !== spDom &&
-        !(spEl('spsug') && spEl('spsug').contains(document.activeElement))
-      )
-        spSugHide();
-    }, 120),
-  );
-  spDom.addEventListener('mousedown', () => spSugHide());
-  spEl('spsug').addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    const b = e.target.closest('button');
-    if (b) spSugAccept(+b.dataset.i);
-  });
+  spBindText();
+  spBindSuggestions();
+  for (const id of ['sppanel', 'spinsp']) spBindPanel(spEl(id));
   document.addEventListener('selectionchange', () => {
     if (spOn) spOnSel();
-  });
-  for (const id of ['sppanel', 'spinsp']) {
-    const el = spEl(id);
-    el.addEventListener('input', (e) => spPanelInput(e.target, false));
-    el.addEventListener('change', (e) => spPanelInput(e.target, true));
-    el.addEventListener('click', (e) => {
-      const sl = e.target.closest('.spsel');
-      if (sl) {
-        spSelClick(sl);
-        return;
-      }
-      const b = e.target.closest('[data-a]');
-      if (b) spPanelAct(b);
-    });
-  }
-  spDom.addEventListener('click', (e) => {
-    const m = e.target.closest && e.target.closest('.spdm.fold');
-    if (!m || !spDoc) return;
-    const l = FL.docs(spDoc).find((d) => d.i === m._i);
-    if (l && l.kids) spToggleFold(spDocId(l));
-  });
-  spDom.addEventListener('dblclick', (e) => {
-    const m = e.target.closest && e.target.closest('.spdm');
-    if (m && spCan()) {
-      const l = FL.docs(spDoc).find((d) => d.i === m._i);
-      if (l) spRenameDoc(spDocId(l));
-    }
   });
   spRO = new ResizeObserver(() => spFit());
   spRO.observe(v);
@@ -127,6 +63,74 @@ function spBuild() {
     new ResizeObserver(() => spLayoutSoon()).observe(spDom);
   } catch {}
   spSideInit();
+}
+// typing, pasting and clicking in the script itself
+function spBindText() {
+  // saves the paragraphs from a to z as they are on the page
+  const sync = (a, z) => {
+    for (let i = a; i <= z; i++) if (spDom.children[i]) spSync(spDom.children[i]);
+  };
+  // the document whose heading was clicked
+  const docAt = (e, sel) => {
+    const head = e.target.closest && e.target.closest(sel);
+    return head && spDoc && FL.docs(spDoc).find((d) => d.i === head._i);
+  };
+  spDom.addEventListener('keydown', spKey);
+  spDom.addEventListener('beforeinput', spBefore);
+  spDom.addEventListener('paste', spPaste);
+  spDom.addEventListener('copy', (e) => spCopy(e, false));
+  spDom.addEventListener('cut', (e) => spCopy(e, true));
+  spDom.addEventListener('drop', (e) => e.preventDefault());
+  // letters made with several keys (´ and then e)
+  spDom.addEventListener('compositionstart', () => {
+    spComp = true;
+  });
+  spDom.addEventListener('compositionend', () => {
+    spComp = false;
+    const r = spRange();
+    if (r) sync(r.a, r.a);
+  });
+  spDom.addEventListener('input', () => {
+    const r = spDoc && spRange();
+    if (!r) return;
+    sync(r.a, r.z);
+    if (!spComp) spSugUpdate();
+  });
+  spDom.addEventListener('click', (e) => {
+    const d = docAt(e, '.spdm.fold');
+    if (d && d.kids) spToggleFold(spDocId(d));
+  });
+  spDom.addEventListener('dblclick', (e) => {
+    const d = docAt(e, '.spdm');
+    if (d && spCan()) spRenameDoc(spDocId(d));
+  });
+}
+// the list of names and places that shows while you type
+function spBindSuggestions() {
+  const box = spEl('spsug');
+  spDom.addEventListener('mousedown', () => spSugHide());
+  spDom.addEventListener('blur', () =>
+    setTimeout(() => {
+      const now = document.activeElement;
+      if (now !== spDom && !box.contains(now)) spSugHide();
+    }, 120),
+  );
+  box.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    const b = e.target.closest('button');
+    if (b) spSugAccept(+b.dataset.i);
+  });
+}
+// the views (characters, notes and so on) and the info about a scene
+function spBindPanel(el) {
+  el.addEventListener('input', (e) => spPanelInput(e.target, false));
+  el.addEventListener('change', (e) => spPanelInput(e.target, true));
+  el.addEventListener('click', (e) => {
+    const list = e.target.closest('.spsel'),
+      b = e.target.closest('[data-a]');
+    if (list) spSelClick(list);
+    else if (b) spPanelAct(b);
+  });
 }
 function spBarAct(a) {
   if (!spDoc || spErr) return;
@@ -287,18 +291,6 @@ function spCurDoc() {
   let c = l[0];
   for (const d of l) if (d.i <= spCur) c = d;
   return c;
-}
-function spEnsureIds() {
-  const bl = spDoc.blocks;
-  let any = false;
-  spTx(() => {
-    for (let i = 0; i < bl.length; i++)
-      if (bl[i].t === 'doc' && !bl[i].id) {
-        spBSet(i, Object.assign({}, bl[i], { id: FL.newId() }));
-        any = true;
-      }
-  });
-  return any;
 }
 function spRedrawDocs(keepScroll) {
   const st = spEl('spscroll').scrollTop;

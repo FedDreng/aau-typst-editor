@@ -43,130 +43,124 @@ function spSideSec(id, title, body, extra) {
     `${shut ? '' : body}</section>`
   );
 }
-function spSideInner() {
-  const finals = [...files.keys()].filter((n) => /\.final$/i.test(n)).sort(),
-    can = spCan();
-  if (!spOn || !spDoc) {
-    let h = `<div class="fh"><h3>Screenplay</h3></div>`;
-    if (spOn && spErr) return h + `<p class="spdim sps-p">${esc(spErr)}</p>`;
-    h +=
-      `<p class="spdim sps-p">Open a screenplay to see its binder.</p><div class="sps-files">` +
-      finals
-        .map(
-          (n) =>
-            `<button type="button" class="sps-f" data-file="${esc(n)}">` +
-            `${wsIc('sp', 16)}<span>${esc(n)}</span></button>`,
-        )
-        .join('') +
-      `</div>`;
-    return h;
-  }
-  const list = FL.docs(spDoc),
-    cur = spCurDoc(),
-    est = FL.estimate(spDoc),
-    sc = FL.scenes(spDoc),
-    curSc = spCurScene(spCur),
-    all = list.reduce((a, d) => a + d.words, 0);
-  let h =
-    `<div class="fh"><h3>Screenplay</h3>` +
+// The panel when no screenplay is open: the ones in this project.
+function spClosedHtml(finals) {
+  const head = `<div class="fh"><h3>Screenplay</h3></div>`;
+  if (spOn && spErr) return head + `<p class="spdim sps-p">${esc(spErr)}</p>`;
+  const file = (n) =>
+    `<button type="button" class="sps-f" data-file="${esc(n)}">` +
+    `${wsIc('sp', 16)}<span>${esc(n)}</span></button>`;
+  return (
+    head +
+    `<p class="spdim sps-p">Open a screenplay to see its binder.</p>` +
+    `<div class="sps-files">${finals.map(file).join('')}</div>`
+  );
+}
+// The title with its buttons, and which screenplay it is.
+function spHeadHtml(finals, can) {
+  const btn = (d, title, ic, cls = '', more = '') =>
+    `<button class="ib${cls}" data-d="${d}" title="${title}" aria-label="${title}"${more}>` +
+    `${wsIc(ic, 19)}</button>`;
+  const one = btn(
+    'mode',
+    'Edit one document at a time',
+    'eye',
+    spFocusMode ? ' on' : '',
+    ` aria-pressed="${spFocusMode}"`,
+  );
+  return (
+    `<div class="fh"><h3>Screenplay</h3><span class="fbtns">` +
     (can
-      ? `<span class="fbtns">` +
-        `<button class="ib" data-d="new" title="New document" aria-label="New document">` +
-        `${wsIc('docadd', 19)}</button>` +
-        `<button class="ib" data-d="fold" title="New folder" aria-label="New folder">` +
-        `${wsIc('foldadd', 19)}</button><button class="ib${spFocusMode ? ' on' : ''}` +
-        `" data-d="mode" title="Edit one document at a time" aria-label="Edit one document at a time" ` +
-        `aria-pressed="${spFocusMode}">${wsIc('eye', 19)}</button>` +
-        `<button class="ib" data-d="menu" title="More" aria-label="More">` +
-        `${wsIc('more', 19)}</button></span>`
-      : `<span class="fbtns"><button class="ib${spFocusMode ? ' on' : ''}` +
-        `" data-d="mode" title="Edit one document at a time" aria-label="Edit one document at a time">` +
-        `${wsIc('eye', 19)}</button></span>`) +
-    `</div>`;
-  h +=
-    finals.length > 1
+      ? btn('new', 'New document', 'docadd') +
+        btn('fold', 'New folder', 'foldadd') +
+        one +
+        btn('menu', 'More', 'more')
+      : one) +
+    `</span></div>` +
+    (finals.length > 1
       ? `<button type="button" class="sps-file" data-d="file" title="Switch screenplay">` +
         `${wsIc('sp', 15)}<span>${esc(spName)}</span>${wsIc('sel', 13)}</button>`
-      : `<div class="sps-file one">${wsIc('sp', 15)}<span>${esc(spName)}</span></div>`;
-  // the binder
-  let rows = '';
-  let hideBelow = null;
-  for (const d of list.length === 1 && list[0].virtual ? [] : list) {
-    if (hideBelow !== null && d.lv > hideBelow) continue;
-    hideBelow = null;
+      : `<div class="sps-file one">${wsIc('sp', 15)}<span>${esc(spName)}</span></div>`)
+  );
+}
+const spMoreBtn = (d) =>
+  `<button type="button" class="spmo" data-d="${d}" tabindex="-1" aria-label="More">` +
+  `${wsIc('more', 15)}</button>`;
+// One document or folder in the binder. `on`: it is the one you are in, `shut`: folded up
+function spDocRow(d, on, shut, can) {
+  const fold =
+    `<button type="button" class="sptw${shut ? ' shut' : ''}" data-d="tw" tabindex="-1" ` +
+    `aria-label="${shut ? 'Expand' : 'Collapse'}">${wsIc('chevr', 12)}</button>`;
+  return (
+    `<div class="spdoc${on ? ' on' : ''}${d.folder ? ' fold' : ''}" role="treeitem" ` +
+    `tabindex="0" style="--lv:${d.lv}" data-id="${esc(spDocId(d))}" ` +
+    `draggable="${can && !d.virtual}"${d.kids ? ` aria-expanded="${!shut}"` : ''}>` +
+    (d.kids ? fold : '<span class="sptw"></span>') +
+    `<span class="spic">${wsIc(d.folder ? 'folder' : d.virtual ? 'sp' : 'docs', 15)}</span>` +
+    `<span class="spdt">${esc(d.title)}</span><span class="spw">${d.words || ''}</span>` +
+    `${spMoreBtn('more')}</div>`
+  );
+}
+function spBinderHtml(can) {
+  const all = FL.docs(spDoc),
+    list = all.length === 1 && all[0].virtual ? [] : all, // not cut into documents yet
+    cur = spCurDoc();
+  let rows = '',
+    below = null; // the level of the folded document whose own documents are skipped now
+  for (const d of list) {
+    if (below !== null && d.lv > below) continue;
     const id = spDocId(d),
       shut = d.kids && spCollapsed.has(id),
       on = spView === 'write' && (spFocus ? spFocus === id : d === cur);
-    if (shut) hideBelow = d.lv;
-    rows +=
-      `<div class="spdoc${on ? ' on' : ''}${d.folder ? ' fold' : ''}" role="treeitem" tabindex="0" style="--lv:` +
-      `${d.lv + 0}" data-id="${esc(id)}" draggable="${can && !d.virtual}"` +
-      (d.kids ? ` aria-expanded="${!shut}"` : '') +
-      `>` +
-      (d.kids
-        ? `<button type="button" class="sptw${shut ? ' shut' : ''}" data-d="tw" tabindex="-1" aria-label="` +
-          `${shut ? 'Expand' : 'Collapse'}">${wsIc('chevr', 12)}</button>`
-        : '<span class="sptw"></span>') +
-      `<span class="spic">` +
-      wsIc(d.folder ? 'folder' : d.virtual ? 'sp' : 'docs', 15) +
-      `</span><span class="spdt">${esc(d.title)}</span><span class="spw">` +
-      `${d.words || ''}</span>` +
-      (can || true
-        ? `<button type="button" class="spmo" data-d="more" tabindex="-1" aria-label="More">` +
-          `${wsIc('more', 15)}</button>`
-        : '') +
-      `</div>`;
+    below = shut ? d.lv : null;
+    rows += spDocRow(d, on, shut, can);
   }
-  h += spSideSec(
-    'docs',
-    'Binder',
+  return (
     (rows
       ? `<div class="spdocs" role="tree">${rows}</div>`
       : `<p class="spdim sps-p">One document: the whole script. Add documents or ` +
         `folders with the buttons above, or press Split in a document's menu to cut ` +
         `the script into pieces.</p>`) +
-      (spFocus && spFocusMode
-        ? `<button type="button" class="spmini wide" data-d="all">Show the whole script</button>`
-        : ''),
+    (spFocus && spFocusMode
+      ? `<button type="button" class="spmini wide" data-d="all">Show the whole script</button>`
+      : '')
   );
-  // scenes
-  const srows = sc.length
-    ? sc
-        .map(
-          (s) =>
-            `<div class="spsc` +
-            (s.i === curSc && spView === 'write' ? ' on' : '') +
-            `" tabindex="0" data-b="${s.i}" title="${esc(s.title)}">` +
-            `<span class="spn">${esc(s.n || s.num)}</span><span class="spt">` +
-            `${esc(s.title)}</span><span class="spp" title="Page, about">` +
-            `${est.pageOf(s.i)}</span>` +
-            (can
-              ? `<button type="button" class="spmo" data-d="smore" tabindex="-1" aria-label="More">` +
-                `${wsIc('more', 15)}</button>`
-              : '') +
-            `</div>`,
-        )
-        .join('')
-    : '<p class="spdim sps-p">Scene headings appear here as you write them.</p>';
-  h += spSideSec(
-    'scenes',
-    'Scenes',
-    `<div class="splist">${srows}</div>`,
-    `<span class="sps-c">${sc.length || ''}</span>`,
+}
+function spSceneRowsHtml(scenes, can) {
+  const est = FL.estimate(spDoc),
+    cur = spView === 'write' ? spCurScene(spCur) : null;
+  const row = (s) =>
+    `<div class="spsc${s.i === cur ? ' on' : ''}" tabindex="0" data-b="${s.i}" ` +
+    `title="${esc(s.title)}"><span class="spn">${esc(s.n || s.num)}</span>` +
+    `<span class="spt">${esc(s.title)}</span>` +
+    `<span class="spp" title="Page, about">${est.pageOf(s.i)}</span>` +
+    `${can ? spMoreBtn('smore') : ''}</div>`;
+  return (
+    `<div class="splist">` +
+    (scenes.map(row).join('') ||
+      '<p class="spdim sps-p">Scene headings appear here as you write them.</p>') +
+    `</div>`
   );
-  // the other views
-  h += spSideSec(
-    'views',
-    'Project',
-    `<div class="sps-views">` +
-      SP_VIEWS.map(
-        ([k, l, ic]) =>
-          `<button type="button" class="spv${spView === k ? ' on' : ''}" data-v="${k}">` +
-          `${wsIc(ic, 16)}<span>${l}</span></button>`,
-      ).join('') +
-      `</div>`,
+}
+function spSideInner() {
+  const finals = [...files.keys()].filter((n) => /\.final$/i.test(n)).sort(),
+    can = spCan();
+  if (!spOn || !spDoc) return spClosedHtml(finals);
+  const scenes = FL.scenes(spDoc);
+  const view = ([k, name, ic]) =>
+    `<button type="button" class="spv${spView === k ? ' on' : ''}" data-v="${k}">` +
+    `${wsIc(ic, 16)}<span>${name}</span></button>`;
+  return (
+    spHeadHtml(finals, can) +
+    spSideSec('docs', 'Binder', spBinderHtml(can)) +
+    spSideSec(
+      'scenes',
+      'Scenes',
+      spSceneRowsHtml(scenes, can),
+      `<span class="sps-c">${scenes.length || ''}</span>`,
+    ) +
+    spSideSec('views', 'Project', `<div class="sps-views">${SP_VIEWS.map(view).join('')}</div>`)
   );
-  return h;
 }
 function spSidePaint(force) {
   const root = document.getElementById('spside');
@@ -211,9 +205,6 @@ function spViewLabel() {
 function spBinderPaint() {
   spViewLabel();
   spSidePaint();
-}
-function spSideRoot() {
-  return document.getElementById('spside');
 }
 let spSideReady = false;
 function spSideInit() {
@@ -290,97 +281,79 @@ function spSideInit() {
   });
   body.addEventListener('keydown', spSideKey);
 }
-async function spSideClick(e) {
-  if (!e.target.closest('#spside')) return;
-  const b = e.target.closest('button[data-d]');
-  if (b) {
-    const a = b.dataset.d;
-    e.stopPropagation();
-    if (a === 'new') return spNewDoc(false);
-    if (a === 'fold') return spNewDoc(true);
-    if (a === 'mode') return spToggleFocusMode();
-    if (a === 'all') {
-      spFocus = null;
-      spApplyFocus();
-      spLayoutSoon();
-      return spBinderPaint();
-    }
-    if (a === 'menu') return spSideMenu(b);
-    if (a === 'file') {
-      const n = await wsMenu(
-        b,
-        [...files.keys()]
-          .filter((x) => /\.final$/i.test(x))
-          .sort()
-          .map((x) => ({ v: x, t: x, ic: 'sp', on: x === spName })),
-      );
-      if (n && n !== spName) openFile(n);
-      return;
-    }
-    if (a === 'sec') {
-      const id = b.dataset.sec;
-      if (spSecShut.has(id)) spSecShut.delete(id);
-      else spSecShut.add(id);
-      spSavePrefs();
-      return spSidePaint(true);
-    }
-    if (a === 'tw') {
-      return spToggleFold(b.closest('.spdoc').dataset.id);
-    }
-    if (a === 'more') {
-      const row = b.closest('.spdoc');
-      return spDocMenu(row.dataset.id, b);
-    }
-    if (a === 'smore') {
-      return spSceneMenu(+b.closest('.spsc').dataset.b, b);
-    }
+// the whole script again, instead of one document of it
+function spShowAll() {
+  spFocus = null;
+  spApplyFocus();
+  spLayoutSoon();
+}
+// What the buttons in the panel do, by their data-d.
+const SP_SIDE_ACTS = {
+  new: () => spNewDoc(false),
+  fold: () => spNewDoc(true),
+  mode: () => spToggleFocusMode(),
+  all() {
+    spShowAll();
+    spBinderPaint();
+  },
+  menu: (b) => spSideMenu(b),
+  // another screenplay of this project
+  async file(b) {
+    const finals = [...files.keys()].filter((x) => /\.final$/i.test(x)).sort();
+    const n = await wsMenu(
+      b,
+      finals.map((x) => ({ v: x, t: x, ic: 'sp', on: x === spName })),
+    );
+    if (n && n !== spName) openFile(n);
+  },
+  sec({ dataset: { sec } }) {
+    if (!spSecShut.delete(sec)) spSecShut.add(sec);
+    spSavePrefs();
+    spSidePaint(true);
+  },
+  tw: (b) => spToggleFold(b.closest('.spdoc').dataset.id),
+  more: (b) => spDocMenu(b.closest('.spdoc').dataset.id, b),
+  smore: (b) => spSceneMenu(+b.closest('.spsc').dataset.b, b),
+};
+// A click on a document opens it, and on a folder folds it; two quick clicks rename it. (Not a
+// dblclick event: the first click draws the list again, so the second is on another element.)
+function spDocClick(row) {
+  const id = row.dataset.id;
+  if (id === '__all') {
+    spShowAll();
+    spSetView('write');
+    spEl('spscroll').scrollTop = 0;
+    spBinderPaint();
     return;
   }
-  const fl = e.target.closest('[data-file]');
-  if (fl) {
-    openFile(fl.dataset.file);
-    return;
-  }
-  if (!spOn || !spDoc) return;
-  const vv = e.target.closest('.spv');
-  if (vv) {
-    spSetView(vv.dataset.v);
-    return;
-  }
-  const row = e.target.closest('.spdoc');
-  if (row) {
-    const id = row.dataset.id;
-    if (id === '__all') {
-      spFocus = null;
-      spApplyFocus();
-      spLayoutSoon();
-      spSetView('write');
-      spEl('spscroll').scrollTop = 0;
-      spBinderPaint();
-      return;
-    }
-    const now = Date.now();
-    const fk = row.classList.contains('fold') && row.hasAttribute('aria-expanded');
-    if (spLastDoc && spLastDoc.id === id && now - spLastDoc.t < 450) {
-      spLastDoc = null;
-      if (fk) spToggleFold(id);
-      if (spCan() && id !== '_0') spRenameDoc(id);
-      return;
-    }
-    spLastDoc = { id, t: now };
-    if (fk) {
-      spToggleFold(id);
-      return;
-    }
+  const now = Date.now(),
+    again = spLastDoc && spLastDoc.id === id && now - spLastDoc.t < 450,
+    folds = row.classList.contains('fold') && row.hasAttribute('aria-expanded');
+  spLastDoc = again ? null : { id, t: now };
+  if (folds) spToggleFold(id);
+  if (again) {
+    if (spCan() && id !== '_0') spRenameDoc(id);
+  } else if (!folds) {
     spSetView('write');
     spOpenDoc(id);
-    return;
   }
-  const sc = e.target.closest('.spsc');
-  if (sc) {
+}
+async function spSideClick(e) {
+  const at = (sel) => e.target.closest(sel);
+  if (!at('#spside')) return;
+  const b = at('button[data-d]');
+  if (b) {
+    e.stopPropagation();
+    const run = SP_SIDE_ACTS[b.dataset.d];
+    return run && run(b);
+  }
+  if (at('[data-file]')) return openFile(at('[data-file]').dataset.file);
+  if (!spOn || !spDoc) return;
+  if (at('.spv')) spSetView(at('.spv').dataset.v);
+  else if (at('.spdoc')) spDocClick(at('.spdoc'));
+  else if (at('.spsc')) {
     spSetView('write');
-    spGoto(+sc.dataset.b);
-    return;
+    spGoto(+at('.spsc').dataset.b);
   }
 }
 function spToggleFocusMode() {

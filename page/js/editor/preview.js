@@ -34,10 +34,12 @@ function cleanSvg(root) {
   });
 }
 function renderPreview(text) {
-  wcSoon();
   // pictures become links first (see preview-images.js); new ones take a moment, once
-  const t = pvImgLinks(text);
-  return t.then ? t.then(renderPreviewText) : renderPreviewText(t);
+  const t = pvImgLinks(text),
+    shown = t.then ? t.then(renderPreviewText) : renderPreviewText(t);
+  // the pages are counted once all of them are there: a long report takes seconds to build
+  if (shown && shown.then) return shown.then(wcSoon);
+  wcSoon();
 }
 // A preview of more than a few pages is updated page by page: only the pages that changed are
 // built again (long-documents.js). Building all of them on every compile (an 18-page report is

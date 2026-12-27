@@ -103,7 +103,7 @@ Running it with another name is fine: the code is public domain (see [LICENSE](L
 
 ## Before you share a change
 
-The tests in [`test/`](test/) watch the things that may never break. They test the server, not how the page looks or whether a document compiles, so try those yourself (step 5).
+The tests in [`test/`](test/) watch the things that may never break. They test the server, and only a little of the page: not how it looks, or whether a document compiles, so try those yourself (step 5).
 
 | File | What it makes sure of |
 |---|---|
@@ -112,6 +112,7 @@ The tests in [`test/`](test/) watch the things that may never break. They test t
 | `sharing.test.js` | Who can open what: the view-only, supervisor and edit codes, new codes, teams, your own workspace |
 | `home.test.js`, `sources.test.js`, `suggestions.test.js` | The Dashboard, Sources and suggested edits |
 | `meetings.test.js` | The meeting log: notes as Typst, and the file in a project |
+| `page.test.js` | The page's JavaScript: that it can be read, and that no two functions have the same name |
 
 If one fails after a change, the change most likely broke that. The line with ✖ says what no longer works. Before you share a change:
 

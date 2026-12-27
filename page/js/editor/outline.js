@@ -2,39 +2,6 @@
  * The outline: the headings of the document in the side bar.
  */
 
-function outlineItems0() {
-  if (!active || !files || !files.has(active) || !/\.typ$/i.test(active)) return [];
-  const t = files.get(active).toString(),
-    out = [];
-  let pos = 0,
-    raw = false,
-    blk = false;
-  for (const ln of t.split('\n')) {
-    const start = pos;
-    pos += ln.length + 1;
-    if (/^\s*```/.test(ln)) {
-      raw = !raw;
-      continue;
-    }
-    if (raw) continue;
-    if (blk) {
-      if (ln.includes('*/')) blk = false;
-      continue;
-    }
-    if (/^\s*\/\*/.test(ln) && !ln.includes('*/')) {
-      blk = true;
-      continue;
-    }
-    const m = /^(\s*)(=+)\s+(.+?)\s*$/.exec(ln);
-    if (!m) continue;
-    out.push({
-      lvl: Math.min(6, m[2].length),
-      text: m[3].replace(/\s*<[^>]+>\s*$/, '').replace(/[*_]/g, ''),
-      pos: start + m[1].length,
-    });
-  }
-  return out;
-}
 function renderOutline() {
   const el = $('olist');
   if (!el || sideTab !== 'outline') return;

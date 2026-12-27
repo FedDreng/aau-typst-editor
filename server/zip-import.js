@@ -150,142 +150,136 @@ function pickMain(texts) {
   );
   return pool[0];
 }
-async function importZip(zip) {
-  const entries = zipEntries(zip),
-    skipped = [],
-    items = [];
-  for (const en of entries) {
-    let parts = en.name
-      .replace(/\\/g, '/')
-      .replace(/^(\.\/)+/, '')
-      .split('/')
-      .filter((x) => x && x !== '.');
-    if (!parts.length || parts.includes('..')) continue;
-    if (
-      parts[0] === '__MACOSX' ||
-      parts.some((x) => x.startsWith('.') || /^(thumbs\.db|desktop\.ini)$/i.test(x))
-    )
-      continue; // hidden and system files are left out without a word
-    items.push({ parts, en });
-  }
-  for (
-    let k = 0;
-    k < 3 &&
-    items.length &&
-    items.every((i) => i.parts.length > 1 && i.parts[0] === items[0].parts[0]);
-    k++
-  )
-    items.forEach((i) => i.parts.shift()); // everything sits in one folder: use its contents
-  let declared = 0;
-  const good = [];
-  for (const it of items) {
-    const orig = it.parts.join('/'),
-      isText = TEXT_RE.test(orig);
-    if (!isText && !IMP_ASSET.test(orig)) {
-      skipped.push(orig);
-      continue;
+// The files in the zip, as { parts: the path in pieces, en: the zip's entry }. Hidden and system
+// files are left out without a word.
+function zipItems(zip) {
+  const hidden = (x) => x.startsWith('.') || /^(thumbs\.db|desktop\.ini)$/i.test(x);
+  const items = zipEntries(zip)
+    .map((en) => ({
+      en,
+      parts: en.name
+        .replace(/\\/g, '/')
+        .replace(/^(\.\/)+/, '')
+        .split('/')
+        .filter((x) => x && x !== '.'),
+    }))
+    .filter(
+      ({ parts }) =>
+        parts.length &&
+        !parts.includes('..') &&
+        parts[0] !== '__MACOSX' &&
+        !parts.some(hidden),
+    );
+  // when everything sits in one folder (or a folder in a folder): use its contents
+  const inOne = () =>
+    items.length && items.every((i) => i.parts.length > 1 && i.parts[0] === items[0].parts[0]);
+  for (let k = 0; k < 3 && inOne(); k++) items.forEach((i) => i.parts.shift());
+  return items;
+}
+// Keeps the files of a kind and size the site can use, and marks which are text.
+function usableItems(items, skipped) {
+  const good = items.filter((it) => {
+    const size = it.en.usize,
+      isText = TEXT_RE.test((it.orig = it.parts.join('/'))),
+      isAsset = IMP_ASSET.test(it.orig);
+    if (!isText && !isAsset) {
+      skipped.push(it.orig);
+      return false;
     }
-    if (it.en.usize > IMP.file || (isText && it.en.usize > IMP.text && !IMP_ASSET.test(orig))) {
-      skipped.push(orig + ' (too large)');
-      continue;
+    if (size > IMP.file || (size > IMP.text && !isAsset)) {
+      skipped.push(it.orig + ' (too large)');
+      return false;
     }
-    declared += it.en.usize;
-    it.orig = orig;
-    it.isText = isText && it.en.usize <= IMP.text;
-    good.push(it);
-  }
-  if (declared > IMP.total)
+    it.isText = isText && size <= IMP.text;
+    return true;
+  });
+  if (good.reduce((n, it) => n + it.en.usize, 0) > IMP.total)
     throw httpErr(
       413,
       'The files in this zip are too large together (over ' + IMP.total / 1e6 + ' MB).',
     );
-  const used = new Set(),
-    renamed = [],
+  return good;
+}
+// Gives each file a name the site allows, different from the others. → those that have one
+function nameItems(items, skipped) {
+  const used = new Set();
+  return items.filter((it) => {
+    const parts = it.parts.map((p, i) => cleanSeg(p, i === it.parts.length - 1));
+    let name = parts.join('/');
+    if (!parts.every(Boolean) || name.length > 120 || !IMP_NAME.test(name) || !safeRel(name)) {
+      skipped.push(it.orig + ' (unsupported name)');
+      return false;
+    }
+    const [, stem, ext] = /^(.*?)(\.[^./]+)$/.exec(name);
+    for (let k = 2; used.has(name.toLowerCase()); k++) name = stem + '_' + k + ext;
+    used.add(name.toLowerCase());
+    it.name = name;
+    return true;
+  });
+}
+// → { text, converted: it was not UTF-8 }
+function readText(data) {
+  const tidy = (s) => s.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+  try {
+    return { text: tidy(new TextDecoder('utf-8', { fatal: true }).decode(data)) };
+  } catch {
+    return { text: tidy(new TextDecoder('windows-1252').decode(data)), converted: true };
+  }
+}
+// Files that had to be renamed: makes the documents point at the new names.
+function fixReferences(texts, renamed) {
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    last = (path) => path.slice(path.lastIndexOf('/') + 1);
+  for (const [from, to] of renamed) {
+    const re = new RegExp('(["\'/])' + esc(last(from)) + '(?=["\'])', 'g');
+    for (const [n, t] of texts)
+      if (/\.typ$/i.test(n))
+        texts.set(
+          n,
+          t
+            .split(from)
+            .join(to)
+            .replace(re, (_, c) => c + last(to)),
+        );
+  }
+}
+// → { src: { texts, assets, main }, summary: what to tell the person who imports it }
+async function importZip(zip) {
+  const skipped = [],
+    converted = [],
     texts = new Map(),
     assets = [],
-    converted = [],
-    fixed = [];
-  for (const it of good) {
-    let name = it.parts.map((p, i) => cleanSeg(p, i === it.parts.length - 1)).join('/');
-    if (
-      it.parts.some((p, i) => !cleanSeg(p, i === it.parts.length - 1)) ||
-      name.length > 120 ||
-      !IMP_NAME.test(name) ||
-      !safeRel(name)
-    ) {
-      skipped.push(it.orig + ' (unsupported name)');
-      continue;
-    }
-    if (used.has(name.toLowerCase())) {
-      const m = /^(.*?)(\.[^./]+)$/.exec(name);
-      let k = 2,
-        t;
-      do {
-        t = m[1] + '_' + k++ + m[2];
-      } while (used.has(t.toLowerCase()));
-      name = t;
-    }
-    used.add(name.toLowerCase());
-    if (name !== it.orig) renamed.push([it.orig, name]);
-    it.name = name;
-  }
-  const ok = good.filter((i) => i.name);
-  for (const it of ok) {
+    items = nameItems(usableItems(zipItems(zip), skipped), skipped);
+  for (const it of items) {
     let data;
     try {
       data = await zipData(zip, it.en);
     } catch {
       skipped.push(it.orig + ' (damaged)');
-      it.name = null;
       continue;
     }
     if (it.isText) {
-      let s;
-      try {
-        s = new TextDecoder('utf-8', { fatal: true }).decode(data);
-      } catch {
-        try {
-          s = new TextDecoder('windows-1252').decode(data);
-        } catch {
-          s = data.toString('latin1');
-        }
-        converted.push(it.name);
-      }
-      texts.set(it.name, s.replace(/^﻿/, '').replace(/\r\n?/g, '\n'));
+      const r = readText(data);
+      texts.set(it.name, r.text);
+      if (r.converted) converted.push(it.name);
     } else assets.push([it.name, data]);
   }
   if (![...texts.keys()].some((n) => /\.typ$/i.test(n)))
     throw httpErr(400, 'There are no Typst files (.typ) in this zip.');
-  // files that had to be renamed: keep the references in the documents pointing at them
-  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  for (const [o, nw] of renamed) {
-    const ob = o.slice(o.lastIndexOf('/') + 1),
-      nb = nw.slice(nw.lastIndexOf('/') + 1),
-      re = new RegExp('(["\'/])' + esc(ob) + '(?=["\'])', 'g');
-    for (const [n, t] of texts) {
-      if (!/\.typ$/i.test(n)) continue;
-      const t2 = t
-        .split(o)
-        .join(nw)
-        .replace(re, (_, c) => c + nb);
-      if (t2 !== t) {
-        texts.set(n, t2);
-        if (!fixed.includes(n)) fixed.push(n);
-      }
-    }
-  }
-  const main = pickMain(texts);
-  const cap = (a) => a.slice(0, 30);
+  const renamed = items.filter((it) => it.name !== it.orig).map((it) => [it.orig, it.name]);
+  fixReferences(texts, renamed);
+  const main = pickMain(texts),
+    first = (a) => a.slice(0, 30);
   return {
     src: { texts, assets, main },
     summary: {
       files: texts.size + assets.length,
       main,
-      skipped: cap(skipped),
+      skipped: first(skipped),
       skippedCount: skipped.length,
-      renamed: cap(renamed),
+      renamed: first(renamed),
       renamedCount: renamed.length,
-      converted: cap(converted),
+      converted: first(converted),
     },
   };
 }

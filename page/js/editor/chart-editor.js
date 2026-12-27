@@ -3,8 +3,8 @@
  * small grid, pick bars or lines, and a chart goes into the open .typ file. The drawing itself is
  * page/typst/charts.typ, which is added to the project the first time (as charts.typ), so the
  * code in the report only holds the labels and numbers. With the cursor inside a chart(...), the
- * button opens that chart again to change it. Uses matchClose, splitTop, tdCell and insertAtLine
- * from table-editor.js.
+ * button opens that chart again to change it. Uses matchClose, splitTop, tdCell, insertAtLine and
+ * the grid of cells (gridKeys, gridPaste, replaceCall) from table-editor.js.
  */
 
 // the text of page/typst/charts.typ, put in by the server when it builds the page
@@ -143,296 +143,240 @@ function ensureChartLib() {
   return true;
 }
 
+/* ---------- the window ---------- */
+
+/* What it shows, `w`: { kind, unit, extra, names: the names of the series, cells: a row per label,
+   with the label first and then a number (as typed) for each series, editing, note, fig, caption,
+   bad: what is wrong }. */
+
+const addChartRow = (w) => w.cells.push(Array(w.names.length + 1).fill(''));
+function addChartSeries(w) {
+  w.names.push('');
+  w.cells.forEach((r) => r.push(''));
+}
+// what the four buttons do, by their data-t
+const CHART_TOOLS = {
+  ar: addChartRow,
+  dr: (w) => w.cells.length > 1 && w.cells.pop(),
+  as: (w) => w.names.length < CHART_MAX_SERIES && addChartSeries(w),
+  ds: (w) => {
+    if (w.names.length < 2) return;
+    w.names.pop();
+    w.cells.forEach((r) => r.pop());
+  },
+};
+
+function chartEditorHtml(w) {
+  const n = w.names.length,
+    off = (test) => (test ? ' disabled' : '');
+  const kind = (k, name) =>
+    `<button data-k="${k}" class="${w.kind === k ? 'on' : ''}" ` +
+    `aria-pressed="${w.kind === k}">${name}</button>`;
+  const head = (name, i) =>
+    `<th><input type="text" data-s="${i}" value="${esc(name)}" autocomplete="off" ` +
+    `placeholder="${n > 1 ? 'Series ' + (i + 1) + ' name' : 'Name (optional)'}" ` +
+    `aria-label="Name of series ${i + 1}"></th>`;
+  const cell = (v, y, x) =>
+    `<td${x > 0 && Number.isNaN(chartNum(v)) ? ' class="ce-bad"' : ''}>` +
+    `<input type="text" data-y="${y}" data-x="${x}" value="${esc(v)}" autocomplete="off" ` +
+    `spellcheck="false"${x ? ' inputmode="decimal" style="text-align:right"' : ''} ` +
+    `placeholder="${x ? 'Number' : 'Label ' + (y + 1)}"></td>`;
+  const figure =
+    `<label class="te-chk"><input type="checkbox" data-t="fg"${w.fig ? ' checked' : ''}>` +
+    ` Numbered figure with a caption</label>` +
+    (w.fig
+      ? `<input type="text" data-t="cap" value="${esc(w.caption)}" ` +
+        `placeholder="Caption" autocomplete="off">`
+      : '');
+  return (
+    `<b>${w.editing ? 'Edit chart' : 'Insert a chart'}</b>` +
+    (w.note ? `<p class="mm">${esc(w.note)}</p>` : '') +
+    `<div class="te-tools"><span class="ce-kind" role="group" aria-label="Kind of chart">` +
+    `${kind('bar', 'Bars')}${kind('line', 'Lines')}</span>` +
+    `<button data-t="ar">+ Row</button>` +
+    `<button data-t="dr"${off(w.cells.length < 2)}>&minus; Row</button>` +
+    `<button data-t="as"${off(n >= CHART_MAX_SERIES)}>+ Series</button>` +
+    `<button data-t="ds"${off(n < 2)}>&minus; Series</button></div>` +
+    `<div class="te-wrap"><table class="te"><thead><tr><th class="ce-h">Label</th>` +
+    `${w.names.map(head).join('')}</tr></thead><tbody>` +
+    w.cells.map((r, y) => `<tr>${r.map((v, x) => cell(v, y, x)).join('')}</tr>`).join('') +
+    `</tbody></table></div>` +
+    `<div class="ce-row"><label>After the numbers <input type="text" data-t="unit" ` +
+    `value="${esc(w.unit)}" placeholder="e.g. %, kg or  min" autocomplete="off"></label></div>` +
+    (w.editing ? '' : figure) +
+    (w.bad ? `<p class="ce-err" role="alert">${esc(w.bad)}</p>` : '') +
+    `<p class="mm">Leave a number empty for no value. You can paste cells straight from ` +
+    `Excel or Google Sheets (labels in the first column).</p><div class="row">` +
+    `<button data-r="x">Cancel</button><button class="primary" data-r="ok">` +
+    `${w.editing ? 'Update chart' : 'Insert chart'}</button></div>`
+  );
+}
+
+// → { code }, or { bad: what is wrong }
+function chartFromWindow(w) {
+  // rows with nothing in them are left out
+  const rows = w.cells.filter((r) => r.some((v) => String(v).trim())),
+    nums = rows.flatMap((r) => r.slice(1).map(chartNum));
+  if (!rows.length) return { bad: 'Type at least one label and number.' };
+  if (nums.some((v) => Number.isNaN(v)))
+    return { bad: 'Some cells are not numbers (marked in red).' };
+  if (nums.every((v) => v == null)) return { bad: 'Type at least one number.' };
+  const code = genChart({
+    kind: w.kind,
+    labels: rows.map((r) => String(r[0]).trim()),
+    series: w.names.map((name, i) => ({
+      name: String(name).trim() || (w.names.length > 1 ? 'Series ' + (i + 1) : ''),
+      vals: rows.map((r) => chartNum(r[i + 1])),
+    })),
+    unit: w.unit,
+    extra: w.extra,
+  });
+  if (!w.fig || w.editing) return { code };
+  const inside = code.split('\n').join('\n  ');
+  return { code: `figure(\n  ${inside},\n  caption: ${tdCell(w.caption || 'Caption')},\n)` };
+}
+
+// Puts pasted cells in the grid from row y0 and column x0 on, making it bigger where needed.
+function pasteInChart(w, rows, y0, x0) {
+  // A first row of headings from a spreadsheet (a label cell, then words where the numbers go)
+  // names the series.
+  const [head, next] = rows.map((r) => r.slice(1));
+  if (
+    x0 === 0 &&
+    next &&
+    head.length &&
+    head.every((v) => v.trim() && Number.isNaN(chartNum(v))) &&
+    next.some((v) => chartNum(v) != null)
+  ) {
+    head.slice(0, CHART_MAX_SERIES).forEach((v, k) => {
+      while (w.names.length <= k) addChartSeries(w);
+      w.names[k] = v.trim();
+    });
+    rows = rows.slice(1);
+  }
+  const width = Math.min(CHART_MAX_SERIES + 1, x0 + Math.max(...rows.map((r) => r.length)));
+  while (w.names.length + 1 < width) addChartSeries(w);
+  rows.forEach((r, dy) => {
+    const y = y0 + dy;
+    while (w.cells.length <= y && w.cells.length < GRID_MAX_ROWS) addChartRow(w);
+    if (!w.cells[y]) return;
+    r.forEach((v, dx) => {
+      if (x0 + dx <= w.names.length) w.cells[y][x0 + dx] = v.trim();
+    });
+  });
+}
+
+// The window. → the chart's code, or null
+function askChart(w) {
+  return modal((c, done) => {
+    c.classList.add('wide', 'te-card', 'ce-card');
+    const q = (sel) => c.querySelector(sel);
+    // what was typed, before the window is drawn again
+    const read = () => {
+      c.querySelectorAll('input[data-y]').forEach((i) => {
+        w.cells[+i.dataset.y][+i.dataset.x] = i.value;
+      });
+      c.querySelectorAll('input[data-s]').forEach((i) => {
+        w.names[+i.dataset.s] = i.value;
+      });
+      w.unit = q('[data-t=unit]').value;
+      const cap = q('[data-t=cap]');
+      if (cap) w.caption = cap.value;
+    };
+    const draw = () => {
+      c.innerHTML = chartEditorHtml(w);
+      bind();
+    };
+    // reads what was typed, does `fn`, and draws the window again
+    const change = (fn) => {
+      read();
+      fn();
+      draw();
+    };
+    const bind = () => {
+      q('[data-r=x]').onclick = () => done(null);
+      q('[data-r=ok]').onclick = () => {
+        read();
+        const { code, bad } = chartFromWindow(w);
+        if (code) return done(code);
+        w.bad = bad;
+        draw();
+      };
+      c.querySelectorAll('[data-k]').forEach((b) => {
+        b.onclick = () => change(() => (w.kind = b.dataset.k));
+      });
+      c.querySelectorAll('button[data-t]').forEach((b) => {
+        b.onclick = () => change(() => CHART_TOOLS[b.dataset.t](w));
+      });
+      const fig = q('[data-t=fg]');
+      if (fig)
+        fig.onchange = () => {
+          change(() => (w.fig = fig.checked));
+          if (w.fig) q('[data-t=cap]').focus();
+        };
+      // a cell that is not a number turns red when you leave it
+      c.querySelectorAll('input[data-y]').forEach((i) => {
+        if (+i.dataset.x)
+          i.onchange = () =>
+            i.parentNode.classList.toggle('ce-bad', Number.isNaN(chartNum(i.value)));
+      });
+      gridKeys(
+        c,
+        (y, x) => y === w.cells.length - 1 && x === w.names.length,
+        () => change(() => addChartRow(w)),
+      );
+      gridPaste(c, (rows, y, x) => change(() => pasteInChart(w, rows, y, x)));
+    };
+    draw();
+    q('input[data-y]')?.focus();
+  });
+}
+
 async function openChartEditor() {
   if (!view || !proj || !proj.canEdit || !/\.typ$/i.test(active || ''))
     return toast('Open a .typ file to insert a chart');
   if (active === CHART_FILE) return toast('Open the file where the chart should go');
+  // with the cursor in a chart, that one is changed
   const src = view.state.doc.toString(),
-    pos = view.state.selection.main.head,
-    found = findChart(src, pos);
-  let st = found && parseChart(found.inner),
-    editing = !!st,
-    note = '';
-  if (found && !st)
-    note = 'That chart uses code the chart window cannot read, so this inserts a new one instead.';
-  if (!st)
-    st = {
-      kind: 'bar',
-      labels: ['', '', ''],
-      series: [{ name: '', vals: [null, null, null] }],
-      unit: '',
-      extra: [],
-    };
-  // the grid: one row per label, a column for the labels and one for each series
-  const cells = st.labels.map((l, y) => [
-    l,
-    ...st.series.map((s) => (s.vals[y] == null ? '' : String(s.vals[y]))),
-  ]);
-  const names = st.series.map((s) => s.name);
-  let fig = !editing,
-    caption = '',
-    bad = '';
-  const code = await modal((c, done) => {
-    c.classList.add('wide', 'te-card', 'ce-card');
-    const ns = () => names.length;
-    const read = () => {
-      c.querySelectorAll('input[data-y]').forEach((i) => {
-        cells[+i.dataset.y][+i.dataset.x] = i.value;
-      });
-      c.querySelectorAll('input[data-s]').forEach((i) => {
-        names[+i.dataset.s] = i.value;
-      });
-      const u = c.querySelector('[data-t=unit]'),
-        ci = c.querySelector('[data-t=cap]');
-      if (u) st.unit = u.value;
-      if (ci) caption = ci.value;
-    };
-    const draw = () => {
-      c.innerHTML =
-        '<b>' +
-        (editing ? 'Edit chart' : 'Insert a chart') +
-        '</b>' +
-        (note ? `<p class="mm">${esc(note)}</p>` : '') +
-        '<div class="te-tools"><span class="ce-kind" role="group" aria-label="Kind of chart">' +
-        ['bar', 'line']
-          .map(
-            (k) =>
-              `<button data-k="${k}" class="${st.kind === k ? 'on' : ''}" aria-pressed="` +
-              `${st.kind === k}">${k === 'bar' ? 'Bars' : 'Lines'}</button>`,
-          )
-          .join('') +
-        '</span><button data-t="ar">+ Row</button>' +
-        `<button data-t="dr"${cells.length < 2 ? ' disabled' : ''}>&minus; Row</button>` +
-        `<button data-t="as"${ns() >= CHART_MAX_SERIES ? ' disabled' : ''}>+ Series</button>` +
-        `<button data-t="ds"${ns() < 2 ? ' disabled' : ''}>&minus; Series</button>` +
-        '</div><div class="te-wrap"><table class="te"><thead><tr>' +
-        '<th class="ce-h">Label</th>' +
-        names
-          .map(
-            (n, i) =>
-              `<th><input type="text" data-s="${i}" value="${esc(n)}" autocomplete="off" ` +
-              `placeholder="${ns() > 1 ? 'Series ' + (i + 1) + ' name' : 'Name (optional)'}" ` +
-              `aria-label="Name of series ${i + 1}"></th>`,
-          )
-          .join('') +
-        '</tr></thead><tbody>' +
-        cells
-          .map(
-            (r, y) =>
-              '<tr>' +
-              r
-                .map((v, x) => {
-                  const wrong = x > 0 && Number.isNaN(chartNum(v));
-                  return (
-                    `<td${wrong ? ' class="ce-bad"' : ''}><input type="text" data-y="${y}" ` +
-                    `data-x="${x}" value="${esc(v)}" autocomplete="off" spellcheck="false"` +
-                    (x ? ' inputmode="decimal" style="text-align:right"' : '') +
-                    ` placeholder="${x ? 'Number' : 'Label ' + (y + 1)}"></td>`
-                  );
-                })
-                .join('') +
-              '</tr>',
-          )
-          .join('') +
-        '</tbody></table></div>' +
-        `<div class="ce-row"><label>After the numbers <input type="text" data-t="unit" ` +
-        `value="${esc(st.unit)}" placeholder="e.g. %, kg or  min" autocomplete="off"></label>` +
-        '</div>' +
-        (editing
-          ? ''
-          : `<label class="te-chk"><input type="checkbox" data-t="fg"${fig ? ' checked' : ''}>` +
-            ' Numbered figure with a caption</label>' +
-            (fig
-              ? `<input type="text" data-t="cap" value="${esc(caption)}" ` +
-                'placeholder="Caption" autocomplete="off">'
-              : '')) +
-        (bad ? `<p class="ce-err" role="alert">${esc(bad)}</p>` : '') +
-        '<p class="mm">Leave a number empty for no value. You can paste cells straight from ' +
-        'Excel or Google Sheets (labels in the first column).</p><div class="row">' +
-        '<button data-r="x">Cancel</button><button class="primary" data-r="ok">' +
-        (editing ? 'Update chart' : 'Insert chart') +
-        '</button></div>';
-      bind();
-    };
-    const finish = () => {
-      read();
-      // rows with nothing in them are left out
-      const rows = cells.filter((r) => r.some((v) => String(v).trim()));
-      if (!rows.length) return fail('Type at least one label and number.');
-      const wrong = rows.find((r) => r.slice(1).some((v) => Number.isNaN(chartNum(v))));
-      if (wrong) return fail('Some cells are not numbers (marked in red).');
-      if (!rows.some((r) => r.slice(1).some((v) => chartNum(v) != null)))
-        return fail('Type at least one number.');
-      const out = {
-        kind: st.kind,
-        labels: rows.map((r) => String(r[0]).trim()),
-        series: names.map((n, i) => ({
-          name: String(n).trim() || (names.length > 1 ? 'Series ' + (i + 1) : ''),
-          vals: rows.map((r) => chartNum(r[i + 1])),
-        })),
-        unit: st.unit,
-        extra: st.extra,
-      };
-      let code = genChart(out);
-      if (fig && !editing)
-        code =
-          'figure(\n' +
-          code
-            .split('\n')
-            .map((l) => '  ' + l)
-            .join('\n') +
-          ',\n  caption: ' +
-          tdCell(caption || 'Caption') +
-          ',\n)';
-      done(code);
-    };
-    const fail = (m) => {
-      bad = m;
-      draw();
-    };
-    const bind = () => {
-      c.querySelector('[data-r=x]').onclick = () => done(null);
-      c.querySelector('[data-r=ok]').onclick = finish;
-      c.querySelectorAll('[data-k]').forEach(
-        (b) =>
-          (b.onclick = () => {
-            read();
-            st.kind = b.dataset.k;
-            draw();
-          }),
-      );
-      const fg = c.querySelector('[data-t=fg]');
-      if (fg)
-        fg.onchange = () => {
-          read();
-          fig = fg.checked;
-          draw();
-          const f = c.querySelector('[data-t=cap]');
-          if (f) f.focus();
-        };
-      c.querySelectorAll('button[data-t]').forEach((b) => {
-        b.onclick = () => {
-          read();
-          const t = b.dataset.t;
-          if (t === 'ar') cells.push(Array(ns() + 1).fill(''));
-          else if (t === 'dr' && cells.length > 1) cells.pop();
-          else if (t === 'as' && ns() < CHART_MAX_SERIES) {
-            names.push('');
-            cells.forEach((r) => r.push(''));
-          } else if (t === 'ds' && ns() > 1) {
-            names.pop();
-            cells.forEach((r) => r.pop());
-          }
-          draw();
-        };
-      });
-      c.querySelectorAll('input[data-y]').forEach((i) => {
-        // a cell that is not a number turns red when you leave it
-        i.onchange = () => {
-          const x = +i.dataset.x;
-          if (x) i.parentNode.classList.toggle('ce-bad', Number.isNaN(chartNum(i.value)));
-        };
-        i.onkeydown = (e) => {
-          const y = +i.dataset.y,
-            x = +i.dataset.x;
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            const nx = c.querySelector(`input[data-y="${y + 1}"][data-x="${x}"]`);
-            if (nx) nx.focus();
-            else c.querySelector('[data-r=ok]').focus();
-          } else if (e.key === 'Tab' && !e.shiftKey && y === cells.length - 1 && x === ns()) {
-            e.preventDefault();
-            read();
-            cells.push(Array(ns() + 1).fill(''));
-            draw();
-            const nx = c.querySelector(`input[data-y="${y + 1}"][data-x="0"]`);
-            if (nx) nx.focus();
-          }
-        };
-        i.onpaste = (e) => {
-          const tx = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[\t\n]/.test(tx.replace(/\r?\n$/, ''))) return;
-          e.preventDefault();
-          read();
-          let rows = tx
-            .replace(/\r/g, '')
-            .replace(/\n$/, '')
-            .split('\n')
-            .map((r) => r.split('\t'));
-          let y0 = +i.dataset.y;
-          const x0 = +i.dataset.x;
-          // A first row of headings from a spreadsheet (a label cell, then words where the
-          // numbers go) names the series.
-          if (
-            x0 === 0 &&
-            rows.length > 1 &&
-            rows[0].slice(1).length &&
-            rows[0].slice(1).every((v) => v.trim() && Number.isNaN(chartNum(v))) &&
-            rows[1].slice(1).some((v) => chartNum(v) != null)
-          ) {
-            rows[0].slice(1, CHART_MAX_SERIES + 1).forEach((v, k) => {
-              while (names.length <= k) {
-                names.push('');
-                cells.forEach((r) => r.push(''));
-              }
-              names[k] = v.trim();
-            });
-            rows = rows.slice(1);
-          }
-          const w = Math.min(
-            CHART_MAX_SERIES + 1,
-            Math.max(ns() + 1, x0 + Math.max(...rows.map((r) => r.length))),
-          );
-          while (ns() + 1 < w) {
-            names.push('');
-            cells.forEach((r) => r.push(''));
-          }
-          rows.forEach((r, dy) => {
-            while (cells.length <= y0 + dy && cells.length < 200)
-              cells.push(Array(ns() + 1).fill(''));
-            if (cells[y0 + dy])
-              r.forEach((v, dx) => {
-                if (x0 + dx <= ns()) cells[y0 + dy][x0 + dx] = v.trim();
-              });
-          });
-          draw();
-        };
-      });
-    };
-    draw();
-    const f = c.querySelector('input[data-y]');
-    if (f) f.focus();
+    found = findChart(src, view.state.selection.main.head),
+    old = found && parseChart(found.inner);
+  const st = old || {
+    kind: 'bar',
+    labels: ['', '', ''],
+    series: [{ name: '', vals: [] }],
+    unit: '',
+    extra: [],
+  };
+  const code = await askChart({
+    kind: st.kind,
+    unit: st.unit,
+    extra: st.extra,
+    names: st.series.map((s) => s.name),
+    cells: st.labels.map((label, y) => [
+      label,
+      ...st.series.map((s) => (s.vals[y] == null ? '' : String(s.vals[y]))),
+    ]),
+    editing: !!old,
+    note:
+      found && !old
+        ? 'That chart uses code the chart window cannot read, so this inserts a new one instead.'
+        : '',
+    fig: !old,
+    caption: '',
+    bad: '',
   });
   if (!code || !view) return;
   if (!ensureChartLib()) return;
   const now = view.state.doc.toString();
   // the line that loads the chart layout, at the top of the file when it is missing
-  const imp = /^[ \t]*#import\s+"\/?charts\.typ"\s*:/m.test(now)
-    ? null
-    : { from: 0, insert: '#import "/' + CHART_FILE + '": chart\n' };
-  if (editing && found && now === src) {
-    const ls = src.lastIndexOf('\n', found.from - 1) + 1,
-      ind = /^[ \t]*/.exec(src.slice(ls))[0],
-      hash = src[found.from] === '#';
-    view.dispatch({
-      changes: [
-        ...(imp ? [imp] : []),
-        {
-          from: found.from,
-          to: found.to,
-          insert:
-            (hash ? '#' : '') +
-            code
-              .split('\n')
-              .map((l, i) => (i ? ind + l : l))
-              .join('\n'),
-        },
-      ],
-      scrollIntoView: true,
-    });
-  } else {
+  const load = /^[ \t]*#import\s+"\/?charts\.typ"\s*:/m.test(now)
+    ? []
+    : [{ from: 0, insert: `#import "/${CHART_FILE}": chart\n` }];
+  if (old && now === src)
+    view.dispatch({ changes: [...load, replaceCall(src, found, code)], scrollIntoView: true });
+  else {
     insertAtLine('#' + code);
-    if (imp) view.dispatch({ changes: imp });
+    if (load.length) view.dispatch({ changes: load });
   }
   view.focus();
 }

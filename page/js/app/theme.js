@@ -9,145 +9,142 @@ function applyTheme(t) {
   else delete r.dataset.theme;
 }
 applyTheme(store.get('aau:theme'));
-$('gear').onclick = () =>
-  modal((c, done) => {
-    const cur = ['light', 'dark'].includes(store.get('aau:theme'))
-      ? store.get('aau:theme')
-      : 'auto';
-    c.innerHTML =
-      `<b>Settings</b><p class="mm">Theme</p><div class="seg">` +
+
+/* ---------- the settings ---------- */
+
+const ON_OFF = [
+  ['on', 'On'],
+  ['off', 'Off'],
+];
+// a row of buttons to pick one of; `name`: which setting (see SETTINGS)
+const segHtml = (name, options, now) =>
+  `<div class="seg">` +
+  options
+    .map(
+      ([v, t]) =>
+        `<button data-set="${name}" data-v="${v}" class="${v === now ? 'on' : ''}">${t}</button>`,
+    )
+    .join('') +
+  `</div>`;
+const onOff = (on) => (on ? 'on' : 'off');
+// what picking `v` does, by the setting's name
+const SETTINGS = {
+  theme(v) {
+    store.set('aau:theme', v);
+    applyTheme(v);
+  },
+  spell(v) {
+    store.set('aau:spell', v);
+    applySpell();
+  },
+  autocorrect(v) {
+    store.set('aau:autocorrect', v);
+  },
+  font(v) {
+    store.set('aau:efont', v);
+    applyEFont();
+  },
+  follow(v) {
+    pvFollowSet(v === 'on');
+  },
+  vim(v) {
+    store.set('aau:vim', v);
+    if (view) C.setVim(view, vimOn());
+  },
+  async pokes(v) {
+    const r = await api('PUT', 'me', { noPoke: v === 'off' });
+    me.noPoke = r.noPoke;
+  },
+};
+function settingsHtml() {
+  const theme = store.get('aau:theme'),
+    p = (text) => `<p class="mm">${text}</p>`;
+  return (
+    `<b>Settings</b>` +
+    p('Theme') +
+    segHtml(
+      'theme',
       [
         ['auto', 'Auto'],
         ['light', 'Light'],
         ['dark', 'Dark'],
-      ]
-        .map(([k, l]) => `<button data-t="${k}" class="${k === cur ? 'on' : ''}">${l}</button>`)
-        .join('') +
-      `</div>` +
-      `<p class="mm">Auto follows your device's light or dark setting.</p>` +
-      `<p class="mm">Spell check in the editor</p><div class="seg">` +
-      `<button data-sp="on" class="${spellOn() ? 'on' : ''}">On</button>` +
-      `<button data-sp="off" class="${spellOn() ? '' : 'on'}">Off</button>` +
-      `</div><div style="margin:8px 0 6px">` +
-      ddHtml('splang', SPELL_LANGS, spellLang()) +
-      `</div>` +
-      `<p class="mm">Underlines misspelled words in normal text only (never code, ` +
-      `math or links). Right-click an underlined word for suggestions. Words you ` +
-      `added: <span id="dcnt">${personalDict().size}` +
-      `</span> <button class="dclear" data-dclear>Clear</button></p>` +
-      `<p class="mm">Auto-correct common typos while you type</p>` +
-      `<div class="seg"><button data-ac="on" class="${acOn() ? 'on' : ''}">On</button>` +
-      `<button data-ac="off" class="${acOn() ? '' : 'on'}">Off</button></div>` +
-      `<p class="mm">Only fixes everyday typos in normal text. Press Backspace ` +
-      `right after a correction to undo it.</p>` +
-      `<p class="mm">Vim keys in the editor</p><div class="seg">` +
-      `<button data-vim="on" class="${vimOn() ? 'on' : ''}">On</button>` +
-      `<button data-vim="off" class="${vimOn() ? '' : 'on'}">Off</button></div>` +
-      `<p class="mm">Normal, insert and visual modes with the usual Vim commands ` +
-      `(:w is not needed, everything saves by itself).</p>` +
-      `<p class="mm">Pokes from your teammates</p><div class="seg">` +
-      `<button data-pk="on" class="${me && me.noPoke ? '' : 'on'}">Allowed</button>` +
-      `<button data-pk="off" class="${me && me.noPoke ? 'on' : ''}">Off</button>` +
-      `</div>` +
-      (me && me.admin
-        ? '<p class="mm">Administration</p><div class="row">' +
-          '<button data-adm="1">Admin tools…</button></div>'
-        : '') +
-      `<div class="row"><button data-r="x">Close</button></div>`;
-    c.querySelectorAll('[data-sp]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          store.set('aau:spell', b.dataset.sp);
-          c.querySelectorAll('[data-sp]').forEach((x) => x.classList.toggle('on', x === b));
-          applySpell();
-        }),
-    );
-    c.querySelectorAll('[data-vim]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          store.set('aau:vim', b.dataset.vim);
-          c.querySelectorAll('[data-vim]').forEach((x) => x.classList.toggle('on', x === b));
-          if (view) C.setVim(view, vimOn());
-        }),
-    );
-    c.querySelectorAll('[data-pk]').forEach(
-      (b) =>
-        (b.onclick = async () => {
-          try {
-            const r = await api('PUT', 'me', { noPoke: b.dataset.pk === 'off' });
-            me.noPoke = r.noPoke;
-            c.querySelectorAll('[data-pk]').forEach((x) => x.classList.toggle('on', x === b));
-          } catch (x) {
-            toast(x.message);
-          }
-        }),
-    );
-    c.querySelectorAll('[data-ac]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          store.set('aau:autocorrect', b.dataset.ac);
-          c.querySelectorAll('[data-ac]').forEach((x) => x.classList.toggle('on', x === b));
-        }),
-    );
-    const dcl = c.querySelector('[data-dclear]');
-    if (dcl)
-      dcl.onclick = () => {
-        clearPersonal();
-        const n = c.querySelector('#dcnt');
-        if (n) n.textContent = '0';
-        toast('Your added words were cleared');
+      ],
+      ['light', 'dark'].includes(theme) ? theme : 'auto',
+    ) +
+    p(`Auto follows your device's light or dark setting.`) +
+    p('Spell check in the editor') +
+    segHtml('spell', ON_OFF, onOff(spellOn())) +
+    `<div style="margin:8px 0 6px">${ddHtml('splang', SPELL_LANGS, spellLang())}</div>` +
+    p(
+      `Underlines misspelled words in normal text only (never code, math or links). ` +
+        `Right-click an underlined word for suggestions. Words you added: ` +
+        `<span id="dcnt">${personalDict().size}</span> ` +
+        `<button class="dclear" data-dclear>Clear</button>`,
+    ) +
+    p('Auto-correct common typos while you type') +
+    segHtml('autocorrect', ON_OFF, onOff(acOn())) +
+    p(
+      `Only fixes everyday typos in normal text. Press Backspace right after a correction ` +
+        `to undo it.`,
+    ) +
+    p('Font of the Typst markup') +
+    segHtml('font', EFONTS, store.get('aau:efont') || 'default') +
+    p(
+      `Default is the monospace font. Atkinson Hyperlegible Mono is made to be easy to tell ` +
+        `letters apart, and OpenDyslexic is made for readers with dyslexia.`,
+    ) +
+    p('Preview follows your cursor') +
+    segHtml('follow', ON_OFF, onOff(store.get('aau:pvfollow') === 'on')) +
+    p(
+      `The preview scrolls to the text you are working on in the markup. There is also a ` +
+        `button for it above the preview.`,
+    ) +
+    p('Vim keys in the editor') +
+    segHtml('vim', ON_OFF, onOff(vimOn())) +
+    p(
+      `Normal, insert and visual modes with the usual Vim commands (:w is not needed, ` +
+        `everything saves by itself).`,
+    ) +
+    p('Pokes from your teammates') +
+    segHtml(
+      'pokes',
+      [
+        ['on', 'Allowed'],
+        ['off', 'Off'],
+      ],
+      onOff(!(me && me.noPoke)),
+    ) +
+    (me && me.admin
+      ? p('Administration') +
+        `<div class="row"><button data-adm="1">Admin tools…</button></div>`
+      : '') +
+    `<div class="row"><button data-r="x">Close</button></div>`
+  );
+}
+$('gear').onclick = () =>
+  modal((c, done) => {
+    c.innerHTML = settingsHtml();
+    c.querySelectorAll('[data-set]').forEach((b) => {
+      b.onclick = async () => {
+        const { set, v } = b.dataset;
+        try {
+          await SETTINGS[set](v);
+        } catch (x) {
+          return toast(x.message);
+        }
+        c.querySelectorAll(`[data-set=${set}]`).forEach((x) => x.classList.toggle('on', x === b));
       };
-    {
-      const vp = [...c.querySelectorAll('p.mm')].find((p) => /^Vim keys/.test(p.textContent));
-      if (vp) {
-        const cf = store.get('aau:efont') || 'default',
-          pf = store.get('aau:pvfollow') === 'on';
-        const w = document.createElement('div');
-        w.style.display = 'contents';
-        w.innerHTML =
-          `<p class="mm">Font of the Typst markup</p><div class="seg">` +
-          EFONTS.map(
-            ([k, l]) => `<button data-ef="${k}" class="${cf === k ? 'on' : ''}">${l}</button>`,
-          ).join('') +
-          `</div>` +
-          `<p class="mm">Default is the monospace font. Atkinson Hyperlegible Mono ` +
-          `is made to be easy to tell letters apart, and OpenDyslexic is made for readers ` +
-          `with dyslexia.</p><p class="mm">Preview follows your cursor</p>` +
-          `<div class="seg"><button data-pfo="on" class="${pf ? 'on' : ''}">On</button>` +
-          `<button data-pfo="off" class="${pf ? '' : 'on'}">Off</button></div>` +
-          `<p class="mm">The preview scrolls to the text you are working on in the ` +
-          `markup. There is also a button for it above the preview.</p>`;
-        vp.before(...w.childNodes);
-        c.querySelectorAll('[data-ef]').forEach(
-          (b) =>
-            (b.onclick = () => {
-              store.set('aau:efont', b.dataset.ef);
-              c.querySelectorAll('[data-ef]').forEach((x) => x.classList.toggle('on', x === b));
-              applyEFont();
-            }),
-        );
-        c.querySelectorAll('[data-pfo]').forEach(
-          (b) =>
-            (b.onclick = () => {
-              pvFollowSet(b.dataset.pfo === 'on');
-              c.querySelectorAll('[data-pfo]').forEach((x) => x.classList.toggle('on', x === b));
-            }),
-        );
-      }
-    }
+    });
+    c.querySelector('[data-dclear]').onclick = () => {
+      clearPersonal();
+      c.querySelector('#dcnt').textContent = '0';
+      toast('Your added words were cleared');
+    };
     const adm = c.querySelector('[data-adm]');
     if (adm)
       adm.onclick = () => {
         done(null);
         adminTools();
       };
-    c.querySelectorAll('[data-t]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          store.set('aau:theme', b.dataset.t);
-          applyTheme(b.dataset.t);
-          c.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b));
-        }),
-    );
     c.querySelector('[data-r=x]').onclick = () => done(null);
   });

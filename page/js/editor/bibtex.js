@@ -105,196 +105,173 @@ function bibEntry(type, key, v, fields) {
       .map(([k]) => '  ' + k + ' = {' + val(v[k]) + '}');
   return '@' + type + '{' + key + ',\n' + lines.join(',\n') + '\n}';
 }
+// Shows the buttons that fit the open file: tables and charts for .typ, references for .bib.
 function toolVis() {
-  const e = !!(proj && proj.canEdit),
-    a = active || '';
-  const t = $('tblbtn'),
-    ch = $('chartbtn'),
-    b = $('bibbtn');
-  if (t) t.style.display = e && /\.typ$/i.test(a) ? 'inline-flex' : 'none';
-  if (ch) ch.style.display = e && /\.typ$/i.test(a) ? 'inline-flex' : 'none';
-  if (b) b.style.display = e && /\.bib$/i.test(a) ? 'inline-flex' : 'none';
-}
-async function openBibHelper() {
-  if (!proj || !files) return;
-  if (!proj.canEdit) return toast('You only have view access to this project');
-  const bibs = [...files.keys()].filter((n) => /\.bib$/i.test(n)).sort();
-  if (bibs.includes(active)) {
-    bibs.splice(bibs.indexOf(active), 1);
-    bibs.unshift(active);
-  }
-  let kind = 'article',
-    vals = {},
-    key = '',
-    keyTouched = false,
-    bibTarget = '';
-  const hasBibLine = (() => {
-    const m = files.get(mainName());
-    return !!m && /bibliography\s*\(/.test(m.toString());
-  })();
-  const r = await modal((c, done) => {
-    c.classList.add('wide');
-    const T = () => BIBT[kind],
-      fieldsOf = () => T().f,
-      entryKey = () => key || bibKey(vals) || 'newref';
-    const draw = () => {
-      const tv = bibTarget || bibs[0] || 'refs.bib';
-      bibTarget = tv;
-      c.innerHTML =
-        `<b>Add a reference</b>` +
-        `<p class="mm">Pick the kind of source, fill in what you know and it is added ` +
-        `to your .bib file. Or paste a DOI to fill it in for you.</p>` +
-        `<div class="bibk">${Object.entries(BIBT)
-          .map(
-            ([k, t]) =>
-              `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${t.label}</button>`,
-          )
-          .join('')}</div>` +
-        `<div class="bibdoi">` +
-        `<input type="text" id="bibdoi" placeholder="Have a DOI? e.g. 10.1000/xyz123" autocomplete="off" ` +
-        `spellcheck="false"><button id="bibgo">Fill in</button></div>` +
-        `<div class="bibf">` +
-        fieldsOf()
-          .map(
-            ([k, l, p]) =>
-              `<label>${l}<input type="text" data-f="${k}" value="${esc(vals[k] || '')}" placeholder="${esc(p || '')}` +
-              `" autocomplete="off" spellcheck="false"></label>`,
-          )
-          .join('') +
-        `<label>Citation key<input type="text" id="bibkey" value="${esc(entryKey())}` +
-        `" autocomplete="off" spellcheck="false"></label></div>` +
-        `<div class="bibt"><div class="bibtd"><span>Add to</span>` +
-        ddHtml(
-          'bibtgt',
-          (bibs.length ? bibs : ['refs.bib']).map((n) => [n, n]),
-          tv,
-        ) +
-        `</div>` +
-        (hasBibLine
-          ? ''
-          : '<label class="te-chk">' +
-            '<input type="checkbox" id="bibline" checked> Also add <code>#bibliography</code> ' +
-            'to the main document</label>') +
-        `</div>` +
-        `<pre class="bibpre" id="bibpre"></pre><div class="row">` +
-        `<button data-r="x">Cancel</button>` +
-        `<button class="primary" data-r="ok">Add reference</button></div>`;
-      bind();
-      pre();
+  const edit = !!(proj && proj.canEdit),
+    show = (id, ending) => {
+      const b = $(id);
+      if (b) b.style.display = edit && ending.test(active || '') ? 'inline-flex' : 'none';
     };
-    const pre = () => {
-      const e = c.querySelector('#bibpre');
-      if (e) e.textContent = bibEntry(T().type, entryKey(), vals, fieldsOf());
+  show('tblbtn', /\.typ$/i);
+  show('chartbtn', /\.typ$/i);
+  show('bibbtn', /\.bib$/i);
+}
+// Puts entries at the end of a .bib file, with an empty line before them. Makes the file if needed.
+function appendBib(file, text) {
+  const t = files.get(file);
+  if (!t) return files.set(file, new Y.Text(text + '\n'));
+  const cur = t.toString();
+  t.insert(t.length, (cur && !cur.endsWith('\n') ? '\n' : '') + (cur ? '\n' : '') + text + '\n');
+}
+const printsBib = (t) => /bibliography\s*\(/.test(t.toString());
+// `key`, or with a letter after it (key2024a) when `bib` has an entry of that name
+function freeBibKey(key, bib) {
+  const taken = (k) =>
+    new RegExp('@\\w+\\s*\\{\\s*' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*,', 'i').test(
+      bib,
+    );
+  if (!taken(key)) return key;
+  const free = [...'abcdefghijklmnopqrstuvwxyz'].find((x) => !taken(key + x));
+  return key + (free || 'z');
+}
+
+// `w`: the window's state, see askReference; `key`: the citation key to show
+function bibHelperHtml(w, key) {
+  const kind = ([k, t]) =>
+    `<button data-k="${k}" class="${k === w.kind ? 'on' : ''}">${t.label}</button>`;
+  const field = ([k, label, hint]) =>
+    `<label>${label}<input type="text" data-f="${k}" value="${esc(w.vals[k] || '')}" ` +
+    `placeholder="${esc(hint || '')}" autocomplete="off" spellcheck="false"></label>`;
+  return (
+    `<b>Add a reference</b>` +
+    `<p class="mm">Pick the kind of source, fill in what you know and it is added ` +
+    `to your .bib file. Or paste a DOI to fill it in for you.</p>` +
+    `<div class="bibk">${Object.entries(BIBT).map(kind).join('')}</div>` +
+    `<div class="bibdoi"><input type="text" id="bibdoi" ` +
+    `placeholder="Have a DOI? e.g. 10.1000/xyz123" autocomplete="off" spellcheck="false">` +
+    `<button id="bibgo">Fill in</button></div>` +
+    `<div class="bibf">${BIBT[w.kind].f.map(field).join('')}` +
+    `<label>Citation key<input type="text" id="bibkey" value="${esc(key)}" ` +
+    `autocomplete="off" spellcheck="false"></label></div>` +
+    `<div class="bibt"><div class="bibtd"><span>Add to</span>` +
+    ddHtml(
+      'bibtgt',
+      w.bibs.map((n) => [n, n]),
+      w.file,
+    ) +
+    `</div>` +
+    (w.printed
+      ? ''
+      : `<label class="te-chk"><input type="checkbox" id="bibline" checked> Also add ` +
+        `<code>#bibliography</code> to the main document</label>`) +
+    `</div>` +
+    `<pre class="bibpre" id="bibpre"></pre><div class="row">` +
+    `<button data-r="x">Cancel</button>` +
+    `<button class="primary" data-r="ok">Add reference</button></div>`
+  );
+}
+
+// The window where you fill in a source. `bibs`: the .bib files to choose from, `printed`: whether
+// the main document prints a reference list. → { file, key, text, line: also print the list }
+function askReference(bibs, printed) {
+  const w = {
+    bibs,
+    printed,
+    file: bibs[0], // the .bib file to add it to
+    kind: 'article',
+    vals: {}, // the fields
+    key: '', // the citation key, when you typed one yourself
+  };
+  const keyOf = () => w.key || bibKey(w.vals) || 'newref',
+    textOf = () => bibEntry(BIBT[w.kind].type, keyOf(), w.vals, BIBT[w.kind].f);
+  return modal((c, done) => {
+    c.classList.add('wide');
+    const q = (sel) => c.querySelector(sel),
+      showCode = () => (q('#bibpre').textContent = textOf());
+    const draw = () => {
+      c.innerHTML = bibHelperHtml(w, keyOf());
+      bind();
+      showCode();
+    };
+    const lookUp = async () => {
+      const doi = q('#bibdoi').value.trim(),
+        btn = q('#bibgo');
+      if (!doi) return;
+      btn.disabled = true;
+      btn.textContent = 'Looking up…';
+      try {
+        const r = await api('GET', 'cite?doi=' + encodeURIComponent(doi));
+        w.kind = BIBT[r.type] ? r.type : 'misc';
+        w.vals = { ...r };
+        w.key = '';
+        draw();
+      } catch (e) {
+        toast(e.message);
+        btn.disabled = false;
+        btn.textContent = 'Fill in';
+      }
     };
     const bind = () => {
-      c.querySelector('[data-r=x]').onclick = () => done(null);
-      c.querySelectorAll('[data-k]').forEach(
-        (b) =>
-          (b.onclick = () => {
-            kind = b.dataset.k;
-            draw();
-          }),
-      );
-      c.querySelectorAll('[data-f]').forEach(
-        (i) =>
-          (i.oninput = () => {
-            vals[i.dataset.f] = i.value;
-            if (!keyTouched) {
-              const k = bibKey(vals);
-              if (k) {
-                key = '';
-                c.querySelector('#bibkey').value = k;
-              }
-            }
-            pre();
-          }),
-      );
-      c.querySelector('#bibkey').oninput = (e) => {
-        key = e.target.value.replace(/[^\w:.\-]/g, '');
-        keyTouched = !!key;
-        pre();
-      };
-      ddOn.bibtgt = (v) => {
-        bibTarget = v;
-        pre();
-      };
-      const go = async () => {
-        const d = c.querySelector('#bibdoi').value.trim();
-        if (!d) return;
-        const btn = c.querySelector('#bibgo');
-        btn.disabled = true;
-        btn.textContent = 'Looking up…';
-        try {
-          const r = await api('GET', 'cite?doi=' + encodeURIComponent(d));
-          kind = BIBT[r.type] ? r.type : 'misc';
-          vals = { ...r };
-          key = '';
-          keyTouched = false;
+      q('[data-r=x]').onclick = () => done(null);
+      c.querySelectorAll('[data-k]').forEach((b) => {
+        b.onclick = () => {
+          w.kind = b.dataset.k;
           draw();
-        } catch (e) {
-          toast(e.message);
-          btn.disabled = false;
-          btn.textContent = 'Fill in';
-        }
+        };
+      });
+      c.querySelectorAll('[data-f]').forEach((i) => {
+        i.oninput = () => {
+          w.vals[i.dataset.f] = i.value;
+          // the key follows the author and year, until you type one yourself
+          if (!w.key && bibKey(w.vals)) q('#bibkey').value = bibKey(w.vals);
+          showCode();
+        };
+      });
+      q('#bibkey').oninput = (e) => {
+        w.key = e.target.value.replace(/[^\w:.\-]/g, '');
+        showCode();
       };
-      c.querySelector('#bibgo').onclick = go;
-      c.querySelector('#bibdoi').onkeydown = (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          go();
-        }
+      ddOn.bibtgt = (v) => (w.file = v);
+      q('#bibgo').onclick = lookUp;
+      q('#bibdoi').onkeydown = (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        lookUp();
       };
-      c.querySelector('[data-r=ok]').onclick = () => {
-        const file = bibTarget,
-          bl = c.querySelector('#bibline');
-        if (!(vals.title || '').trim() && !(vals.author || '').trim())
+      q('[data-r=ok]').onclick = () => {
+        if (!(w.vals.title || '').trim() && !(w.vals.author || '').trim())
           return toast('Fill in at least a title or an author');
-        done({
-          file,
-          key: entryKey(),
-          text: bibEntry(T().type, entryKey(), vals, fieldsOf()),
-          line: !!(bl && bl.checked),
-        });
+        const line = q('#bibline');
+        done({ file: w.file, key: keyOf(), text: textOf(), line: !!(line && line.checked) });
       };
     };
     draw();
-    c.querySelector('[data-f]').focus();
+    q('[data-f]').focus();
   });
+}
+
+async function openBibHelper() {
+  if (!proj || !files) return;
+  if (!proj.canEdit) return toast('You only have view access to this project');
+  // the .bib files, the open one first
+  const bibs = [...files.keys()]
+    .filter((n) => /\.bib$/i.test(n))
+    .sort((a, b) => (b === active) - (a === active) || (a < b ? -1 : 1));
+  const main = files.get(mainName()),
+    r = await askReference(bibs.length ? bibs : ['refs.bib'], !!main && printsBib(main));
   if (!r || !files) return;
-  let k = r.key,
-    text = r.text;
-  const t = files.get(r.file),
-    cur = t ? t.toString() : '';
-  if (
-    new RegExp('@\\w+\\s*\\{\\s*' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*,', 'i').test(
-      cur,
-    )
-  ) {
-    let i = 0,
-      k2;
-    do {
-      k2 = k + String.fromCharCode(97 + i++);
-    } while (new RegExp('\\{\\s*' + k2 + '\\s*,', 'i').test(cur) && i < 26);
-    text = text.replace('{' + k + ',', '{' + k2 + ',');
-    k = k2;
-  }
+  const bib = files.get(r.file),
+    key = freeBibKey(r.key, bib ? bib.toString() : ''),
+    text = r.text.replace('{' + r.key + ',', '{' + key + ','),
+    list = `#bibliography("${r.file}")`;
   ydoc.transact(() => {
-    if (t)
-      t.insert(
-        t.length,
-        (cur && !cur.endsWith('\n') ? '\n' : '') + (cur ? '\n' : '') + text + '\n',
-      );
-    else files.set(r.file, new Y.Text(text + '\n'));
-    const mt = files.get(mainName());
-    if (r.line && mt && !/bibliography\s*\(/.test(mt.toString())) {
-      const ms = mt.toString();
-      mt.insert(mt.length, (ms.endsWith('\n') ? '' : '\n') + '\n#bibliography("' + r.file + '")\n');
-    }
+    appendBib(r.file, text);
+    const t = files.get(mainName());
+    if (r.line && t && !printsBib(t))
+      t.insert(t.length, (t.toString().endsWith('\n') ? '' : '\n') + `\n${list}\n`);
   });
   toast(
-    'Added. Cite it with @' +
-      k +
-      (r.line ? '' : ' (and make sure ' + mainName() + ' has #bibliography("' + r.file + '"))'),
+    `Added. Cite it with @${key}` + (r.line ? '' : ` (and make sure ${mainName()} has ${list})`),
   );
 }
 $('bibbtn').onclick = () => openBibHelper();

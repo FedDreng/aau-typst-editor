@@ -934,24 +934,6 @@ kbd {
   color: var(--muted);
   font-size: 11px;
 }
-#wslinks {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-}
-#wslinks[hidden] {
-  display: none;
-}
-#wslinks svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 /* the workspace's name at the top of the side bar: a button for switching to another team */
 .ws-scope .ws-ptxt {
   flex: 1;

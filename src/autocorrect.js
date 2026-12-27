@@ -1,3 +1,8 @@
+/*
+ * Finds the real text in a Typst file (not code, math or comments), and corrects
+ * typing mistakes in it while you write. spellcheck.js uses the same text.
+ */
+
 import { EditorView, Decoration, keymap } from '@codemirror/view';
 import { StateField } from '@codemirror/state';
 

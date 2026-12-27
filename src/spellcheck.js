@@ -1,3 +1,8 @@
+/*
+ * Spell check: the wavy lines under words that are not in the dictionary, and
+ * the suggestions for them. The checking happens in spell-worker.js.
+ */
+
 import { EditorView, Decoration, ViewPlugin } from '@codemirror/view';
 import { StateField, StateEffect } from '@codemirror/state';
 import { proseField } from './autocorrect.js';

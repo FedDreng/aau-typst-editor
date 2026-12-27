@@ -1,3 +1,8 @@
+/*
+ * Autocomplete: what the editor offers while you type Typst code (commands,
+ * their options, and the files, labels and references of the project).
+ */
+
 import { snippetCompletion as sc } from '@codemirror/autocomplete';
 const fn = (l, d, t) => sc(t, { label: l, detail: d, type: 'function', boost: 1 });
 const kw = (l, d, t) => sc(t, { label: l, detail: d, type: 'keyword' });

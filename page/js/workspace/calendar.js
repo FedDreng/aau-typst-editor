@@ -1001,167 +1001,154 @@ WS.register({
 });
 
 /* ---------- the calendar feed ---------- */
+// all time zones, or a few where the browser does not know them
+function timeZones() {
+  try {
+    return Intl.supportedValuesOf('timeZone');
+  } catch {
+    return ['Europe/Copenhagen', 'Europe/London', 'UTC', 'America/New_York', 'Asia/Tokyo'];
+  }
+}
+function myTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return 'UTC';
+  }
+}
+// `st`: the feed as the server knows it: { on, path, base }
+const feedUrl = (st) => (st.path ? (st.base || location.origin) + st.path : '');
+function feedOnHtml(st, tz) {
+  const url = feedUrl(st),
+    known = timeZones(),
+    zones = known.includes(tz) ? known : [tz, ...known];
+  const zone = (z) =>
+    `<option value="${esc(z)}"${z === tz ? ' selected' : ''}>` +
+    `${esc(z.replace(/_/g, ' '))}</option>`;
+  return (
+    `<div class="ws-sec2"><label>Your private link</label>` +
+    `<div class="ws-urlrow"><input type="text" readonly value="${esc(url)}` +
+    `" data-a="url" aria-label="Calendar feed link">` +
+    `<button type="button" class="wsbtn pri" data-a="copy">` +
+    `${wsIc('copy', 15)}Copy</button></div>` +
+    `<p class="ws-hint">Anyone with this link can see the titles and dates of ` +
+    `what is planned here, so treat it like a password. You can replace it at ` +
+    `any time.</p></div>` +
+    `<div class="ws-sec2"><label>Time zone of your plans</label>` +
+    `<div class="ws-pv"><select data-a="tz" aria-label="Time zone">` +
+    zones.map(zone).join('') +
+    `</select></div>` +
+    `<p class="ws-hint">Times in the workspace are wall-clock times. This tells ` +
+    `your calendar which time zone they belong to.</p></div>` +
+    `<div class="ws-sec2"><label>Add it to your calendar</label><div class="ws-how">` +
+    `<details open><summary>Google Calendar</summary><ol>` +
+    `<li>Open Google Calendar on a computer.</li>` +
+    `<li>Next to <b>Other calendars</b> choose <b>+</b>, then <b>From URL</b>.</li>` +
+    `<li>Paste the link and choose <b>Add calendar</b>.</li></ol>` +
+    `<p class="ws-hint">Google refreshes subscribed calendars by itself, usually ` +
+    `within a few hours and sometimes up to a day. It cannot be forced.</p>` +
+    `</details>` +
+    `<details><summary>Apple Calendar</summary><ol>` +
+    `<li>Choose <b>File</b>, then <b>New Calendar Subscription</b>.</li>` +
+    `<li>Paste the link and choose <b>Subscribe</b>.</li></ol></details>` +
+    `<details><summary>Outlook</summary><ol>` +
+    `<li>Choose <b>Add calendar</b>, then <b>Subscribe from web</b>.</li>` +
+    `<li>Paste the link and choose <b>Import</b>.</li></ol></details></div>` +
+    `</div>` +
+    `<div class="ws-foot2"><a class="wsbtn" href="${esc(st.path)}" download="workspace.ics">` +
+    `${wsIc('download', 15)}Download .ics file</a><span class="sp"></span>` +
+    `<button type="button" class="wsbtn" data-a="regen">${wsIc('repeat', 15)}` +
+    `New link</button><button type="button" class="wsbtn dg" data-a="off">` +
+    `${wsIc('off', 15)}Turn off</button></div>`
+  );
+}
+const FEED_OFF =
+  `<div class="ws-empty2">${wsIc('rss', 28)}<b>The feed is off</b>` +
+  `<p>Turn it on to get a private link that Google Calendar, Apple Calendar ` +
+  `and Outlook can subscribe to.</p>` +
+  `<button type="button" class="wsbtn pri" data-a="on">Turn on the calendar ` +
+  `feed</button></div>`;
+const feedHtml = (st, tz) =>
+  `<div class="ws-dh"><span class="ws-kind">${wsIc('rss', 16)}` +
+  `Calendar feed</span><span class="sp"></span>` +
+  `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
+  `${wsIc('x')}</button></div>` +
+  `<div class="ws-db" style="display:block;overflow:auto;padding:18px 22px 22px">` +
+  `<p class="ws-lead">Show this project's deadlines, milestones and events ` +
+  `in your own calendar app. It is a one-way feed: changes you make here appear ` +
+  `in your calendar, nothing flows back.</p>` +
+  `${st.on ? feedOnHtml(st, tz) : FEED_OFF}</div>`;
 async function wsFeedDialog() {
   if (!proj) return;
   if (!proj.canEdit) {
     toast('Only people who can edit this project can manage its calendar feed');
     return;
   }
+  const path = 'cal/' + encodeURIComponent(proj.code);
   let st;
   try {
-    st = await api('GET', 'cal/' + encodeURIComponent(proj.code));
+    st = await api('GET', path);
   } catch (e) {
     toast(e.message || 'Could not load the calendar feed');
     return;
   }
   return wsDlg((c, done) => {
-    const zones = (() => {
+    const draw = () => (c.innerHTML = feedHtml(st, WSD.cfg().tz || myTimeZone()));
+    // asks the server to change the feed, and shows how it is then
+    const change = async (action) => {
       try {
-        return Intl.supportedValuesOf('timeZone');
-      } catch {
-        return ['Europe/Copenhagen', 'Europe/London', 'UTC', 'America/New_York', 'Asia/Tokyo'];
-      }
-    })();
-    const guess = (() => {
-      try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone;
-      } catch {
-        return 'UTC';
-      }
-    })();
-    const url = () => (st.path ? (st.base || location.origin) + st.path : '');
-    const draw = () => {
-      const tz = WSD.cfg().tz || guess,
-        on = !!st.on,
-        u = url();
-      c.innerHTML =
-        `<div class="ws-dh"><span class="ws-kind">${wsIc('rss', 16)}` +
-        `Calendar feed</span><span class="sp"></span>` +
-        `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
-        `${wsIc('x')}</button></div>` +
-        `<div class="ws-db" style="display:block;overflow:auto;padding:18px 22px 22px">` +
-        `<p class="ws-lead">Show this project's deadlines, milestones and events ` +
-        `in your own calendar app. It is a one-way feed: changes you make here appear ` +
-        `in your calendar, nothing flows back.</p>` +
-        (on
-          ? `<div class="ws-sec2"><label>Your private link</label>` +
-            `<div class="ws-urlrow"><input type="text" readonly value="${esc(u)}` +
-            `" data-a="url" aria-label="Calendar feed link">` +
-            `<button type="button" class="wsbtn pri" data-a="copy">` +
-            `${wsIc('copy', 15)}Copy</button></div>` +
-            `<p class="ws-hint">Anyone with this link can see the titles and dates of ` +
-            `what is planned here, so treat it like a password. You can replace it at ` +
-            `any time.</p></div>` +
-            `<div class="ws-sec2"><label>Time zone of your plans</label>` +
-            `<div class="ws-pv"><select data-a="tz" aria-label="Time zone">` +
-            (zones.includes(tz) ? zones : [tz, ...zones])
-              .map(
-                (z) =>
-                  `<option value="${esc(z)}"${z === tz ? ' selected' : ''}>` +
-                  `${esc(z.replace(/_/g, ' '))}</option>`,
-              )
-              .join('') +
-            `</select></div>` +
-            `<p class="ws-hint">Times in the workspace are wall-clock times. This tells ` +
-            `your calendar which time zone they belong to.</p></div>` +
-            `<div class="ws-sec2"><label>Add it to your calendar</label><div class="ws-how">` +
-            `<details open><summary>Google Calendar</summary><ol>` +
-            `<li>Open Google Calendar on a computer.</li>` +
-            `<li>Next to <b>Other calendars</b> choose <b>+</b>, then <b>From URL</b>.</li>` +
-            `<li>Paste the link and choose <b>Add calendar</b>.</li></ol>` +
-            `<p class="ws-hint">Google refreshes subscribed calendars by itself, usually ` +
-            `within a few hours and sometimes up to a day. It cannot be forced.</p>` +
-            `</details>` +
-            `<details><summary>Apple Calendar</summary><ol>` +
-            `<li>Choose <b>File</b>, then <b>New Calendar Subscription</b>.</li>` +
-            `<li>Paste the link and choose <b>Subscribe</b>.</li></ol></details>` +
-            `<details><summary>Outlook</summary><ol>` +
-            `<li>Choose <b>Add calendar</b>, then <b>Subscribe from web</b>.</li>` +
-            `<li>Paste the link and choose <b>Import</b>.</li></ol></details></div>` +
-            `</div>` +
-            `<div class="ws-foot2"><a class="wsbtn" href="${esc(st.path)}" download="workspace.ics">` +
-            `${wsIc('download', 15)}Download .ics file</a><span class="sp"></span>` +
-            `<button type="button" class="wsbtn" data-a="regen">${wsIc('repeat', 15)}` +
-            `New link</button><button type="button" class="wsbtn dg" data-a="off">` +
-            `${wsIc('off', 15)}Turn off</button></div>`
-          : `<div class="ws-empty2">${wsIc('rss', 28)}<b>The feed is off</b>` +
-            `<p>Turn it on to get a private link that Google Calendar, Apple Calendar ` +
-            `and Outlook can subscribe to.</p>` +
-            `<button type="button" class="wsbtn pri" data-a="on">Turn on the calendar ` +
-            `feed</button></div>`) +
-        `</div>`;
-    };
-    const call = async (a) => {
-      try {
-        st = await api('POST', 'cal/' + encodeURIComponent(proj.code), { action: a });
+        st = await api('POST', path, { action });
       } catch (e) {
-        toast(e.message || 'That did not work');
-        return false;
+        return toast(e.message || 'That did not work');
       }
-      return true;
+      draw();
     };
-    c.addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-a]');
-      if (!b) return;
-      const a = b.dataset.a;
-      if (a === 'close') return done(null);
-      if (a === 'url') {
-        b.select && b.select();
-        return;
-      }
-      if (a === 'on') {
-        if (!WSD.cfg().tz) WSD.setCfg({ tz: guess });
-        if (await call('enable')) draw();
-        return;
-      }
-      if (a === 'copy') {
-        const u = url();
+    const acts = {
+      close: () => done(null),
+      url: (field) => field.select(),
+      on() {
+        if (!WSD.cfg().tz) WSD.setCfg({ tz: myTimeZone() });
+        return change('enable');
+      },
+      async copy() {
         try {
-          await navigator.clipboard.writeText(u);
+          await navigator.clipboard.writeText(feedUrl(st));
           toast('Link copied');
         } catch {
-          const i = c.querySelector('input[data-a=url]');
-          if (i) {
-            i.focus();
-            i.select();
-            toast('Press Ctrl+C to copy the link');
-          }
+          const field = c.querySelector('input[data-a=url]');
+          field.focus();
+          field.select();
+          toast('Press Ctrl+C to copy the link');
         }
-        return;
-      }
-      if (a === 'regen') {
-        if (
-          (await askConfirm(
-            'Create a new link?',
-            'The old link stops working. Calendars that use it will need the new one.',
-            { ok: 'Create new link' },
-          )) &&
-          (await call('regen'))
-        )
-          draw();
-        return;
-      }
-      if (a === 'off') {
-        if (
-          (await askConfirm(
-            'Turn off the feed?',
-            'The link stops working. You can turn it on again later with a new link.',
-            { ok: 'Turn off', danger: true },
-          )) &&
-          (await call('off'))
-        )
-          draw();
-        return;
-      }
+      },
+      async regen() {
+        const sure = await askConfirm(
+          'Create a new link?',
+          'The old link stops working. Calendars that use it will need the new one.',
+          { ok: 'Create new link' },
+        );
+        if (sure) await change('regen');
+      },
+      async off() {
+        const sure = await askConfirm(
+          'Turn off the feed?',
+          'The link stops working. You can turn it on again later with a new link.',
+          { ok: 'Turn off', danger: true },
+        );
+        if (sure) await change('off');
+      },
+    };
+    c.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-a]');
+      if (b && acts[b.dataset.a]) acts[b.dataset.a](b);
     });
     c.addEventListener('focusin', (e) => {
       if (e.target.matches && e.target.matches('input[data-a=url]')) e.target.select();
     });
     c.addEventListener('change', (e) => {
-      if (e.target.dataset.a === 'tz') {
-        WSD.setCfg({ tz: e.target.value });
-        toast('Time zone saved');
-      }
+      if (e.target.dataset.a !== 'tz') return;
+      WSD.setCfg({ tz: e.target.value });
+      toast('Time zone saved');
     });
     draw();
   }, 'ws-itemdlg ws-narrow');

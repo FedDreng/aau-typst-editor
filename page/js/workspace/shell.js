@@ -1,7 +1,7 @@
 /*
  * The workspace shell (WS): the views and the tab bar, keyboard shortcuts
- * (Ctrl/Alt+1..8, Ctrl+Tab, Ctrl+K), recently opened projects, the projects of
- * the home page or team, and the workspace side bar.
+ * (Ctrl/Alt+1..8, Ctrl+Tab, Ctrl+K), the projects of the home page or team, and
+ * the workspace side bar.
  */
 
 const WS = {
@@ -16,7 +16,6 @@ const WS = {
     this.views[v.id] = v;
   },
   canEdit: () => !!(proj && proj.canEdit),
-  isWs: () => !!(proj && proj.ws),
   visible() {
     return proj && proj.ws ? WS_VIEWS.map((v) => v[0]) : [];
   },
@@ -447,21 +446,20 @@ document.addEventListener(
   true,
 );
 
-/* ---------- recent projects (for the switcher and the palette) ---------- */
-function wsRecentAdd() {
-  try {
-    const list = JSON.parse(store.get('aau:recent') || '[]').filter((r) => r.i !== proj.id);
-    list.unshift({ c: proj.code, i: proj.id, t: proj.title, tm: proj.team || '' });
-    store.set('aau:recent', JSON.stringify(list.slice(0, 14)));
-  } catch {}
+/* the header of a workspace: no share / download / git, the tabs and the gear of the home page
+   instead */
+function wsChrome() {
+  const ws = mode === 'editor' && !!proj && !!proj.ws;
+  if (ws)
+    for (const i of ['share', 'dlwrap', 'back', 'hsep', 'htitle', 'gitwrap']) {
+      const e = $(i);
+      if (e) e.style.display = 'none';
+    }
+  // your own picture is in the corner already, so the gear stays where it is on the Projects page
+  if (ws) $('gear').style.display = 'inline-flex';
+  document.body.classList.toggle('wsHome', ws);
+  WS.renderTabs();
 }
-const wsRecent = () => {
-  try {
-    return JSON.parse(store.get('aau:recent') || '[]');
-  } catch {
-    return [];
-  }
-};
 
 /* ---------- the projects of the home page / team (for links from tasks and the canvas, and the
    sidebar) ---------- */
@@ -598,102 +596,93 @@ async function wsScopeMenu(anchor) {
   setScope(code);
   openWorkspace(WS.tab || 'canvas');
 }
+/* ---------- the side bar ---------- */
+// the team this workspace belongs to, from whichever list has it (null: your own, or not known yet)
+function wsSideTeam() {
+  if (!proj.team) return null;
+  const known = [typeof dd !== 'undefined' && dd && dd.team, wsTeamInfo, ...(wsTeams || [])];
+  return known.find((t) => t && t.code === proj.team) || null;
+}
+// The workspace you are in. A click opens the list of your other workspaces (wsScopeMenu).
+function wsScopeHtml() {
+  const t = wsSideTeam(),
+    letter = ((me && me.name) || '?').trim().slice(0, 1).toUpperCase();
+  let icon, name, about;
+  if (t) [icon, name, about] = [teamAvatarHtml(t, 32), esc(t.name), 'Team workspace'];
+  else {
+    icon = `<span class="ws-pico">${esc(letter)}</span>`;
+    [name, about] = proj.team
+      ? ['Team workspace', 'Shared with the team']
+      : ['My workspace', 'Only you can see this'];
+  }
+  return (
+    `<button type="button" class="ws-proj ws-scope" data-wsa="scope" aria-haspopup="menu" ` +
+    `title="Switch to another team's workspace">${icon}` +
+    `<span class="ws-ptxt"><b>${name}</b><small>${about}</small></span>` +
+    `${wsIc('chev', 16, 'ws-scv')}</button>`
+  );
+}
+const WS_SIDE_PROJECTS = 40; // so many show; the rest are one click away
+function wsSideProjectsHtml() {
+  const all = wsProjects();
+  if (all === null) return '<p class="ws-none">Loading…</p>';
+  if (!all.length) return '<p class="ws-none">No projects here yet.</p>';
+  const row = (p) =>
+    `<button type="button" class="ws-row" draggable="true" data-wsa="open-proj" ` +
+    `data-c="${esc(p.code)}" data-t="${esc(p.title)}" title="Open ${esc(p.title)}">` +
+    `${wsIc('docs', 16, 'ws-ri')}<span class="ws-rt">${esc(p.title || 'Untitled')}</span></button>`;
+  return (
+    all.slice(0, WS_SIDE_PROJECTS).map(row).join('') +
+    (all.length > WS_SIDE_PROJECTS
+      ? `<button type="button" class="ws-row dim" data-wsa="all-proj">` +
+        `<span class="ws-rt">All ${all.length} projects…</span></button>`
+      : '')
+  );
+}
+function wsComingUpHtml() {
+  if (!WS.synced) return '<p class="ws-none">Loading…</p>';
+  const hueOf = (e) => {
+    if (e.k === 'ev') return e.item.h ?? 212;
+    return e.k === 'ms' ? 275 : ((WSD.col(e.item.col) || {}).h ?? -1);
+  };
+  const row = (e) =>
+    `<button type="button" class="ws-row" data-wsa="open-item" data-id="${esc(e.id)}">` +
+    `<i class="ws-dot ws-tone" style="${wsTone(hueOf(e))}"></i>` +
+    `<span class="ws-rt">${esc(e.title || '(untitled)')}</span>` +
+    `<small class="${e.late ? 'late' : ''}">${e.late ? 'Overdue' : esc(wsRel(e.s))}</small>` +
+    `</button>`;
+  return (
+    WSD.upcoming(8).map(row).join('') ||
+    '<p class="ws-none">Nothing scheduled. Give a task a date, or add an event, ' +
+      'and it shows up here.</p>'
+  );
+}
 function wsRenderSide() {
   const el = $('wside');
   if (!el || !proj || !proj.ws || $('wsroot').hidden) return;
-  const st = el.scrollTop,
-    up = WSD.upcoming(8),
-    can = WS.canEdit(),
-    projs = wsProjects();
-  const row = (e) => {
-    const c =
-      e.k === 'ev'
-        ? e.item.h == null
-          ? 212
-          : e.item.h
-        : e.k === 'ms'
-          ? 275
-          : (WSD.col(e.item.col) || {}).h;
-    const late = e.late;
-    return (
-      `<button type="button" class="ws-row" data-wsa="open-item" data-id="${esc(e.id)}">` +
-      `<i class="ws-dot ws-tone" style="${wsTone(c == null ? -1 : c)}"></i>` +
-      `<span class="ws-rt">${esc(e.title || '(untitled)')}</span><small class="${late ? 'late' : ''}">` +
-      `${late ? 'Overdue' : esc(wsRel(e.s))}</small></button>`
-    );
-  };
-  const tm = proj.team
-    ? typeof dd !== 'undefined' && dd && dd.team && dd.team.code === proj.team
-      ? dd.team
-      : wsTeamInfo && wsTeamInfo.code === proj.team
-        ? wsTeamInfo
-        : (wsTeams || []).find((t) => t.code === proj.team) || null
-    : null;
-  // the workspace you are in; a click opens the list of your other workspaces (wsScopeMenu)
-  const head =
-    `<button type="button" class="ws-proj ws-scope" data-wsa="scope" aria-haspopup="menu" ` +
-    `title="Switch to another team's workspace">` +
-    (tm
-      ? `${teamAvatarHtml(tm, 32)}` +
-        `<span class="ws-ptxt"><b>${esc(tm.name)}</b><small>Team workspace</small></span>`
-      : `<span class="ws-pico">` +
-        esc(((me && me.name) || '?').trim().slice(0, 1).toUpperCase()) +
-        `</span><span class="ws-ptxt"><b>` +
-        (proj.team ? 'Team workspace' : 'My workspace') +
-        `</b><small>` +
-        (proj.team ? 'Shared with the team' : 'Only you can see this') +
-        `</small></span>`) +
-    `${wsIc('chev', 16, 'ws-scv')}</button>`;
-  const pl =
-    projs === null
-      ? '<p class="ws-none">Loading…</p>'
-      : projs.length
-        ? projs
-            .slice(0, 40)
-            .map(
-              (p) =>
-                `<button type="button" class="ws-row" draggable="true" data-wsa="open-proj" data-c="${esc(p.code)}" data-t="` +
-                `${esc(p.title)}" title="Open ${esc(p.title)}">` +
-                `${wsIc('docs', 16, 'ws-ri')}<span class="ws-rt">` +
-                `${esc(p.title || 'Untitled')}</span></button>`,
-            )
-            .join('') +
-          (projs.length > 40
-            ? `<button type="button" class="ws-row dim" data-wsa="all-proj">` +
-              `<span class="ws-rt">All ${projs.length} projects…</span></button>`
-            : '')
-        : '<p class="ws-none">No projects here yet.</p>';
+  const scrolled = el.scrollTop,
+    add = (a, name) =>
+      `<button type="button" data-wsa="${a}">${wsIc('plus', 15)}${name}</button>`;
   el.innerHTML =
-    head +
-    (can
-      ? `<div class="ws-new"><button type="button" data-wsa="new-task">` +
-        `${wsIc('plus', 15)}Task</button>` +
-        `<button type="button" data-wsa="new-note">${wsIc('plus', 15)}` +
-        `Note</button><button type="button" data-wsa="new-event">` +
-        `${wsIc('plus', 15)}Event</button></div>`
+    wsScopeHtml() +
+    (WS.canEdit()
+      ? `<div class="ws-new">${add('new-task', 'Task')}${add('new-note', 'Note')}` +
+        `${add('new-event', 'Event')}</div>`
       : '') +
     `<button type="button" class="ws-standup" data-wsa="standup"` +
     `${WS.synced ? '' : ' disabled'}><span class="ws-standi">` +
     `${wsIc('play', 14)}</span><span class="ws-ptxt">` +
-    `<b>Start the stand-up</b><small>Today's tasks as slides</small></span>` +
-    `</button>` +
+    `<b>Start the stand-up</b><small>Today's tasks as slides</small></span></button>` +
     `<div class="ws-sec"><div class="ws-st"><span>Projects</span>` +
-    `<button type="button" class="ws-ib" data-wsa="all-proj" title="All projects" aria-label="All projects">` +
-    `${wsIc('projects', 16)}</button></div>${pl}</div>` +
-    `<div class="ws-sec"><div class="ws-st"><span>Coming up</span></div>` +
-    (!WS.synced
-      ? '<p class="ws-none">Loading…</p>'
-      : up.length
-        ? up.map(row).join('')
-        : '<p class="ws-none">Nothing scheduled. Give a task a date, or add an event, ' +
-          'and it shows up here.</p>') +
-    `</div>` +
+    `<button type="button" class="ws-ib" data-wsa="all-proj" title="All projects" ` +
+    `aria-label="All projects">${wsIc('projects', 16)}</button></div>` +
+    `${wsSideProjectsHtml()}</div>` +
+    `<div class="ws-sec"><div class="ws-st"><span>Coming up</span></div>${wsComingUpHtml()}</div>` +
     `<div class="ws-foot"><button type="button" data-wsa="feed">` +
     `${wsIc('rss', 15)}Calendar feed</button>` +
-    `<button type="button" data-wsa="keys">${wsIc('kbd', 15)}` +
-    `Shortcuts</button></div>`;
-  el.scrollTop = st;
-  if (typeof fillAvatars === 'function') fillAvatars(el);
+    `<button type="button" data-wsa="keys">${wsIc('kbd', 15)}Shortcuts</button></div>`;
+  el.scrollTop = scrolled;
+  fillAvatars(el);
 }
 $('wside').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-wsa]');
@@ -718,22 +707,6 @@ $('wside').addEventListener('dragstart', (e) => {
   e.dataTransfer.setData('text/plain', r.dataset.t || '');
   e.dataTransfer.effectAllowed = 'copy';
 });
-async function wsSwitchProject(anchor) {
-  const projs = wsProjects() || [];
-  const v = await wsMenu(
-    anchor,
-    [
-      { hdr: 1, t: 'Projects' },
-      ...projs.map((r) => ({ v: r.code, t: r.title, ic: 'docs' })),
-      ...(projs.length ? [] : [{ hdr: 1, t: 'No projects here yet' }]),
-      { sep: 1 },
-      { v: '__all', t: 'All projects…', ic: 'grid' },
-    ],
-    { w: 260, search: projs.length > 6 },
-  );
-  if (v === '__all') showDash();
-  else if (v) openProject(v).catch((x) => toast(x.message));
-}
 /* quick create from anywhere */
 function wsNew(kind, preset) {
   if (!WS.canEdit()) return toast('You can only look at this workspace');

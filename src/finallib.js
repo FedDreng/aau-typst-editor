@@ -695,144 +695,119 @@
     contact: 'contact',
     copyright: 'copyright',
   };
+  // The title page: "Key: value" lines at the top, and more lines of a value under them. Puts them
+  // in `doc`. → the line after it
+  function fountainTitlePage(lines, i, doc) {
+    const first =
+      /^(title|credit|authors?|source|draft date|date|contact|copyright|notes|revision|draft)\s*:/i;
+    if (i >= lines.length || !first.test(lines[i])) return i;
+    const add = (f, v, between) => {
+      if (f === 'title') doc.title += (doc.title && between ? ' ' : '') + v;
+      else if (f) doc.meta[f] = (doc.meta[f] || '') + (doc.meta[f] && between ? '\n' : '') + v;
+    };
+    let key = null;
+    for (; i < lines.length && lines[i].trim(); i++) {
+      const m = /^([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$/.exec(lines[i]);
+      if (m) {
+        key = FOUNTAIN_KEYS[m[1].toLowerCase()];
+        if (key === 'title') doc.title = '';
+        else if (key) doc.meta[key] = '';
+        add(key, m[2].trim(), false);
+      } else add(key, lines[i].trim(), true);
+    }
+    return i;
+  }
+  // A scene heading: "INT. KITCHEN #12#", or anything after a "."
+  function fountainScene(s) {
+    let x = s[0] === '.' ? s.slice(1).trim() : s;
+    const num = /\s#([\w.\-]+)#\s*$/.exec(x);
+    if (num) x = x.slice(0, num.index).trim();
+    return num ? { t: 'scene', x, n: num[1] } : { t: 'scene', x };
+  }
+  // A character's name (`s`) and the lines under it: what they say, and (how). → blocks
+  function fountainSpeech(s, lines) {
+    let name = s[0] === '@' ? s.slice(1).trim() : s;
+    const dual = /\^$/.test(name); // at the same time as the one before
+    if (dual) name = name.slice(0, -1).trim();
+    const out = [dual ? { t: 'character', x: name, dual } : { t: 'character', x: name }];
+    for (const l of lines) {
+      const last = out[out.length - 1];
+      if (/^\(.*\)$/.test(l)) out.push({ t: 'paren', x: l });
+      else if (last.t === 'dialogue') last.x += ' ' + l;
+      else out.push({ t: 'dialogue', x: l });
+    }
+    return out;
+  }
+  // Fountain's markup is *italic* **bold** _underline_ with \ before a sign that is only itself,
+  // which is also what .final uses, so the text is kept as it is.
   function fromFountain(src) {
-    let t = String(src)
-      .replace(/^﻿/, '')
+    const lines = String(src)
+      .replace(/^\ufeff/, '')
       .replace(/\r\n?/g, '\n')
       .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\[\[[\s\S]*?\]\]/g, '');
-    const lines = t.split('\n');
-    const doc = newDoc({ title: '', meta: { credit: '', author: '' } });
-    doc.blocks = [];
-    let i = 0;
-    while (i < lines.length && !lines[i].trim()) i++;
-    if (
-      i < lines.length &&
-      /^(title|credit|authors?|source|draft date|date|contact|copyright|notes|revision|draft)\s*:/i.test(
-        lines[i],
-      )
-    ) {
-      let key = null;
-      while (i < lines.length && lines[i].trim()) {
-        const m = /^([A-Za-z ]+?)\s*:\s*(.*)$/.exec(lines[i]);
-        if (m && !/^\s/.test(lines[i])) {
-          key = m[1].toLowerCase();
-          const f = FOUNTAIN_KEYS[key];
-          if (f === 'title') doc.title = m[2].trim();
-          else if (f) doc.meta[f] = m[2].trim();
-        } else if (key) {
-          const f = FOUNTAIN_KEYS[key],
-            v = lines[i].trim();
-          if (f === 'title') doc.title += (doc.title ? ' ' : '') + v;
-          else if (f) doc.meta[f] += (doc.meta[f] ? '\n' : '') + v;
-        }
-        i++;
-      }
-    }
-    const out = doc.blocks;
-    let syn = '',
-      m;
+      .replace(/\[\[[\s\S]*?\]\]/g, '')
+      .split('\n');
+    const doc = newDoc({ title: '', meta: { credit: '', author: '' } }),
+      out = (doc.blocks = []);
     const blank = (k) => k < 0 || k >= lines.length || !lines[k].trim();
+    // the lines from `k` to the next empty one
+    const upToBlank = (k) => {
+      let end = k;
+      while (!blank(end)) end++;
+      return lines.slice(k, end);
+    };
     const sceneRe = /^(INT|EXT|EST|INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|I\s*\/\s*E)[. ]/i;
-    for (; i < lines.length;) {
-      const raw = lines[i],
-        s = raw.trim();
-      if (!s) {
-        i++;
-        continue;
-      }
-      if (/^={3,}$/.test(s)) {
-        i++;
-        continue;
-      }
-      if ((m = /^(#{1,6})\s+(.*\S)\s*$/.exec(s))) {
+    let i = 0,
+      syn = '', // the summary (= lines) for the next scene
+      m;
+    while (i < lines.length && blank(i)) i++;
+    i = fountainTitlePage(lines, i, doc);
+    while (i < lines.length) {
+      const s = lines[i].trim(),
+        alone = blank(i - 1); // the first line after an empty one
+      if (!s || /^={3,}$/.test(s)) {
+        i++; // an empty line, or a page break
+      } else if ((m = /^(#{1,6})\s+(.*\S)\s*$/.exec(s))) {
         out.push({ t: 'doc', x: '', ti: m[2].trim(), lv: m[1].length - 1, id: newId() });
         i++;
-        continue;
-      }
-      if (/^=(?!=)/.test(s)) {
+      } else if (/^=(?!=)/.test(s)) {
         syn += (syn ? ' ' : '') + s.replace(/^=\s*/, '');
         i++;
-        continue;
-      }
-      const prevBlank = blank(i - 1);
-      if (prevBlank && ((s[0] === '.' && s[1] !== '.') || sceneRe.test(s))) {
-        let x = s[0] === '.' ? s.slice(1).trim() : s,
-          num = '';
-        if ((m = /\s#([\w.\-]+)#\s*$/.exec(x))) {
-          num = m[1];
-          x = x.slice(0, m.index).trim();
-        }
-        const b = { t: 'scene', x: escapeFromFountain(x) };
-        if (num) b.n = num;
-        if (syn) {
-          b.syn = syn;
-          syn = '';
-        }
-        out.push(b);
+      } else if (alone && ((s[0] === '.' && s[1] !== '.') || sceneRe.test(s))) {
+        const scene = fountainScene(s);
+        if (syn) scene.syn = syn;
+        syn = '';
+        out.push(scene);
         i++;
-        continue;
-      }
-      if (/^>\s*.*\s*<$/.test(s)) {
-        out.push({
-          t: 'center',
-          x: escapeFromFountain(s.replace(/^>\s*/, '').replace(/\s*<$/, '')),
-        });
+      } else if (/^>\s*.*\s*<$/.test(s)) {
+        out.push({ t: 'center', x: s.replace(/^>\s*/, '').replace(/\s*<$/, '') });
         i++;
-        continue;
-      }
-      if (s[0] === '>' || (prevBlank && blank(i + 1) && /^[A-Z0-9 .'’()\-/]+TO:$/.test(s))) {
-        out.push({ t: 'transition', x: escapeFromFountain(s[0] === '>' ? s.slice(1).trim() : s) });
+      } else if (s[0] === '>' || (alone && blank(i + 1) && /^[A-Z0-9 .'’()\-/]+TO:$/.test(s))) {
+        out.push({ t: 'transition', x: s[0] === '>' ? s.slice(1).trim() : s });
         i++;
-        continue;
-      }
-      const forcedChar = s[0] === '@';
-      if (
-        prevBlank &&
+      } else if (
+        alone &&
         !blank(i + 1) &&
-        (forcedChar || (s === s.toUpperCase() && /[A-Z]/.test(s) && !/^\(/.test(s)))
+        (s[0] === '@' || (s === s.toUpperCase() && /[A-Z]/.test(s) && s[0] !== '('))
       ) {
-        let name = forcedChar ? s.slice(1).trim() : s,
-          dual = false;
-        if (/\^$/.test(name)) {
-          dual = true;
-          name = name.slice(0, -1).trim();
-        }
-        const cb = { t: 'character', x: escapeFromFountain(name) };
-        if (dual) cb.dual = true;
-        out.push(cb);
-        i++;
-        let dl = [];
-        const flushD = () => {
-          if (dl.length) {
-            out.push({ t: 'dialogue', x: dl.join(' ') });
-            dl = [];
-          }
-        };
-        while (i < lines.length && lines[i].trim() !== '') {
-          const l = lines[i].trim();
-          if (/^\(.*\)$/.test(l)) {
-            flushD();
-            out.push({ t: 'paren', x: escapeFromFountain(l) });
-          } else dl.push(escapeFromFountain(l));
-          i++;
-        }
-        flushD();
-        continue;
+        const speech = upToBlank(i + 1);
+        out.push(
+          ...fountainSpeech(
+            s,
+            speech.map((l) => l.trim()),
+          ),
+        );
+        i += 1 + speech.length;
+      } else {
+        const para = upToBlank(i);
+        const tidy = (l) => l.replace(/^!/, '').replace(/\s+$/, '').replace(/^\t+/, '');
+        out.push({ t: 'action', x: para.map(tidy).join('\n') });
+        i += para.length;
       }
-      const para = [];
-      while (i < lines.length && lines[i].trim() !== '') {
-        para.push(lines[i].replace(/^!/, '').replace(/\s+$/, '').replace(/^\t+/, ''));
-        i++;
-      }
-      out.push({ t: 'action', x: para.map(escapeFromFountain).join('\n') });
     }
-    // Fountain's markup is already *italic* **bold** _underline_, which is also what .final uses,
-    // so the text is kept as it is
     if (!out.length) out.push({ t: 'action', x: '' });
     return doc;
   }
-  const escapeFromFountain = (x) => x; // same emphasis syntax and the same backslash escapes
   // Fountain has no highlighter: the colours are left out, and { needs no backslash there
   const fountainText = (x) =>
     stringifyRuns(parseRuns(x).map((r) => Object.assign({}, r, { h: '' }))).replace(/\\\{/g, '{');

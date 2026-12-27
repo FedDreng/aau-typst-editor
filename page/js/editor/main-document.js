@@ -6,8 +6,6 @@
  * auto-correct.
  */
 
-const PIN_SVG =
-  '<svg viewBox="0 0 24 24"><path d="M12 17v4M8.5 3.5h7l-1 6 3 3.5h-12l3-3.5z"/></svg>';
 let localPrev = null;
 function mainName() {
   if (!files) return 'main.typ';

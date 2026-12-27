@@ -3,6 +3,121 @@
  * Also the cheat sheet of keyboard shortcuts.
  */
 
+/* Everything here is a list of { t: name, sub: what it is, ic: icon, run() }, and maybe `k` (its
+   keys) and `w` (the words to search in, when that is more than the name). */
+function palCommands() {
+  const c = WS_VIEWS.filter((v) => WS.visible().includes(v[0])).map(([id, t]) => ({
+    t: 'Go to ' + t,
+    sub: 'View',
+    ic: id,
+    k: wsKbd('Ctrl') + '+' + (WS_VIEWS.findIndex((x) => x[0] === id) + 1),
+    run: () => WS.show(id),
+  }));
+  if (WS.canEdit())
+    c.push(
+      { t: 'New task', sub: 'Create', ic: 'task', run: () => wsNew('task') },
+      { t: 'New note on the canvas', sub: 'Create', ic: 'note', run: () => wsNew('note') },
+      { t: 'New event', sub: 'Create', ic: 'event', run: () => wsNew('ev') },
+      { t: 'New milestone', sub: 'Create', ic: 'ms', run: () => wsNew('ms') },
+      {
+        t: 'New project',
+        sub: 'Create',
+        ic: 'docs',
+        run: () => dact.newproj().catch((e) => toast(e.message)),
+      },
+    );
+  c.push(
+    {
+      t: 'Start the stand-up',
+      sub: 'Command',
+      ic: 'play',
+      run: () => WSU.open(),
+      w: 'start the stand-up standup meeting daily slideshow today present',
+    },
+    {
+      t: 'Calendar feed (subscribe in Google Calendar)',
+      sub: 'Command',
+      ic: 'rss',
+      run: () => wsFeedDialog(),
+    },
+    { t: 'Keyboard shortcuts', sub: 'Command', ic: 'kbd', k: '?', run: () => wsKeys() },
+    { t: 'Dashboard', sub: 'Command', ic: 'grid', run: () => homeLogo() },
+    { t: 'All projects', sub: 'Command', ic: 'grid', run: () => showDash() },
+    {
+      t: 'Documentation',
+      sub: 'Help',
+      ic: 'docs',
+      run: () => window.open('/docs', '_blank', 'noopener'),
+    },
+  );
+  return c;
+}
+
+const palItems = () =>
+  WSD.items().map((it) => {
+    const col = it.k === 'task' && WSD.colOf(it),
+      day = it.due || it.start;
+    return {
+      t: it.title || '(untitled)',
+      sub: wsKindName(it.k) + (col ? ' · ' + col.n : '') + (day ? ' · ' + wsRel(day) : ''),
+      ic: { task: 'task', ms: 'ms' }[it.k] || 'event',
+      run: () => WS.openItem(it.id),
+      w: `${it.title || ''} ${it.desc || ''} ${WSMT.words(it)}`,
+    };
+  });
+
+// notes and to-do lists on the canvas, found by any of their text
+function palCards() {
+  const textOf = (c) => {
+    if (c.type === 'text') return String(c.text || '');
+    if (c.type !== 'todo') return '';
+    const rows = WTD.rows(c).map((r) => r.t);
+    return [c.label, ...rows].filter(Boolean).join('\n');
+  };
+  return WSD.cards()
+    .map((c) => ({ c, text: textOf(c) }))
+    .filter((x) => x.text)
+    .map(({ c, text }) => ({
+      t: text.split('\n')[0].slice(0, 80),
+      sub: c.type === 'todo' ? 'To-do list on the canvas' : 'Note on the canvas',
+      ic: c.type === 'todo' ? 'todo' : 'note',
+      run: () => {
+        WS.show('canvas');
+        setTimeout(() => WCV.focusCard(c.id), 60);
+      },
+      w: text,
+    }));
+}
+
+const palProjects = () =>
+  (wsProjects() || []).map((r) => ({
+    t: r.title || 'Untitled',
+    sub: 'Project',
+    ic: 'grid',
+    run: () => openProject(r.code).catch((x) => toast(x.message)),
+  }));
+
+// What to show for `q`: everything with all its words in it, the names that start with it first.
+function palSearch(q) {
+  const cmds = palCommands(),
+    items = palItems(),
+    projs = palProjects();
+  if (!q) return [...cmds.slice(0, 5), ...items.slice(0, 6), ...projs.slice(0, 4)];
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean),
+    all = [...cmds, ...items, ...palCards(), ...projs];
+  const rank = (r) => {
+    const name = r.t.toLowerCase();
+    return name.startsWith(words[0]) ? 0 : name.includes(words[0]) ? 1 : 2;
+  };
+  return all
+    .filter((r) => {
+      const text = ((r.w || r.t) + ' ' + r.sub).toLowerCase();
+      return words.every((w) => text.includes(w));
+    })
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 40);
+}
+
 function wsPalette() {
   if (!WS.on || document.querySelector('.ws-pal')) return;
   const prev = document.activeElement;
@@ -21,100 +136,6 @@ function wsPalette() {
     list = o.querySelector('.ws-pall');
   let res = [],
     idx = 0;
-  const cmds = () => {
-    const c = WS_VIEWS.filter((v) => WS.visible().includes(v[0])).map(([id, t], i) => ({
-      t: 'Go to ' + t,
-      sub: 'View',
-      ic: id,
-      k: wsKbd('Ctrl') + '+' + (WS_VIEWS.findIndex((x) => x[0] === id) + 1),
-      run: () => WS.show(id),
-    }));
-    if (WS.canEdit())
-      c.push(
-        { t: 'New task', sub: 'Create', ic: 'task', run: () => wsNew('task') },
-        { t: 'New note on the canvas', sub: 'Create', ic: 'note', run: () => wsNew('note') },
-        { t: 'New event', sub: 'Create', ic: 'event', run: () => wsNew('ev') },
-        { t: 'New milestone', sub: 'Create', ic: 'ms', run: () => wsNew('ms') },
-        { t: 'New document', sub: 'Create', ic: 'docs', run: () => wsNewDoc() },
-      );
-    c.push(
-      {
-        t: 'Start the stand-up',
-        sub: 'Command',
-        ic: 'play',
-        run: () => WSU.open(),
-        w: 'start the stand-up standup meeting daily slideshow today present',
-      },
-      {
-        t: 'Calendar feed (subscribe in Google Calendar)',
-        sub: 'Command',
-        ic: 'rss',
-        run: () => wsFeedDialog(),
-      },
-      { t: 'Keyboard shortcuts', sub: 'Command', ic: 'kbd', k: '?', run: () => wsKeys() },
-      { t: 'Dashboard', sub: 'Command', ic: 'grid', run: () => homeLogo() },
-      { t: 'All projects', sub: 'Command', ic: 'grid', run: () => showDash() },
-      {
-        t: 'Documentation',
-        sub: 'Help',
-        ic: 'docs',
-        run: () => window.open('/docs', '_blank', 'noopener'),
-      },
-    );
-    return c;
-  };
-  const build = (q) => {
-    const out = [];
-    const items = WSD.items().map((it) => ({
-      t: it.title || '(untitled)',
-      sub:
-        (it.k === 'task' ? 'Task' : it.k === 'ms' ? 'Milestone' : 'Event') +
-        (it.k === 'task' && WSD.colOf(it) ? ' · ' + WSD.colOf(it).n : '') +
-        (it.due || it.start ? ' · ' + wsRel(it.due || it.start) : ''),
-      ic: it.k === 'task' ? 'task' : it.k === 'ms' ? 'ms' : 'event',
-      run: () => WS.openItem(it.id),
-      w: `${it.title || ''} ${it.desc || ''} ${WSMT.words(it)}`,
-    }));
-    const docs = [];
-    // notes and to-do lists on the canvas, found by any of their text
-    const listText = (c) =>
-      WTD.rows(c)
-        .map((r) => r.t)
-        .join('\n');
-    const cards = WSD.cards()
-      .filter(
-        (c) => (c.type === 'text' && c.text) || (c.type === 'todo' && (c.label || listText(c))),
-      )
-      .map((c) => ({
-        t: (c.type === 'todo' ? c.label || listText(c) : String(c.text))
-          .split('\n')[0]
-          .slice(0, 80),
-        sub: c.type === 'todo' ? 'To-do list on the canvas' : 'Note on the canvas',
-        ic: c.type === 'todo' ? 'todo' : 'note',
-        run: () => {
-          WS.show('canvas');
-          setTimeout(() => WCV && WCV.focusCard(c.id), 60);
-        },
-        w: c.type === 'todo' ? (c.label || '') + '\n' + listText(c) : c.text,
-      }));
-    const projs = (wsProjects() || []).map((r) => ({
-      t: r.title || 'Untitled',
-      sub: 'Project',
-      ic: 'grid',
-      run: () => openProject(r.code).catch((x) => toast(x.message)),
-      w: r.title || '',
-    }));
-    const all = [...cmds(), ...items, ...docs, ...cards, ...projs];
-    if (!q) return [...cmds().slice(0, 5), ...items.slice(0, 6), ...projs.slice(0, 4)];
-    const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
-    for (const it of all) {
-      const hay = ((it.w || it.t) + ' ' + it.sub).toLowerCase();
-      if (!toks.every((t) => hay.includes(t))) continue;
-      const tl = it.t.toLowerCase();
-      out.push({ ...it, sc: tl.startsWith(toks[0]) ? 0 : tl.includes(toks[0]) ? 1 : 2 });
-    }
-    return out.sort((a, b) => a.sc - b.sc).slice(0, 40);
-  };
   const draw = () => {
     list.innerHTML = res.length
       ? res
@@ -130,7 +151,7 @@ function wsPalette() {
     if (h) h.scrollIntoView({ block: 'nearest' });
   };
   const upd = () => {
-    res = build(inp.value.trim());
+    res = palSearch(inp.value.trim());
     idx = 0;
     draw();
   };

@@ -582,7 +582,6 @@ const WSV = (function () {
         if (!w && ss && el.setSelectionRange) el.setSelectionRange(ss[0], ss[1]);
       } catch {}
     }
-    after();
   }
   function paintHead() {
     if (!host || !sel) return;
@@ -602,9 +601,7 @@ const WSV = (function () {
       top = sc.scrollTop;
     b.innerHTML = bodyHtml();
     sc.scrollTop = top;
-    after();
   }
-  const after = () => {};
   function bodyHtml() {
     if (!sel) return '';
     if (sub === 'questions') return questionsHtml(sel);
@@ -652,100 +649,112 @@ const WSV = (function () {
     }
     return '';
   }
-  function qCard(rec, q, i, total, num, keys) {
-    const id = rec.id,
-      on = id === actQ,
-      t = q.type,
-      eid = esc(id);
-    const grip =
-      `<button type="button" class="sv-grip" draggable="true" data-drag title="Drag to move" aria-label="Drag to move">` +
-      `${wsIc('grip', 16)}</button>`;
-    if (!on) {
-      return (
-        `<div class="sv-q${t === 'section' ? ' sec' : ''}" data-qid="${eid}">` +
-        `<div class="sv-qp" data-a="act">${grip}` +
-        (t === 'section' ? '' : `<span class="sv-qn">${num}</span>`) +
-        `<div class="sv-qpt"><b>` +
-        (esc(q.title) || '<span class="sv-un">Untitled question</span>') +
-        (q.req ? '<i class="req" title="Required">*</i>' : '') +
-        `</b>` +
-        (q.desc ? `<small>${esc(q.desc)}</small>` : '') +
-        `${previewControl(q)}</div><span class="sv-qtype" title="${esc(TD[t])}">` +
-        `${wsIc(TI[t], 14)}<span>${esc(TN[t])}</span></span></div></div>`
-      );
-    }
-    const opts = Array.isArray(rec.opts) ? rec.opts : [];
-    let body = '';
-    if (PICK.has(t)) {
-      body =
-        `<div class="sv-opts">` +
-        opts
-          .map(
-            (o, j) =>
-              `<div class="sv-opt"><span class="sv-mark ${t}"></span>` +
-              `<input type="text" data-oi="${j}" data-k="o:${eid}:${j}" value="${esc(o)}" placeholder="Option ${j + 1}` +
-              `" maxlength="${LIM.optLen}" aria-label="Option ${j + 1}">` +
-              `<button type="button" class="wsbtn gh sq" data-a="odel" data-i="${j}` +
-              `" title="Remove option" aria-label="Remove option">${wsIc('x', 14)}` +
-              `</button></div>`,
-          )
-          .join('') +
-        (rec.other && t !== 'drop'
-          ? `<div class="sv-opt oth"><span class="sv-mark ${t}"></span>` +
-            `<span class="sv-oth">Other <small>(people type their own answer)</small>` +
-            `</span>` +
-            `<button type="button" class="wsbtn gh sq" data-a="othoff" title="Remove Other" aria-label="Remove Other">` +
-            `${wsIc('x', 14)}</button></div>`
-          : '') +
-        `<div class="sv-opt add"><span class="sv-mark ${t}"></span>` +
-        `<button type="button" class="sv-lnk" data-a="oadd">Add option</button>` +
-        (t !== 'drop' && !rec.other
-          ? `<span class="sv-or">or</span>` +
-            `<button type="button" class="sv-lnk" data-a="othon">add “Other”</button>`
-          : '') +
-        `</div></div>` +
-        `<div class="sv-row"><label class="sv-sw">` +
-        `<input type="checkbox" data-f="shuffle"${rec.shuffle ? ' checked' : ''}` +
-        `> Shuffle the order for each person</label>` +
-        (t === 'multi'
-          ? `<label class="sv-num">Most choices allowed <input type="number" min="1" max="${LIM.opts}` +
-            `" data-f="maxsel" data-k="m:${eid}" value="${rec.maxsel > 0 ? +rec.maxsel : ''}" placeholder="any">` +
-            `</label>`
-          : '') +
-        `</div>`;
-    } else if (t === 'scale') {
-      const lo = Math.floor(+rec.lo) === 0 ? 0 : 1,
-        hi = Math.min(10, Math.max(lo + 1, Math.floor(+rec.hi) || 5));
-      body =
-        `<div class="sv-row"><label class="sv-num">From <select data-f="lo">` +
-        [0, 1]
-          .map((v) => `<option value="${v}"${v === lo ? ' selected' : ''}>${v}</option>`)
-          .join('') +
-        `</select></label><label class="sv-num">to <select data-f="hi">` +
-        Array.from({ length: 9 }, (_, x) => x + 2)
-          .map((v) => `<option value="${v}"${v === hi ? ' selected' : ''}>${v}</option>`)
-          .join('') +
-        `</select></label></div>` +
-        `<div class="sv-row two">` +
-        `<label class="sv-num full">Lowest means <input type="text" data-f="lmin" data-k="a:${eid}" value="` +
-        `${esc(rec.lmin || '')}" placeholder="for example: Strongly disagree" maxlength="60">` +
-        `</label>` +
-        `<label class="sv-num full">Highest means <input type="text" data-f="lmax" data-k="b:${eid}" value="` +
-        `${esc(rec.lmax || '')}" placeholder="for example: Strongly agree" maxlength="60">` +
-        `</label></div>`;
-    } else if (t === 'number') {
-      body =
-        `<div class="sv-row">` +
-        `<label class="sv-num">Smallest <input type="number" step="any" data-f="nmin" data-k="n:${eid}" value="` +
-        `${rec.nmin != null ? esc(rec.nmin) : ''}" placeholder="no limit">` +
-        `</label>` +
-        `<label class="sv-num">Largest <input type="number" step="any" data-f="nmax" data-k="x:${eid}" value="` +
-        `${rec.nmax != null ? esc(rec.nmax) : ''}" placeholder="no limit">` +
-        `</label><label class="sv-sw"><input type="checkbox" data-f="int"` +
-        `${rec.int ? ' checked' : ''}> Whole numbers only</label></div>`;
-    }
-    const eff = keys.get(id) || '';
-    const foot =
+  // The dots you drag a question by.
+  const grip = () =>
+    `<button type="button" class="sv-grip" draggable="true" data-drag title="Drag to move" ` +
+    `aria-label="Drag to move">${wsIc('grip', 16)}</button>`;
+  // A question as people see it, with its number. A click opens it.
+  function closedCard(q, num) {
+    const t = q.type,
+      eid = esc(q.id);
+    return (
+      `<div class="sv-q${t === 'section' ? ' sec' : ''}" data-qid="${eid}">` +
+      `<div class="sv-qp" data-a="act">${grip()}` +
+      (t === 'section' ? '' : `<span class="sv-qn">${num}</span>`) +
+      `<div class="sv-qpt"><b>` +
+      (esc(q.title) || '<span class="sv-un">Untitled question</span>') +
+      (q.req ? '<i class="req" title="Required">*</i>' : '') +
+      `</b>` +
+      (q.desc ? `<small>${esc(q.desc)}</small>` : '') +
+      `${previewControl(q)}</div><span class="sv-qtype" title="${esc(TD[t])}">` +
+      `${wsIc(TI[t], 14)}<span>${esc(TN[t])}</span></span></div></div>`
+    );
+  }
+  // the settings of a question where people pick from options
+  function pickSettings(rec) {
+    const t = rec.type,
+      eid = esc(rec.id),
+      opts = Array.isArray(rec.opts) ? rec.opts : [];
+    return (
+      `<div class="sv-opts">` +
+      opts
+        .map(
+          (o, j) =>
+            `<div class="sv-opt"><span class="sv-mark ${t}"></span>` +
+            `<input type="text" data-oi="${j}" data-k="o:${eid}:${j}" value="${esc(o)}" placeholder="Option ${j + 1}` +
+            `" maxlength="${LIM.optLen}" aria-label="Option ${j + 1}">` +
+            `<button type="button" class="wsbtn gh sq" data-a="odel" data-i="${j}` +
+            `" title="Remove option" aria-label="Remove option">${wsIc('x', 14)}` +
+            `</button></div>`,
+        )
+        .join('') +
+      (rec.other && t !== 'drop'
+        ? `<div class="sv-opt oth"><span class="sv-mark ${t}"></span>` +
+          `<span class="sv-oth">Other <small>(people type their own answer)</small>` +
+          `</span>` +
+          `<button type="button" class="wsbtn gh sq" data-a="othoff" title="Remove Other" aria-label="Remove Other">` +
+          `${wsIc('x', 14)}</button></div>`
+        : '') +
+      `<div class="sv-opt add"><span class="sv-mark ${t}"></span>` +
+      `<button type="button" class="sv-lnk" data-a="oadd">Add option</button>` +
+      (t !== 'drop' && !rec.other
+        ? `<span class="sv-or">or</span>` +
+          `<button type="button" class="sv-lnk" data-a="othon">add “Other”</button>`
+        : '') +
+      `</div></div>` +
+      `<div class="sv-row"><label class="sv-sw">` +
+      `<input type="checkbox" data-f="shuffle"${rec.shuffle ? ' checked' : ''}` +
+      `> Shuffle the order for each person</label>` +
+      (t === 'multi'
+        ? `<label class="sv-num">Most choices allowed <input type="number" min="1" max="${LIM.opts}` +
+          `" data-f="maxsel" data-k="m:${eid}" value="${rec.maxsel > 0 ? +rec.maxsel : ''}" placeholder="any">` +
+          `</label>`
+        : '') +
+      `</div>`
+    );
+  }
+  function scaleSettings(rec) {
+    const eid = esc(rec.id);
+    const lo = Math.floor(+rec.lo) === 0 ? 0 : 1,
+      hi = Math.min(10, Math.max(lo + 1, Math.floor(+rec.hi) || 5));
+    return (
+      `<div class="sv-row"><label class="sv-num">From <select data-f="lo">` +
+      [0, 1]
+        .map((v) => `<option value="${v}"${v === lo ? ' selected' : ''}>${v}</option>`)
+        .join('') +
+      `</select></label><label class="sv-num">to <select data-f="hi">` +
+      Array.from({ length: 9 }, (_, x) => x + 2)
+        .map((v) => `<option value="${v}"${v === hi ? ' selected' : ''}>${v}</option>`)
+        .join('') +
+      `</select></label></div>` +
+      `<div class="sv-row two">` +
+      `<label class="sv-num full">Lowest means <input type="text" data-f="lmin" data-k="a:${eid}" value="` +
+      `${esc(rec.lmin || '')}" placeholder="for example: Strongly disagree" maxlength="60">` +
+      `</label>` +
+      `<label class="sv-num full">Highest means <input type="text" data-f="lmax" data-k="b:${eid}" value="` +
+      `${esc(rec.lmax || '')}" placeholder="for example: Strongly agree" maxlength="60">` +
+      `</label></div>`
+    );
+  }
+  function numberSettings(rec) {
+    const eid = esc(rec.id);
+    return (
+      `<div class="sv-row">` +
+      `<label class="sv-num">Smallest <input type="number" step="any" data-f="nmin" data-k="n:${eid}" value="` +
+      `${rec.nmin != null ? esc(rec.nmin) : ''}" placeholder="no limit">` +
+      `</label>` +
+      `<label class="sv-num">Largest <input type="number" step="any" data-f="nmax" data-k="x:${eid}" value="` +
+      `${rec.nmax != null ? esc(rec.nmax) : ''}" placeholder="no limit">` +
+      `</label><label class="sv-sw"><input type="checkbox" data-f="int"` +
+      `${rec.int ? ' checked' : ''}> Whole numbers only</label></div>`
+    );
+  }
+  // the bottom of an open question: required, its name in the report, move, copy and delete
+  function qFoot(rec, i, total, keys) {
+    const t = rec.type,
+      eid = esc(rec.id),
+      eff = keys.get(rec.id) || '';
+    return (
       `<div class="sv-qf">` +
       (t !== 'section'
         ? `<label class="sv-sw"><input type="checkbox" data-f="req"` +
@@ -763,10 +772,22 @@ const WSV = (function () {
       `<button type="button" class="wsbtn gh sq" data-a="qdup" title="Duplicate question" aria-label="Duplicate ` +
       `question">${wsIc('copy', 16)}</button>` +
       `<button type="button" class="wsbtn gh sq dg" data-a="qdel" title="Delete question" aria-label="Delete question">` +
-      `${wsIc('trash', 16)}</button></div>`;
+      `${wsIc('trash', 16)}</button></div>`
+    );
+  }
+  // The card of question `i` of `total`: open for editing, or as people see it. `rec`: as stored,
+  // `q`: tidied up, `num`: its number, `keys`: the names of the questions in the report.
+  function qCard(rec, q, i, total, num, keys) {
+    if (rec.id !== actQ) return closedCard(q, num);
+    const t = q.type,
+      eid = esc(rec.id);
+    let settings = '';
+    if (PICK.has(t)) settings = pickSettings(rec);
+    else if (t === 'scale') settings = scaleSettings(rec);
+    else if (t === 'number') settings = numberSettings(rec);
     return (
       `<div class="sv-q on${t === 'section' ? ' sec' : ''}" data-qid="${eid}">` +
-      `<div class="sv-qh">${grip}` +
+      `<div class="sv-qh">${grip()}` +
       `<input type="text" class="sv-qt" data-f="title" data-k="t:${eid}" value="${esc(rec.title || '')}" placeholder="` +
       `${t === 'section' ? 'Heading' : 'Question'}" maxlength="${LIM.title}" aria-label="` +
       `${t === 'section' ? 'Heading' : 'Question'}">` +
@@ -775,7 +796,8 @@ const WSV = (function () {
       `</div>` +
       `<input type="text" class="sv-qd" data-f="desc" data-k="d:${eid}" value="${esc(rec.desc || '')}" placeholder="` +
       (t === 'section' ? 'Text under the heading (optional)' : 'Help text (optional)') +
-      `" maxlength="${LIM.desc}" aria-label="Help text">${body}${foot}</div>`
+      `" maxlength="${LIM.desc}" aria-label="Help text">${settings}` +
+      `${qFoot(rec, i, total, keys)}</div>`
     );
   }
   function questionsHtml(sid) {
@@ -1319,16 +1341,15 @@ const WSV = (function () {
   }
 
   /* ---------- sharing and settings ---------- */
-  function shareHtml(sid) {
-    const sv = svOf(sid),
-      i = info(sid),
-      url = urlOf(sid),
-      on = !!(i && i.on);
-    const sw = (f, title, desc, checked, attr) =>
-      `<label class="sv-opt2"><input type="checkbox" data-sf="${f}"` +
-      `${checked ? ' checked' : ''}${attr || ''}><span><b>${title}</b>` +
-      `${desc ? `<small>${desc}</small>` : ''}</span></label>`;
-    const link =
+  // one setting with a checkbox; `f`: its name in the survey
+  const sw = (f, title, desc, checked) =>
+    `<label class="sv-opt2"><input type="checkbox" data-sf="${f}"` +
+    `${checked ? ' checked' : ''}><span><b>${title}</b>` +
+    `${desc ? `<small>${desc}</small>` : ''}</span></label>`;
+  const isOn = (sid) => !!(info(sid) && info(sid).on);
+  function linkCard(sid) {
+    const on = isOn(sid);
+    return (
       `<div class="sv-card"><h4>Link</h4>` +
       `<label class="sv-opt2"><input type="checkbox" data-a="linktoggle"` +
       `${on ? ' checked' : ''}${list ? '' : ' disabled'}><span>` +
@@ -1336,7 +1357,7 @@ const WSV = (function () {
       `<small>They do not need an account. Switch it off and the form disappears, ` +
       `while your answers stay.</small></span></label>` +
       (on
-        ? `<div class="sv-url"><input type="text" readonly value="${esc(url)}" data-sel aria-label="Link to the form">` +
+        ? `<div class="sv-url"><input type="text" readonly value="${esc(urlOf(sid))}" data-sel aria-label="Link to the form">` +
           `<button type="button" class="wsbtn" data-a="copylink">` +
           `${wsIc('copy2', 15)}Copy</button>` +
           `<button type="button" class="wsbtn" data-a="openform">` +
@@ -1345,8 +1366,11 @@ const WSV = (function () {
           `<button type="button" class="sv-lnk" data-a="regen">Make a new link</button> ` +
           `if the link ended up somewhere it should not be (the old one stops working).</p>`
         : '') +
-      `</div>`;
-    const taking =
+      `</div>`
+    );
+  }
+  function takingCard(sv) {
+    return (
       `<div class="sv-card"><h4>Taking answers</h4>` +
       sw(
         'open',
@@ -1381,38 +1405,19 @@ const WSV = (function () {
         'Handy when one device is passed around, for example at an event.',
         sv.again,
       ) +
-      `</div>`;
-    const look =
-      `<div class="sv-card"><h4>Wording and colour</h4>` +
-      `<label class="sv-lab">Message after sending<textarea data-sf="thanks" data-k="s:thanks" rows="2" ` +
-      `maxlength="${LIM.thanks}" placeholder="Thank you! Your answer has been saved.">` +
-      `${esc(sv.thanks || '')}</textarea></label>` +
-      `<label class="sv-num">Takes about <input type="number" min="1" max="${LIM.mins}" ` +
-      `data-sf="mins" data-k="s:mins" value="${sv.mins || ''}" placeholder="–"> minutes ` +
-      `to answer</label>` +
-      `<div class="sv-lab">Colour of the form<div class="sv-hues">` +
-      WS_HUES.map(
-        (h) =>
-          `<button type="button" class="sv-hue ws-tone` +
-          ((sv.hue < 0 ? -1 : sv.hue) === h ? ' on' : '') +
-          `" data-a="hue" data-h="${h}" style="${wsTone(h)}" title="${h < 0 ? 'Default' : 'Colour ' + h}" aria-label="` +
-          `${h < 0 ? 'Default colour' : 'Colour ' + h}"></button>`,
-      ).join('') +
-      `</div></div></div>`;
-    const danger =
-      `<div class="sv-card dg"><h4>Delete</h4>` +
-      `<p class="sv-p">Deleting the survey removes its questions, its link and ` +
-      `every answer for good.</p>` +
-      `<button type="button" class="wsbtn dg" data-a="delsurvey">` +
-      `${wsIc('trash', 15)}Delete this survey</button></div>`;
-    const c = i && i.consent;
-    const consent =
+      `</div>`
+    );
+  }
+  function consentCard(sid) {
+    const i = info(sid),
+      c = i && i.consent;
+    return (
       `<div class="sv-card"><h4>Consent form</h4>` +
       (c
         ? `<p class="sv-p"><b>${esc(c.title)}</b>, made ${esc(ago(c.at))}. People see a link to ` +
           `it at the top of the form and must tick that they agree before they can send.</p>` +
           `<div class="sv-row">` +
-          (on
+          (isOn(sid)
             ? `<a class="wsbtn" href="${esc(urlOf(sid).replace('/s/', '/api/s/'))}/consent" ` +
               `target="_blank" rel="noopener">${wsIc('open', 15)}Open</a>`
             : '') +
@@ -1424,9 +1429,36 @@ const WSV = (function () {
           `to it at the top of the form and must tick that they agree before they can send.</p>` +
           `<button type="button" class="wsbtn" data-a="consentadd"${list ? '' : ' disabled'}>` +
           `${wsIc('docs', 15)}Add a consent form</button>`) +
-      `</div>`;
-    return link + taking + consent + look + danger;
+      `</div>`
+    );
   }
+  function lookCard(sv) {
+    const hue = (h) =>
+      `<button type="button" class="sv-hue ws-tone${(sv.hue < 0 ? -1 : sv.hue) === h ? ' on' : ''}" ` +
+      `data-a="hue" data-h="${h}" style="${wsTone(h)}" ` +
+      `title="${h < 0 ? 'Default' : 'Colour ' + h}" ` +
+      `aria-label="${h < 0 ? 'Default colour' : 'Colour ' + h}"></button>`;
+    return (
+      `<div class="sv-card"><h4>Wording and colour</h4>` +
+      `<label class="sv-lab">Message after sending<textarea data-sf="thanks" data-k="s:thanks" rows="2" ` +
+      `maxlength="${LIM.thanks}" placeholder="Thank you! Your answer has been saved.">` +
+      `${esc(sv.thanks || '')}</textarea></label>` +
+      `<label class="sv-num">Takes about <input type="number" min="1" max="${LIM.mins}" ` +
+      `data-sf="mins" data-k="s:mins" value="${sv.mins || ''}" placeholder="–"> minutes ` +
+      `to answer</label>` +
+      `<div class="sv-lab">Colour of the form<div class="sv-hues">` +
+      WS_HUES.map(hue).join('') +
+      `</div></div></div>`
+    );
+  }
+  const deleteCard = () =>
+    `<div class="sv-card dg"><h4>Delete</h4>` +
+    `<p class="sv-p">Deleting the survey removes its questions, its link and ` +
+    `every answer for good.</p>` +
+    `<button type="button" class="wsbtn dg" data-a="delsurvey">` +
+    `${wsIc('trash', 15)}Delete this survey</button></div>`;
+  const shareHtml = (sid) =>
+    linkCard(sid) + takingCard(svOf(sid)) + consentCard(sid) + lookCard(svOf(sid)) + deleteCard();
   async function linkAct(action) {
     const sid = sel;
     if (!sid) return;
@@ -1582,7 +1614,6 @@ const WSV = (function () {
     }
     return out.join('\n');
   }
-  const copyBtn = (code, msg) => copyText(code, msg || 'Copied');
   /* where this survey's data is used: the projects that hold its data file */
   function linksHtml(sid) {
     const r = ensureResp(sid),
@@ -1789,7 +1820,8 @@ const WSV = (function () {
       draw();
     } else if (v === 'del') delSurvey();
   }
-  async function act(a, el, e) {
+  // What the buttons do, by their data-a. `el`: the button.
+  async function act(a, el) {
     flush();
     const card = el.closest && el.closest('[data-qid]'),
       qid = card && card.dataset.qid;
@@ -1846,23 +1878,21 @@ const WSV = (function () {
       case 'qdel':
         return delQ(qid);
       case 'oadd': {
-        const o = optsOf(card);
-        if (o.length >= LIM.opts) return toast('Up to ' + LIM.opts + ' options');
-        o.push('');
-        WSD.setQ(qid, { opts: o });
-        want = { sel: `[data-k="o:${qid}:${o.length - 1}"]` };
-        draw();
-        return;
+        const n = optsOf(card).length;
+        if (n >= LIM.opts) return toast('Up to ' + LIM.opts + ' options');
+        return setOpts(card, (o) => o.push(''), n);
       }
       case 'odel': {
-        const o = optsOf(card),
-          i = +el.dataset.i;
-        o.splice(i, 1);
-        if (!o.length) o.push('');
-        WSD.setQ(qid, { opts: o });
-        want = { sel: `[data-k="o:${qid}:${Math.max(0, Math.min(i, o.length - 1))}"]` };
-        draw();
-        return;
+        const i = +el.dataset.i,
+          left = Math.max(1, optsOf(card).length - 1); // one empty option always stays
+        return setOpts(
+          card,
+          (o) => {
+            o.splice(i, 1);
+            if (!o.length) o.push('');
+          },
+          Math.min(i, left - 1),
+        );
       }
       case 'othon':
         WSD.setQ(qid, { other: true });
@@ -1945,132 +1975,119 @@ const WSV = (function () {
         return snipMenu(sel, el.dataset.q, el);
     }
   }
-  function bind(h) {
-    h.addEventListener('click', (e) => {
-      const el = e.target.closest('[data-a]');
-      if (!el || !h.contains(el)) return;
-      if (el.matches('input,select,textarea')) return;
-      if (el.dataset.a === 'act' && e.target.closest('[data-drag]')) return;
-      act(el.dataset.a, el, e).catch((x) => {
-        console.error(x);
-        toast((x && x.message) || 'Something went wrong');
-      });
+  /* ---------- clicks, typing and dragging ---------- */
+  function onClick(e) {
+    const el = e.target.closest('[data-a]');
+    if (!el || !e.currentTarget.contains(el) || el.matches('input,select,textarea')) return;
+    if (el.dataset.a === 'act' && e.target.closest('[data-drag]')) return;
+    act(el.dataset.a, el).catch((x) => {
+      console.error(x);
+      toast((x && x.message) || 'Something went wrong');
     });
-    h.addEventListener('input', (e) => {
-      const t = e.target;
-      if (!t.dataset || t.type === 'checkbox' || t.tagName === 'SELECT') return;
-      if (t.dataset.sf) {
-        const f = t.dataset.sf,
-          v = svVal(f, t),
-          sid = sel;
-        later('sv:' + f, () => {
-          if (WSD.sv(sid)) WSD.setSv(sid, { [f]: v });
-        });
-        return;
-      }
-      const card = t.closest('[data-qid]');
-      if (!card) return;
-      const id = card.dataset.qid;
-      if (t.dataset.oi != null) {
-        const o = optsOf(card);
-        later('o:' + id, () => WSD.setQ(id, { opts: o }));
-        return;
-      }
-      const f = t.dataset.f;
-      if (f) {
-        const v = qval(f, t);
-        later('q:' + id + ':' + f, () => WSD.setQ(id, { [f]: v }));
-      }
-    });
-    h.addEventListener('change', (e) => {
-      const t = e.target;
-      if (!t.dataset) return;
-      if (t.dataset.a === 'linktoggle') {
-        flush();
-        linkAct(t.checked ? 'enable' : 'off');
-        return;
-      }
-      if (t.dataset.sf) {
-        flush();
-        const f = t.dataset.sf;
-        WSD.setSv(sel, { [f]: svVal(f, t) });
-        if (f === 'login' || f === 'slug') paintBody();
-        return;
-      }
-      const card = t.closest && t.closest('[data-qid]');
-      if (card && t.dataset.f) {
-        flush();
-        const f = t.dataset.f;
-        WSD.setQ(card.dataset.qid, { [f]: qval(f, t) });
-      }
-    });
-    h.addEventListener('keydown', (e) => {
-      const t = e.target;
-      if (!t.dataset) return;
-      if (t.dataset.oi != null) {
-        const card = t.closest('[data-qid]'),
-          id = card.dataset.qid,
-          j = +t.dataset.oi;
-        if (e.key === 'Enter' && !e.isComposing) {
-          e.preventDefault();
-          flush();
-          const o = optsOf(card);
-          if (o.length >= LIM.opts) return;
-          o.splice(j + 1, 0, '');
-          WSD.setQ(id, { opts: o });
-          want = { sel: `[data-k="o:${id}:${j + 1}"]` };
-          draw();
-        } else if (e.key === 'Backspace' && !t.value && optsOf(card).length > 1) {
-          e.preventDefault();
-          flush();
-          const o = optsOf(card);
-          o.splice(j, 1);
-          WSD.setQ(id, { opts: o });
-          want = { sel: `[data-k="o:${id}:${Math.max(0, j - 1)}"]` };
-          draw();
-        }
-        return;
-      }
-      /* Alt+Up and Alt+Down move the open question */
-      if (
-        e.altKey &&
-        (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
-        t.closest &&
-        t.closest('[data-qid]')
-      ) {
+  }
+  // What a field on the page belongs to: `sf`: a setting of the survey, `oi`: an option (its place
+  // in the list) and `f`: a setting of the question `id`.
+  function fieldOf(t) {
+    const card = t.closest('[data-qid]'),
+      { sf, f, oi } = t.dataset;
+    return { card, id: card && card.dataset.qid, sf, f, oi: oi == null ? null : +oi };
+  }
+  // Text is saved a moment after you typed it...
+  function onInput(e) {
+    const t = e.target;
+    if (t.type === 'checkbox' || t.tagName === 'SELECT') return;
+    const { card, id, sf, f, oi } = fieldOf(t),
+      sid = sel;
+    if (sf) {
+      const v = svVal(sf, t);
+      later('sv:' + sf, () => WSD.sv(sid) && WSD.setSv(sid, { [sf]: v }));
+    } else if (card && oi != null) {
+      const opts = optsOf(card);
+      later('o:' + id, () => WSD.setQ(id, { opts }));
+    } else if (card && f) {
+      const v = qval(f, t);
+      later('q:' + id + ':' + f, () => WSD.setQ(id, { [f]: v }));
+    }
+  }
+  // ...and at once when you leave the field, tick a box or pick from a list.
+  function onChange(e) {
+    const t = e.target,
+      { card, id, sf, f } = fieldOf(t);
+    if (t.dataset.a === 'linktoggle') {
+      flush();
+      linkAct(t.checked ? 'enable' : 'off');
+    } else if (sf) {
+      flush();
+      WSD.setSv(sel, { [sf]: svVal(sf, t) });
+      if (sf === 'login' || sf === 'slug') paintBody(); // more on the page depends on these
+    } else if (card && f) {
+      flush();
+      WSD.setQ(id, { [f]: qval(f, t) });
+    }
+  }
+  // Enter in an option adds one below it, Backspace in an empty one removes it. Alt+Up and
+  // Alt+Down move the open question.
+  function onKey(e) {
+    const { card, id, oi } = fieldOf(e.target);
+    if (!card) return;
+    if (oi != null) {
+      const n = optsOf(card).length;
+      if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
         flush();
-        moveQ(t.closest('[data-qid]').dataset.qid, e.key === 'ArrowUp' ? -1 : 1);
+        if (n < LIM.opts) setOpts(card, (o) => o.splice(oi + 1, 0, ''), oi + 1);
+      } else if (e.key === 'Backspace' && !e.target.value && n > 1) {
+        e.preventDefault();
+        flush();
+        setOpts(card, (o) => o.splice(oi, 1), Math.max(0, oi - 1));
       }
-    });
-    h.addEventListener('paste', (e) => {
-      const t = e.target;
-      if (!(t.dataset && t.dataset.oi != null)) return;
-      const txt = (e.clipboardData && e.clipboardData.getData('text')) || '';
-      if (!/\r?\n/.test(txt.trim())) return;
+    } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       flush();
-      const card = t.closest('[data-qid]'),
-        id = card.dataset.qid,
-        j = +t.dataset.oi,
-        o = optsOf(card);
-      const lines = txt
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      if (o[j] === '' || o[j] == null) o.splice(j, 1, ...lines);
-      else o.splice(j + 1, 0, ...lines);
-      WSD.setQ(id, { opts: o.slice(0, LIM.opts) });
-      draw();
+      moveQ(id, e.key === 'ArrowUp' ? -1 : 1);
+    }
+  }
+  // Several lines pasted in an option become an option each.
+  function onPaste(e) {
+    const { card, oi } = fieldOf(e.target);
+    if (oi == null) return;
+    const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (!/\r?\n/.test(text.trim())) return;
+    e.preventDefault();
+    flush();
+    const lines = text
+      .split(/\r?\n/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+    setOpts(card, (o) => {
+      if (o[oi]) o.splice(oi + 1, 0, ...lines);
+      else o.splice(oi, 1, ...lines);
+      o.splice(LIM.opts);
     });
-    const clearDnD = () =>
-      h
-        .querySelectorAll('.drop-b,.drop-a,.dragging')
-        .forEach((x) => x.classList.remove('drop-b', 'drop-a', 'dragging'));
+  }
+  // Changes the options of the question on `card`, and puts the cursor in option `at`.
+  function setOpts(card, change, at) {
+    const id = card.dataset.qid,
+      opts = optsOf(card);
+    change(opts);
+    WSD.setQ(id, { opts });
+    if (at != null) want = { sel: `[data-k="o:${id}:${at}"]` };
+    draw();
+  }
+
+  // Dragging a question by its dots, to before or after another one.
+  function bindDrag(h) {
+    const clear = (...names) =>
+      names.forEach((n) => h.querySelectorAll('.' + n).forEach((x) => x.classList.remove(n)));
+    const cardAt = (e) => e.target.closest && e.target.closest('[data-qid]');
+    const upperHalf = (card, e) => {
+      const r = card.getBoundingClientRect();
+      return e.clientY < r.top + r.height / 2;
+    };
     h.addEventListener('dragstart', (e) => {
       const g = e.target.closest && e.target.closest('[data-drag]');
       if (!g) return;
-      const card = g.closest('[data-qid]');
+      const card = cardAt(e);
       drag = { id: card.dataset.qid };
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('application/x-aau-sq', drag.id);
@@ -2081,43 +2098,46 @@ const WSV = (function () {
       setTimeout(() => card.classList.add('dragging'), 0);
     });
     h.addEventListener('dragover', (e) => {
-      if (!drag) return;
-      const card = e.target.closest && e.target.closest('[data-qid]');
+      const card = drag && cardAt(e);
       if (!card) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
-      h.querySelectorAll('.drop-b,.drop-a').forEach((x) => x.classList.remove('drop-b', 'drop-a'));
-      if (card.dataset.qid === drag.id) return;
-      const r = card.getBoundingClientRect();
-      card.classList.add(e.clientY < r.top + r.height / 2 ? 'drop-b' : 'drop-a');
+      clear('drop-b', 'drop-a');
+      if (card.dataset.qid !== drag.id)
+        card.classList.add(upperHalf(card, e) ? 'drop-b' : 'drop-a');
     });
     h.addEventListener('drop', (e) => {
       if (!drag) return;
       e.preventDefault();
-      const card = e.target.closest && e.target.closest('[data-qid]'),
+      const card = cardAt(e),
         id = drag.id;
       drag = null;
-      clearDnD();
+      clear('drop-b', 'drop-a', 'dragging');
       if (!card || card.dataset.qid === id) return;
-      const r = card.getBoundingClientRect(),
-        before = e.clientY < r.top + r.height / 2,
-        recs = WSD.svQs(sel),
+      const recs = WSD.svQs(sel),
         i = recs.findIndex((x) => x.id === card.dataset.qid);
       if (i < 0) return;
-      const beforeId = before ? recs[i].id : recs[i + 1] ? recs[i + 1].id : null;
+      const next = upperHalf(card, e) ? recs[i] : recs[i + 1],
+        beforeId = next ? next.id : null;
       if (beforeId === id) return;
-      WSD.stop();
+      WSD.stop(); // the move is an undo step of its own
       WSD.moveQ(id, beforeId);
       WSD.stop();
       draw();
     });
     h.addEventListener('dragend', () => {
       drag = null;
-      clearDnD();
+      clear('drop-b', 'drop-a', 'dragging');
     });
   }
-  /* ---------- the button above the preview: reload the survey data without leaving the report
-     ---------- */
+  function bind(h) {
+    h.addEventListener('click', onClick);
+    h.addEventListener('input', onInput);
+    h.addEventListener('change', onChange);
+    h.addEventListener('keydown', onKey);
+    h.addEventListener('paste', onPaste);
+    bindDrag(h);
+  }
   /* ---------- keeping an eye on the answers ---------- */
   let unsub = null,
     bt = 0,

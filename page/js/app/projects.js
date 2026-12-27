@@ -68,26 +68,60 @@ async function openProject(c) {
   }
   teardown();
   proj = m;
+  proj.ws = !!m.ws; // a workspace (tasks, canvas and so on) is stored as a project too
   setMode('editor');
-  if (!m.ws)
+  if (!proj.ws) {
     $('editor').innerHTML =
       '<div class="pv-wait"><span class="pv-spin"></span>Opening ' +
       esc(m.title || 'the project') +
       '…</div>';
-  proj.ws = !!m.ws;
-  if (!m.ws) store.set('aau:last', m.code);
+    store.set('aau:last', m.code);
+  }
   if (location.hash.slice(1) !== m.code) location.hash = m.code;
+
+  joinDocument();
+  closedDirs = loadClosedDirs();
+  localPrev = null;
+  updatePvNote();
+  bms = [];
+  loadBm();
+  comments = [];
+  activeCid = null;
+  drafts = {};
+  updateBadge();
+  chatMsgs = [];
+  chatSeen = 0;
+  if (!proj.ws) {
+    loadChat();
+    loadComments();
+  }
+  provider.on('sync', openFirstFile());
+  watchProject();
+  remoteInfo = null;
+  vcBusy = '';
+  render(true);
+  if (proj.ws) {
+    WS.onOpen();
+    wsChrome();
+  } else {
+    loadHistory();
+    loadRemote();
+    SVP.open();
+  }
+}
+// Joins the project's live document: everybody in it sees each other's changes at once.
+function joinDocument() {
   ydoc = new Y.Doc();
   files = ydoc.getMap('files');
   assets = ydoc.getMap('assets');
   dirs = ydoc.getMap('dirs');
-  closedDirs = loadClosedDirs();
   provider = new C.WebsocketProvider(
     (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/ws',
-    m.code,
+    proj.code,
     ydoc,
     { protocols: ['aau.v1', token] },
   );
+  // how the others see you
   const col = colorOf(me.email);
   provider.awareness.setLocalStateField('user', {
     name: me.name,
@@ -99,23 +133,10 @@ async function openProject(c) {
   provider.awareness.on('change', renderUsers);
   provider.awareness.on('change', nameTagsMoved);
   provider.on('status', (e) => {
-    $('conn').textContent =
-      e.status === 'connected'
-        ? proj.canEdit
-          ? 'Connected'
-          : proj.canComment
-            ? 'Connected (comments only)'
-            : 'Connected (view only)'
-        : 'Reconnecting…';
+    const only = proj.canEdit ? '' : proj.canComment ? ' (comments only)' : ' (view only)';
+    $('conn').textContent = e.status === 'connected' ? 'Connected' + only : 'Reconnecting…';
   });
-  localPrev = null;
-  updatePvNote();
-  bms = [];
-  loadBm();
-  comments = [];
-  activeCid = null;
-  drafts = {};
-  updateBadge();
+  // what the server says over the same connection (server/rooms.js)
   provider.messageHandlers[4] = () => loadComments();
   provider.messageHandlers[5] = () => loadChat();
   provider.messageHandlers[6] = () => codesRefresh();
@@ -123,52 +144,43 @@ async function openProject(c) {
     if (e && e.code === 4403) codesLost();
     if (e && e.code === 4404) projectGone();
   });
-  chatMsgs = [];
-  chatSeen = 0;
-  if (!proj.ws) {
-    loadChat();
-    loadComments();
-  }
+}
+const isScreenplay = () =>
+  files.has('script.final') &&
+  files.has('main.typ') &&
+  /screenplay/.test(String(files.get('main.typ')));
+// → what to do when the document is here, and again after each time the connection was lost
+function openFirstFile() {
   let shownFast = false;
-  provider.on('sync', (s) => {
-    if (s && !active) {
-      if (
-        files.has('script.final') &&
-        files.has('main.typ') &&
-        /screenplay/.test(String(files.get('main.typ')))
-      )
-        sideTab = 'script';
-    }
+  return (synced) => {
+    if (!synced) return;
     const want = openWant;
-    if (s) openWant = null;
-    if (s && !active && want && files.has(want)) openFile(want);
-    // else the file you had open last time in this project, if it is still there
-    const last = s && !active && !proj.ws ? store.get(lastFileKey()) : null;
-    if (last && files.has(last)) {
-      openFile(last);
-      restoreCursor(); // and where you were in it, with the preview there too
+    openWant = null;
+    if (!active) {
+      if (isScreenplay()) sideTab = 'script';
+      // the file that was asked for, or the one you had open last time in this project
+      const last = !proj.ws && store.get(lastFileKey());
+      if (want && files.has(want)) openFile(want);
+      else if (last && files.has(last)) {
+        openFile(last);
+        restoreCursor(); // and where you were in it, with the preview there too
+      }
     }
-    if (s && !active)
-      openFile(
-        files.has('script.final') &&
-          files.has('main.typ') &&
-          /screenplay/.test(String(files.get('main.typ')))
-          ? 'script.final'
-          : files.has(mainName())
-            ? mainName()
-            : [...files.keys()][0],
-      );
-    if (s) applyMarks();
+    if (!active) openFile(isScreenplay() ? 'script.final' : mainOrFirst());
+    applyMarks();
     // the first time the text is here: the kept preview, and the first compile without a pause
-    if (s && !shownFast) {
+    if (!shownFast) {
       shownFast = true;
       pvOpenFast();
     }
-  });
+  };
+}
+const mainOrFirst = () => (files.has(mainName()) ? mainName() : [...files.keys()][0]);
+// Draws the file list again and compiles when something changes, by you or somebody else.
+function watchProject() {
   files.observe(() => {
     if (!files) return;
-    if (active && !files.has(active))
-      openFile(files.has(mainName()) ? mainName() : [...files.keys()][0] || null);
+    if (active && !files.has(active)) openFile(mainOrFirst() || null);
     render(true);
     schedule();
   });
@@ -189,17 +201,6 @@ async function openProject(c) {
   dirs.observe(() => {
     if (dirs) render(true);
   });
-  remoteInfo = null;
-  vcBusy = '';
-  render(true);
-  if (proj.ws) {
-    WS.onOpen();
-    wsChrome();
-  } else {
-    loadHistory();
-    loadRemote();
-    SVP.open();
-  }
 }
 let viewing = null,
   viewUrl = null;
@@ -445,6 +446,5 @@ function openFile(name) {
   wcSoon();
   applyBm();
   toolVis();
-  wsLinkChip();
   SP.onFile(name);
 }

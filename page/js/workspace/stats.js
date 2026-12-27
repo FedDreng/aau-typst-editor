@@ -332,387 +332,422 @@ const WST = (function () {
     };
   }
 
+  /* ---- the page, part by part ---- */
+
+  // What several parts of the page need: the facts (F), and what follows from them.
+  function view(F) {
+    // Pages are normal pages (from the text), or the main text pages of the AAU template: those
+    // are counted from the preview, so they are known once the report was open in this browser
+    const R = F.report, // the project that is the report, if there is one
+      main = F.s.count === 'main',
+      counted = main && R ? mainPagesOf(R.code) : null,
+      dl = F.deadline,
+      yearAgo = WD.add(F.today, -365);
+    return {
+      F,
+      R,
+      main,
+      counted, // the main text pages: { n, d } (how many, and the day they were counted)
+      goal: +F.s.goal || 0,
+      length: !R ? 0 : main ? (counted ? counted.n : 0) : pages(R.chars), // of the report, in pages
+      can: WS.canEdit(),
+      team: !!(proj && proj.team),
+      dl,
+      left: dl ? WD.diff(F.today, dl) : null, // days until the deadline
+      // the days the charts go from and to (a deadline that is far away would squeeze them)
+      from: F.start < yearAgo ? yearAgo : F.start,
+      to: dl && dl > F.today && WD.diff(F.today, dl) < 120 ? dl : F.today,
+      marks: dl ? [{ d: dl, t: 'Deadline' }] : [],
+    };
+  }
+  // "in 3 days", "today", "1 day ago"
+  const inDays = (k) => {
+    if (k === 0) return 'today';
+    const n = Math.abs(k) + (Math.abs(k) === 1 ? ' day' : ' days');
+    return k > 0 ? 'in ' + n : n + ' ago';
+  };
+  const card = (title, cap, inside, cls = '') =>
+    `<section class="st-card${cls}"><h3>${title}</h3><p class="st-cap">${cap}</p>` +
+    `${inside}</section>`;
+
+  function deadlineTile({ F, can, dl, left }) {
+    if (!dl)
+      return tile(
+        'Deadline',
+        'Not set',
+        can ? `<button class="link" data-st="settings">Set a deadline</button>` : 'None set yet',
+      );
+    const all = Math.max(1, WD.diff(F.start, dl)),
+      used = Math.max(0, Math.min(1, WD.diff(F.start, F.today) / all));
+    let when = left + (left === 1 ? ' day left' : ' days left');
+    if (left === 0) when = 'Today';
+    if (left < 0) when = inDays(left);
+    return tile(
+      'Deadline',
+      when,
+      `${esc(F.dlMs ? F.dlMs.title || 'Milestone' : 'Deadline')}: ${esc(nice(dl))} · ` +
+        `${Math.round(used * 100)}% of the time used`,
+      bar(used, left < 7 ? 'warn' : ''),
+    );
+  }
+  function reportTile({ R, main, counted, goal, length }) {
+    if (!R)
+      return st
+        ? tile('Report', 'No project yet', 'Make a project to see it here')
+        : tile('Report', '…', 'Loading');
+    if (main && !counted)
+      return tile(
+        'Report',
+        'Not counted yet',
+        `Open ${esc(R.title)} and let it compile to count its main text pages (AAU template)`,
+      );
+    const old = main && counted.d !== new Date().toISOString().slice(0, 10);
+    return tile(
+      'Report',
+      main ? fmtN(length) + ' main text pages' : fmt1(length) + ' normal pages',
+      `${esc(R.title)} · ${fmtN(R.words)} words` +
+        (goal ? ` · goal ${fmtN(goal)} pages` : '') +
+        (old ? ` · counted ${esc(nice(counted.d))}` : ''),
+      goal ? bar(length / goal) : '',
+    );
+  }
+  function tasksTile({ F }) {
+    const n = F.tasks.length;
+    return tile(
+      'Tasks',
+      `${F.done.length} of ${n} done`,
+      (F.overdue.length
+        ? `<span class="st-bad">${wsIc('alert', 13)} ${F.overdue.length} overdue</span> · `
+        : '') + `${F.soon.length} due this week`,
+      bar(n ? F.done.length / n : 0, 'good'),
+    );
+  }
+  function weekTile({ F }) {
+    const [chars, mins] = F.week,
+      before = F.lastWeek[1],
+      more = before ? (mins - before) / before : null;
+    return tile(
+      'Writing this week',
+      mins ? hm(mins) : 'None yet',
+      `${fmtN(chars)} characters typed` +
+        (more != null
+          ? ` · ${more >= 0 ? '+' : '−'}${Math.abs(Math.round(more * 100))}% on last week`
+          : '') +
+        (F.streak > 1 ? ` · ${F.streak} days in a row` : ''),
+    );
+  }
+
+  // what it takes to reach the page goal by the deadline
+  function pace({ F, R, main, counted, goal, length, dl, left }) {
+    if (!R || !goal || !dl || left <= 0 || (main && !counted)) return '';
+    // how fast it grew in the last two weeks (only known in normal pages, from the text kept each
+    // day)
+    const kept = Object.entries(R.sizes || {}).sort(),
+      back = kept.filter(([d]) => d <= WD.add(F.today, -14)).pop() || kept[0],
+      perDay =
+        !main && back && back[0] < F.today
+          ? (length - pages(back[1][0])) / WD.diff(back[0], F.today)
+          : null,
+      need = Math.max(0, goal - length) / left;
+    let lately = main ? '' : ' How fast it grows shows here after a few days.';
+    if (perDay != null) {
+      lately = ` Lately: ${fmt1(Math.max(0, perDay))} a day`;
+      if (perDay > 0 && length < goal) {
+        const day = WD.add(F.today, Math.ceil((goal - length) / perDay));
+        lately += ` (at that pace, ${fmtN(goal)} pages on ${esc(nice(day))}).`;
+      } else lately += '.';
+    }
+    return (
+      `<div class="st-pace">${wsIc('flag', 16)}<div>` +
+      (length >= goal
+        ? `<b>The page goal is reached.</b> ${fmt1(length)} of ${fmtN(goal)} pages.`
+        : `<b>${fmt1(need)} pages a day</b> to reach ${fmtN(goal)} pages by ${esc(nice(dl))}.`) +
+      `${lately}</div></div>`
+    );
+  }
+
+  function lengthCard({ F, R, main, goal, from, to, marks }) {
+    if (!R) return '';
+    const pts = Object.entries(R.sizes || {})
+        .sort()
+        .filter(([d]) => d >= from)
+        .map(([d, v]) => [d, pages(v[0])]),
+      first = (pts[0] || [F.today])[0];
+    return card(
+      'How long the report is',
+      `Normal pages (2400 characters with spaces) of ${esc(R.title)}, ` +
+        `written down each day somebody looks at Stats.`,
+      lineChart(
+        'size',
+        from < first ? from : first,
+        to,
+        [{ name: R.title, cls: 's1', pts, end: 1 }],
+        {
+          marks,
+          // a goal in main text pages is not on this scale
+          hlines: goal && !main ? [{ v: goal, t: 'Goal: ' + fmtN(goal) + ' pages' }] : [],
+          min: main ? 0 : goal,
+          label: 'The report in normal pages over time',
+          fmt: (v) => fmt1(v) + ' pages',
+        },
+      ) +
+        (pts.length < 2
+          ? `<p class="st-cap">The line starts today and grows as the days go by.</p>`
+          : ''),
+    );
+  }
+
+  // all tasks and done tasks over time (a burn-up chart)
+  function tasksCard({ F, from, to, marks }) {
+    if (!F.tasks.length) return '';
+    const made = F.tasks.map((t) => (t.at ? dayOfT(t.at) : from)).sort(),
+      done = F.done.map((t) => dayOfT(t.done)).sort(),
+      first = made[0] < from ? made[0] : from,
+      all = [],
+      ready = [];
+    for (let d = first, i = 0, j = 0; d <= F.today; d = WD.add(d, 1)) {
+      while (i < made.length && made[i] <= d) i++;
+      while (j < done.length && done[j] <= d) j++;
+      all.push([d, i]);
+      ready.push([d, j]);
+    }
+    const series = [
+      { name: 'All tasks', cls: 's1', pts: all, end: 1 },
+      { name: 'Done', cls: 's3', pts: ready, end: 1 },
+    ];
+    return card(
+      'Tasks over time',
+      `How many tasks there were, and how many were done. The gap between ` +
+        `the lines is what is left to do.`,
+      legend(series) +
+        lineChart('tasks', first, to, series, {
+          marks,
+          label: 'Tasks and done tasks over time',
+          fmt: (v) => fmtN(v) + (v === 1 ? ' task' : ' tasks'),
+        }),
+    );
+  }
+
+  // minutes of writing per day, per person
+  function writingCard({ F, team }, series) {
+    if (!F.members.length) return '';
+    const from = WD.add(F.today, -55) > F.start ? WD.add(F.today, -55) : F.start,
+      rows = [];
+    for (let d = from; d <= F.today; d = WD.add(d, 1))
+      rows.push({ d, parts: series.map((p) => (p.m.days[d] || [0, 0])[1] || 0) });
+    return card(
+      'Time spent writing, per day',
+      `Minutes of typing in ${team ? "the team's" : 'your'} projects` +
+        `${team ? ', per person' : ''}, the last ${WD.diff(from, F.today) + 1} days.`,
+      (series.length > 1 ? legend(series) : '') +
+        barChart('write', from, F.today, rows, series, {
+          label: 'Minutes of writing per day',
+          fmt: (v) => hm(v),
+        }),
+    );
+  }
+
+  function whoCard({ F, team }, list) {
+    if (!team || !list.length) return '';
+    const of = (tasks, p) => tasks.filter((t) => (t.who || []).includes(p.email)).length,
+      sum = (p, k) => Object.values(p.m.days).reduce((n, v) => n + v[k], 0);
+    const per = list.map((p) => ({
+      p,
+      chars: sum(p, 0),
+      mins: sum(p, 1),
+      done: of(F.done, p),
+      open: of(F.open, p),
+    }));
+    const col = (x, k, txt) => {
+      const top = Math.max(1, ...per.map((y) => y[k]));
+      return (
+        `<td><div class="st-hb"><i class="${x.p.cls}" style="width:${(x[k] / top) * 100}%">` +
+        `</i></div><span>${txt}</span></td>`
+      );
+    };
+    const row = (x) =>
+      `<tr><td class="st-who">${wsAvatar(x.p.email, 22)}<i class="st-sw ${x.p.cls}"></i>` +
+      `${esc(x.p.name)}</td>` +
+      col(x, 'mins', esc(hm(x.mins))) +
+      col(x, 'chars', fmtN(x.chars)) +
+      col(x, 'done', fmtN(x.done)) +
+      col(x, 'open', fmtN(x.open)) +
+      `</tr>`;
+    return card(
+      'Who did what',
+      `Since ${esc(nice(F.start))}. Writing counts typing in the team's ` +
+        `projects; tasks count the ones a person is assigned to.`,
+      `<table class="st-tab"><thead><tr><th>Person</th><th>Time writing</th>` +
+        `<th>Characters typed</th><th>Tasks done</th><th>Tasks to do</th></tr></thead><tbody>` +
+        `${per.map(row).join('')}</tbody></table>`,
+    );
+  }
+
+  // a bar for each of `list`: { t: name, n: number, dot: colour }
+  function countRows(list) {
+    const top = Math.max(1, ...list.map((x) => x.n));
+    return list
+      .map(
+        (x) =>
+          `<div class="st-row"><span class="st-rn">` +
+          (x.dot != null ? `<i class="ws-dot ws-tone" style="${wsTone(x.dot)}"></i>` : '') +
+          `${esc(x.t)}</span><div class="st-hb"><i class="s1" ` +
+          `style="width:${(x.n / top) * 100}%"></i></div>` +
+          `<span class="st-rv">${fmtN(x.n)}</span></div>`,
+      )
+      .join('');
+  }
+  // the tasks per column, and those still to do per priority and tag
+  function countsCard({ F }) {
+    if (!F.tasks.length) return '';
+    const { cols, tags } = WSD.cfg(),
+      open = (test) => F.open.filter(test).length;
+    const byCol = cols.map((c) => ({
+      t: c.n,
+      dot: c.h,
+      n: F.tasks.filter((t) => WSD.colOf(t).id === c.id).length,
+    }));
+    const byPri = [3, 2, 1, 0].map((p) => ({
+      t: p ? WSL.PRI[p] || 'Priority ' + p : 'No priority',
+      n: open((t) => (t.pri | 0) === p),
+    }));
+    const byTag = tags
+      .map((g) => ({ t: g.n, dot: g.h, n: open((t) => (t.tags || []).includes(g.id)) }))
+      .filter((x) => x.n)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 8);
+    return (
+      `<section class="st-card st-three">` +
+      `<div><h3>Where the tasks are</h3>${countRows(byCol)}</div>` +
+      `<div><h3>Tasks to do, by priority</h3>${countRows(byPri)}</div>` +
+      `<div><h3>Tasks to do, by tag</h3>` +
+      (byTag.length ? countRows(byTag) : `<p class="st-cap">No tags on tasks to do.</p>`) +
+      `</div></section>`
+    );
+  }
+
+  function milestonesCard({ F }) {
+    if (!F.ms.length) return '';
+    const row = (m) => {
+      const d = WD.day(m.due),
+        k = WD.diff(F.today, d);
+      return (
+        `<div class="st-m${m.done ? ' done' : k < 0 ? ' late' : ''}">` +
+        `${wsIc(m.done ? 'check' : 'flag', 14)}<b>${esc(m.title || 'Milestone')}</b>` +
+        `<span>${esc(nice(d))} · ${m.done ? 'Done' : inDays(k)}</span></div>`
+      );
+    };
+    return (
+      `<section class="st-card"><h3>Milestones</h3><div class="st-ms">` +
+      `${byDue(F.ms).map(row).join('')}</div></section>`
+    );
+  }
+  const byDue = (ms) => ms.slice().sort((a, b) => (a.due < b.due ? -1 : 1));
+
+  function projectsCard({ F, R }) {
+    if (!F.projects.length) return '';
+    const weekAgo = WD.add(F.today, -7),
+      dim = (n, what) => (n ? ` <span class="st-dim">(${fmtN(n)} ${what})</span>` : '');
+    const row = (p) => {
+      const saved = p.versions || [];
+      return (
+        `<tr><td><button class="link" data-st="open" data-c="${esc(p.code)}">` +
+        `${esc(p.title)}</button>` +
+        (R && p.code === R.code ? ' <span class="st-tag">Report</span>' : '') +
+        `</td><td>${fmt1(pages(p.chars))}</td>` +
+        [p.words, p.headings, p.figures, p.tables, p.sources]
+          .map((n) => `<td>${fmtN(n)}</td>`)
+          .join('') +
+        `<td>${fmtN(p.comments)}${dim(p.resolved, 'resolved')}</td>` +
+        `<td>${fmtN(saved.length)}` +
+        `${dim(saved.filter((d) => d > weekAgo).length, 'this week')}</td>` +
+        `<td>${p.updated ? esc(new Date(p.updated).toLocaleDateString()) : ''}</td></tr>`
+      );
+    };
+    const heads = [
+      ...['Project', 'Normal pages', 'Words', 'Headings', 'Figures', 'Tables', 'Sources'],
+      ...['Open comments', 'Versions', 'Last edited'],
+    ];
+    return card(
+      'Projects',
+      `Sources are the entries in .bib files; versions are the ones saved in ` +
+        `the version history.`,
+      `<div class="st-scroll"><table class="st-tab st-proj"><thead><tr>` +
+        heads.map((x) => `<th>${x}</th>`).join('') +
+        `</tr></thead><tbody>` +
+        F.projects
+          .slice()
+          .sort((a, b) => b.chars - a.chars)
+          .map(row)
+          .join('') +
+        `</tbody></table></div>`,
+    );
+  }
+
+  // which days of the week the group writes
+  function weekdaysCard({ F }) {
+    const days = Object.entries(F.perDay);
+    if (!days.length) return '';
+    const mins = [0, 0, 0, 0, 0, 0, 0];
+    for (const [d, v] of days) mins[WD.dow(d)] += v[1];
+    const top = Math.max(1, ...mins);
+    const col = (name, i) =>
+      `<div title="${esc(name + ': ' + hm(mins[i]))}">` +
+      `<span class="st-rv">${esc(mins[i] ? hm(mins[i]) : '–')}</span>` +
+      `<div class="st-vb"><i class="s1" style="height:${(mins[i] / top) * 100}%"></i></div>` +
+      `<span>${name}</span></div>`;
+    return card(
+      'Which days get written on',
+      'Time spent writing on each day of the week, all of it together.',
+      `<div class="st-wk">` +
+        ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(col).join('') +
+        `</div>`,
+    );
+  }
+
   function render(host) {
     load();
     const keep = host.scrollTop;
     charts.clear();
     const F = facts(),
-      can = WS.canEdit(),
-      team = !!(proj && proj.team);
-    let h = `<div class="st"><div class="st-head"><h2>Stats</h2>`;
-    h +=
-      `<span class="st-dim">${team ? 'The whole team' : 'Your own projects and tasks'}` +
+      V = view(F),
+      P = people(F);
+    host.innerHTML =
+      `<div class="st"><div class="st-head"><h2>Stats</h2><span class="st-dim">` +
+      `${V.team ? 'The whole team' : 'Your own projects and tasks'}` +
       ` · since ${esc(nice(F.start))}</span>` +
-      (can
+      (V.can
         ? `<button class="wsbtn" data-st="settings">${wsIc('calendar', 15)} ` +
           `Deadline and goal…</button>`
         : '') +
-      `</div>`;
-    if (stErr) h += `<p class="st-err">${esc(stErr)}</p>`;
-
-    /* tiles */
-    const dl = F.deadline,
-      left = dl ? WD.diff(F.today, dl) : null,
-      span = dl ? Math.max(1, WD.diff(F.start, dl)) : 0,
-      used = dl ? Math.max(0, Math.min(1, WD.diff(F.start, F.today) / span)) : 0;
-    const dlTile = dl
-      ? tile(
-          'Deadline',
-          left > 1
-            ? left + ' days left'
-            : left === 1
-              ? '1 day left'
-              : left === 0
-                ? 'Today'
-                : -left + (left === -1 ? ' day ago' : ' days ago'),
-          `${esc(F.dlMs ? F.dlMs.title || 'Milestone' : 'Deadline')}: ${esc(nice(dl))} · ` +
-            `${Math.round(used * 100)}% of the time used`,
-          bar(used, left < 7 ? 'warn' : ''),
-        )
-      : tile(
-          'Deadline',
-          'Not set',
-          can ? `<button class="link" data-st="settings">Set a deadline</button>` : 'None set yet',
-        );
-    // Pages are normal pages (from the text), or the main text pages of the AAU template: those
-    // are counted from the preview, so they are known once the report was open in this browser
-    const R = F.report,
-      goal = +F.s.goal || 0,
-      main = F.s.count === 'main',
-      mp = main && R ? mainPagesOf(R.code) : null,
-      rp = !R ? 0 : main ? (mp ? mp.n : 0) : pages(R.chars);
-    const repTile = !R
-      ? tile(
-          'Report',
-          st ? 'No project yet' : '…',
-          st ? 'Make a project to see it here' : 'Loading',
-        )
-      : main && !mp
-        ? tile(
-            'Report',
-            'Not counted yet',
-            `Open ${esc(R.title)} and let it compile to count its main text pages ` +
-              `(AAU template)`,
-          )
-        : tile(
-            'Report',
-            main ? fmtN(rp) + ' main text pages' : fmt1(rp) + ' normal pages',
-            `${esc(R.title)} · ${fmtN(R.words)} words` +
-              (goal ? ` · goal ${fmtN(goal)} pages` : '') +
-              (main && mp.d !== new Date().toISOString().slice(0, 10)
-                ? ` · counted ${esc(nice(mp.d))}`
-                : ''),
-            goal ? bar(rp / goal) : '',
-          );
-    const nT = F.tasks.length;
-    const taskTile = tile(
-      'Tasks',
-      `${F.done.length} of ${nT} done`,
-      (F.overdue.length
-        ? `<span class="st-bad">${wsIc('alert', 13)} ${F.overdue.length} overdue</span> · `
-        : '') + `${F.soon.length} due this week`,
-      bar(nT ? F.done.length / nT : 0, 'good'),
-    );
-    const dWeek = F.lastWeek[1] ? (F.week[1] - F.lastWeek[1]) / F.lastWeek[1] : null;
-    const weekTile = tile(
-      'Writing this week',
-      F.week[1] ? hm(F.week[1]) : 'None yet',
-      `${fmtN(F.week[0])} characters typed` +
-        (dWeek != null
-          ? ` · ${dWeek >= 0 ? '+' : '−'}${Math.abs(Math.round(dWeek * 100))}% on last week`
-          : '') +
-        (F.streak > 1 ? ` · ${F.streak} days in a row` : ''),
-    );
-    h += `<div class="st-tiles">${dlTile}${repTile}${taskTile}${weekTile}</div>`;
-
-    /* pace: what it takes to reach the goal by the deadline */
-    // (how fast it grows is only known in normal pages, from the text kept each day)
-    if (R && goal && dl && left > 0 && (!main || mp)) {
-      const sz = Object.entries(R.sizes || {}).sort(),
-        back = sz.filter(([d]) => d <= WD.add(F.today, -14)).pop() || sz[0],
-        perDayNow =
-          !main && back && back[0] < F.today
-            ? (rp - pages(back[1][0])) / WD.diff(back[0], F.today)
-            : null,
-        need = Math.max(0, goal - rp) / left;
-      h +=
-        `<div class="st-pace">${wsIc('flag', 16)}<div>` +
-        (rp >= goal
-          ? `<b>The page goal is reached.</b> ${fmt1(rp)} of ${fmtN(goal)} pages.`
-          : `<b>${fmt1(need)} pages a day</b> to reach ${fmtN(goal)} pages by ${esc(nice(dl))}.`) +
-        (perDayNow != null
-          ? ` Lately: ${fmt1(Math.max(0, perDayNow))} a day` +
-            (perDayNow > 0 && rp < goal
-              ? ` (at that pace, ${fmtN(goal)} pages on ` +
-                `${esc(nice(WD.add(F.today, Math.ceil((goal - rp) / perDayNow))))}).`
-              : '.')
-          : main
-            ? ''
-            : ' How fast it grows shows here after a few days.') +
-        `</div></div>`;
-    }
-
-    /* the report's length over time */
-    const a0 = F.start < WD.add(F.today, -365) ? WD.add(F.today, -365) : F.start,
-      bEnd = dl && dl > F.today && WD.diff(F.today, dl) < 120 ? dl : F.today;
-    const marks = dl ? [{ d: dl, t: 'Deadline' }] : [];
-    if (R) {
-      const pts = Object.entries(R.sizes || {})
-        .sort()
-        .filter(([d]) => d >= a0)
-        .map(([d, v]) => [d, pages(v[0])]);
-      const ser = [{ name: R.title, cls: 's1', pts, end: 1 }];
-      h +=
-        `<section class="st-card"><h3>How long the report is</h3>` +
-        `<p class="st-cap">Normal pages (2400 characters with spaces) of ${esc(R.title)}, ` +
-        `written down each day somebody looks at Stats.</p>` +
-        lineChart(
-          'size',
-          a0 < (pts[0] || [F.today])[0] ? a0 : (pts[0] || [F.today])[0],
-          bEnd,
-          ser,
-          {
-            marks,
-            // a goal in main text pages is not on this scale
-            hlines: goal && !main ? [{ v: goal, t: 'Goal: ' + fmtN(goal) + ' pages' }] : [],
-            min: main ? 0 : goal,
-            label: 'The report in normal pages over time',
-            fmt: (v) => fmt1(v) + ' pages',
-          },
-        ) +
-        (pts.length < 2
-          ? `<p class="st-cap">The line starts today and grows as the days go by.</p>`
-          : '') +
-        `</section>`;
-    }
-
-    /* tasks over time (a burn-up) */
-    if (nT) {
-      const all = [],
-        dn = [];
-      const at = F.tasks.map((t) => (t.at ? dayOfT(t.at) : a0)).sort(),
-        dt = F.done.map((t) => dayOfT(t.done)).sort();
-      const ta = at[0] < a0 ? at[0] : a0;
-      for (let d = ta, i = 0, j = 0; d <= F.today; d = WD.add(d, 1)) {
-        while (i < at.length && at[i] <= d) i++;
-        while (j < dt.length && dt[j] <= d) j++;
-        all.push([d, i]);
-        dn.push([d, j]);
-      }
-      const ser = [
-        { name: 'All tasks', cls: 's1', pts: all, end: 1 },
-        { name: 'Done', cls: 's3', pts: dn, end: 1 },
-      ];
-      h +=
-        `<section class="st-card"><h3>Tasks over time</h3>` +
-        `<p class="st-cap">How many tasks there were, and how many were done. The gap between ` +
-        `the lines is what is left to do.</p>` +
-        legend(ser) +
-        lineChart('tasks', ta, bEnd, ser, {
-          marks,
-          label: 'Tasks and done tasks over time',
-          fmt: (v) => fmtN(v) + (v === 1 ? ' task' : ' tasks'),
-        }) +
-        `</section>`;
-    }
-
-    /* writing per day, per person */
-    const PP = people(F),
-      P = PP.series;
-    if (F.members.length) {
-      const a1 = WD.add(F.today, -55) > F.start ? WD.add(F.today, -55) : F.start,
-        rows = [];
-      for (let d = a1; d <= F.today; d = WD.add(d, 1))
-        rows.push({ d, parts: P.map((p) => (p.m.days[d] || [0, 0])[1] || 0) });
-      h +=
-        `<section class="st-card"><h3>Time spent writing, per day</h3>` +
-        `<p class="st-cap">Minutes of typing in ${team ? "the team's" : 'your'} projects` +
-        `${team ? ', per person' : ''}, the last ${WD.diff(a1, F.today) + 1} days.</p>` +
-        (P.length > 1 ? legend(P) : '') +
-        barChart('write', a1, F.today, rows, P, {
-          label: 'Minutes of writing per day',
-          fmt: (v) => hm(v),
-        }) +
-        `</section>`;
-    }
-
-    /* who did what */
-    if (team && PP.list.length) {
-      const per = PP.list.map((p) => {
-        let c = 0,
-          mi = 0;
-        for (const v of Object.values(p.m.days)) {
-          c += v[0];
-          mi += v[1];
-        }
-        return {
-          p,
-          chars: c,
-          mins: mi,
-          done: F.done.filter((t) => (t.who || []).includes(p.email)).length,
-          open: F.open.filter((t) => (t.who || []).includes(p.email)).length,
-        };
-      });
-      const top = (k) => Math.max(1, ...per.map((x) => x[k]));
-      const col = (x, k, txt) =>
-        `<td><div class="st-hb"><i class="${x.p.cls}" style="width:${(x[k] / top(k)) * 100}%">` +
-        `</i></div><span>${txt}</span></td>`;
-      h +=
-        `<section class="st-card"><h3>Who did what</h3>` +
-        `<p class="st-cap">Since ${esc(nice(F.start))}. Writing counts typing in the team's ` +
-        `projects; tasks count the ones a person is assigned to.</p>` +
-        `<table class="st-tab"><thead><tr><th>Person</th><th>Time writing</th>` +
-        `<th>Characters typed</th><th>Tasks done</th><th>Tasks to do</th></tr></thead><tbody>` +
-        per
-          .map(
-            (x) =>
-              `<tr><td class="st-who">${wsAvatar(x.p.email, 22)}<i class="st-sw ${x.p.cls}"></i>` +
-              `${esc(x.p.name)}</td>` +
-              col(x, 'mins', esc(hm(x.mins))) +
-              col(x, 'chars', fmtN(x.chars)) +
-              col(x, 'done', fmtN(x.done)) +
-              col(x, 'open', fmtN(x.open)) +
-              `</tr>`,
-          )
-          .join('') +
-        `</tbody></table></section>`;
-    }
-
-    /* tasks: where they are, priority, tags */
-    if (nT) {
-      const cols = WSD.cfg().cols,
-        tags = WSD.cfg().tags;
-      const rowsOf = (list) => {
-        const m = Math.max(1, ...list.map((x) => x.n));
-        return list
-          .map(
-            (x) =>
-              `<div class="st-row"><span class="st-rn">` +
-              (x.dot != null ? `<i class="ws-dot ws-tone" style="${wsTone(x.dot)}"></i>` : '') +
-              `${esc(x.t)}</span><div class="st-hb"><i class="${x.cls || 's1'}" ` +
-              `style="width:${(x.n / m) * 100}%"></i></div>` +
-              `<span class="st-rv">${fmtN(x.n)}</span></div>`,
-          )
-          .join('');
-      };
-      const byCol = cols.map((c) => ({
-        t: c.n,
-        dot: c.h,
-        n: F.tasks.filter((t) => WSD.colOf(t).id === c.id).length,
-      }));
-      const byPri = [3, 2, 1, 0].map((p) => ({
-        t: p ? WSL.PRI[p] || 'Priority ' + p : 'No priority',
-        n: F.open.filter((t) => (t.pri | 0) === p).length,
-      }));
-      const byTag = tags
-        .map((t) => ({
-          t: t.n,
-          dot: t.h,
-          n: F.open.filter((x) => (x.tags || []).includes(t.id)).length,
-        }))
-        .filter((x) => x.n)
-        .sort((a, b) => b.n - a.n)
-        .slice(0, 8);
-      h +=
-        `<section class="st-card st-three">` +
-        `<div><h3>Where the tasks are</h3>${rowsOf(byCol)}</div>` +
-        `<div><h3>Tasks to do, by priority</h3>${rowsOf(byPri)}</div>` +
-        `<div><h3>Tasks to do, by tag</h3>` +
-        (byTag.length ? rowsOf(byTag) : `<p class="st-cap">No tags on tasks to do.</p>`) +
-        `</div></section>`;
-    }
-
-    /* milestones */
-    if (F.ms.length) {
-      const ms = F.ms.slice().sort((a, b) => (a.due < b.due ? -1 : 1));
-      h +=
-        `<section class="st-card"><h3>Milestones</h3><div class="st-ms">` +
-        ms
-          .map((m) => {
-            const d = WD.day(m.due),
-              k = WD.diff(F.today, d),
-              when = m.done
-                ? 'Done'
-                : k > 0
-                  ? 'in ' + k + (k === 1 ? ' day' : ' days')
-                  : k === 0
-                    ? 'today'
-                    : -k + (k === -1 ? ' day ago' : ' days ago');
-            return (
-              `<div class="st-m${m.done ? ' done' : k < 0 ? ' late' : ''}">` +
-              `${wsIc(m.done ? 'check' : 'flag', 14)}<b>${esc(m.title || 'Milestone')}</b>` +
-              `<span>${esc(nice(d))} · ${esc(when)}</span></div>`
-            );
-          })
-          .join('') +
-        `</div></section>`;
-    }
-
-    /* the projects */
-    if (F.projects.length) {
-      const ps = F.projects.slice().sort((a, b) => b.chars - a.chars);
-      const lastV = (p) => (p.versions || []).filter((d) => d > WD.add(F.today, -7)).length;
-      h +=
-        `<section class="st-card"><h3>Projects</h3>` +
-        `<p class="st-cap">Sources are the entries in .bib files; versions are the ones saved in ` +
-        `the version history.</p><div class="st-scroll"><table class="st-tab st-proj"><thead><tr>` +
-        `<th>Project</th><th>Normal pages</th><th>Words</th><th>Headings</th><th>Figures</th>` +
-        `<th>Tables</th><th>Sources</th><th>Open comments</th><th>Versions</th>` +
-        `<th>Last edited</th></tr></thead><tbody>` +
-        ps
-          .map(
-            (p) =>
-              `<tr><td><button class="link" data-st="open" data-c="${esc(p.code)}">` +
-              `${esc(p.title)}</button>` +
-              (R && p.code === R.code ? ' <span class="st-tag">Report</span>' : '') +
-              `</td><td>${fmt1(pages(p.chars))}</td><td>${fmtN(p.words)}</td>` +
-              `<td>${fmtN(p.headings)}</td>` +
-              `<td>${fmtN(p.figures)}</td><td>${fmtN(p.tables)}</td><td>${fmtN(p.sources)}</td>` +
-              `<td>${fmtN(p.comments)}` +
-              (p.resolved ? ` <span class="st-dim">(${fmtN(p.resolved)} resolved)</span>` : '') +
-              `</td><td>${fmtN((p.versions || []).length)}` +
-              (lastV(p) ? ` <span class="st-dim">(${lastV(p)} this week)</span>` : '') +
-              `</td>` +
-              `<td>${p.updated ? esc(new Date(p.updated).toLocaleDateString()) : ''}</td></tr>`,
-          )
-          .join('') +
-        `</tbody></table></div></section>`;
-    }
-
-    /* which days of the week the group writes */
-    if (Object.keys(F.perDay).length) {
-      const dw = [0, 0, 0, 0, 0, 0, 0];
-      for (const [d, v] of Object.entries(F.perDay)) dw[WD.dow(d)] += v[1];
-      const m = Math.max(1, ...dw),
-        names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      h +=
-        `<section class="st-card"><h3>Which days get written on</h3>` +
-        `<p class="st-cap">Time spent writing on each day of the week, all of it together.</p>` +
-        `<div class="st-wk">` +
-        dw
-          .map(
-            (v, i) =>
-              `<div title="${esc(names[i] + ': ' + hm(v))}">` +
-              `<span class="st-rv">${esc(v ? hm(v) : '–')}</span>` +
-              `<div class="st-vb"><i class="s1" style="height:${(v / m) * 100}%"></i></div>` +
-              `<span>${names[i]}</span></div>`,
-          )
-          .join('') +
-        `</div></section>`;
-    }
-
-    if (!st && !stErr) h += `<p class="st-dim">Loading the numbers…</p>`;
-    h += `<div class="st-tip" hidden></div></div>`;
-    host.innerHTML = h;
+      `</div>` +
+      (stErr ? `<p class="st-err">${esc(stErr)}</p>` : '') +
+      `<div class="st-tiles">` +
+      deadlineTile(V) +
+      reportTile(V) +
+      tasksTile(V) +
+      weekTile(V) +
+      `</div>` +
+      pace(V) +
+      lengthCard(V) +
+      tasksCard(V) +
+      writingCard(V, P.series) +
+      whoCard(V, P.list) +
+      countsCard(V) +
+      milestonesCard(V) +
+      projectsCard(V) +
+      weekdaysCard(V) +
+      (!st && !stErr ? `<p class="st-dim">Loading the numbers…</p>` : '') +
+      `<div class="st-tip" hidden></div></div>`;
     host.scrollTop = keep;
-    if (typeof fillAvatars === 'function') fillAvatars(host);
+    fillAvatars(host);
     hover(host);
   }
 
   async function settings() {
     const s = set(),
       F = facts(),
-      ms = F.ms.slice().sort((a, b) => (a.due < b.due ? -1 : 1));
+      ms = byDue(F.ms);
     const v = await modal((box, done) => {
       box.innerHTML =
         `<b>Deadline and goal</b>` +

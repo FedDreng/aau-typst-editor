@@ -158,92 +158,92 @@ async function ghCallback(req, res) {
     page(false, scrub(e.message));
   }
 }
-async function ghRoute(req, res, parts, me) {
-  const act = parts[3],
-    m = req.method;
+const ghAppPage = () => GITHUB.web + '/apps/' + GITHUB.slug + '/installations/new';
+const ghStatus = (me) => ({
+  configured: GITHUB.configured,
+  slug: GITHUB.slug,
+  connected: !!(me.gh && typeof me.gh === 'object'),
+  login: (me.gh && me.gh.login) || '',
+  installUrl: GITHUB.configured ? ghAppPage() : '',
+});
+// The page at GitHub where you allow the app. `state` comes back with you (ghCallback), so that
+// nobody else can connect their GitHub to your account.
+function ghConnect(me) {
+  for (const [k, v] of ghStates) if (v.exp < Date.now()) ghStates.delete(k);
+  const state = crypto.randomBytes(18).toString('hex');
+  ghStates.set(state, { email: me.email, exp: Date.now() + 10 * 60000 });
+  const q = new URLSearchParams({
+    client_id: GITHUB.clientId,
+    redirect_uri: GITHUB.publicUrl + '/api/github/callback',
+    state,
+  });
+  return { url: GITHUB.web + '/login/oauth/authorize?' + q };
+}
+// Forgets the connection here, and asks GitHub to do so too.
+function ghDisconnect(me) {
+  const g = me.gh;
+  delete me.gh;
+  save();
+  if (g && g.access)
+    fetch(GITHUB.api + '/applications/' + GITHUB.clientId + '/grant', {
+      method: 'DELETE',
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        Authorization:
+          'Basic ' + Buffer.from(GITHUB.clientId + ':' + GITHUB.clientSecret).toString('base64'),
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'aau-typst-editor',
+      },
+      body: JSON.stringify({ access_token: g.access }),
+    }).catch(() => {});
+  return { ok: true };
+}
+// every repository the app may use, from all accounts it is installed on
+async function ghRepos(me) {
+  const tok = await ghAccess(me);
+  let inst;
   try {
-    if (act === 'status' && m === 'GET')
-      return send(res, 200, {
-        configured: GITHUB.configured,
-        slug: GITHUB.slug,
-        connected: !!(me.gh && typeof me.gh === 'object'),
-        login: (me.gh && me.gh.login) || '',
-        installUrl: GITHUB.configured
-          ? GITHUB.web + '/apps/' + GITHUB.slug + '/installations/new'
-          : '',
+    inst = await ghApi('/user/installations?per_page=100', tok);
+  } catch (e) {
+    if (e.status !== 401) throw e;
+    delete me.gh;
+    save();
+    throw new Error('Your GitHub connection is no longer valid. Connect GitHub again.');
+  }
+  const repos = [],
+    manage = [];
+  for (const i of inst.installations || []) {
+    const account = i.account && i.account.login;
+    manage.push({ account, url: i.html_url });
+    const r = await ghApi('/user/installations/' + i.id + '/repositories?per_page=100', tok);
+    for (const x of r.repositories || [])
+      repos.push({
+        full: x.full_name,
+        url: x.html_url,
+        private: !!x.private,
+        branch: x.default_branch || 'main',
+        account,
       });
+  }
+  repos.sort((a, b) => a.full.localeCompare(b.full));
+  return { repos, manage, installUrl: ghAppPage() };
+}
+const GH_ROUTES = new Map([
+  ['POST connect', ghConnect],
+  ['POST install', (me) => ({ url: ghInstallUrl(me.email) })],
+  ['POST disconnect', ghDisconnect],
+  ['GET repos', ghRepos],
+]);
+async function ghRoute(req, res, parts, me) {
+  const what = req.method + ' ' + parts[3];
+  try {
+    if (what === 'GET status') return send(res, 200, ghStatus(me));
     if (!GITHUB.configured)
       return send(res, 400, { error: 'The GitHub App is not set up on this server yet.' });
-    if (act === 'connect' && m === 'POST') {
-      for (const [k, v] of ghStates) if (v.exp < Date.now()) ghStates.delete(k);
-      const state = crypto.randomBytes(18).toString('hex');
-      ghStates.set(state, { email: me.email, exp: Date.now() + 10 * 60000 });
-      const url =
-        GITHUB.web +
-        '/login/oauth/authorize?' +
-        new URLSearchParams({
-          client_id: GITHUB.clientId,
-          redirect_uri: GITHUB.publicUrl + '/api/github/callback',
-          state,
-        });
-      return send(res, 200, { url });
-    }
-    if (act === 'install' && m === 'POST') return send(res, 200, { url: ghInstallUrl(me.email) });
-    if (act === 'disconnect' && m === 'POST') {
-      const g = me.gh;
-      delete me.gh;
-      save();
-      if (g && g.access)
-        fetch(GITHUB.api + '/applications/' + GITHUB.clientId + '/grant', {
-          method: 'DELETE',
-          signal: AbortSignal.timeout(20000),
-          headers: {
-            Authorization:
-              'Basic ' +
-              Buffer.from(GITHUB.clientId + ':' + GITHUB.clientSecret).toString('base64'),
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json',
-            'User-Agent': 'aau-typst-editor',
-          },
-          body: JSON.stringify({ access_token: g.access }),
-        }).catch(() => {});
-      return send(res, 200, { ok: true });
-    }
-    if (act === 'repos' && m === 'GET') {
-      const tok = await ghAccess(me);
-      let inst;
-      try {
-        inst = await ghApi('/user/installations?per_page=100', tok);
-      } catch (e) {
-        if (e.status === 401) {
-          delete me.gh;
-          save();
-          throw new Error('Your GitHub connection is no longer valid. Connect GitHub again.');
-        }
-        throw e;
-      }
-      const repos = [],
-        manage = [];
-      for (const i of inst.installations || []) {
-        manage.push({ account: i.account && i.account.login, url: i.html_url });
-        const r = await ghApi('/user/installations/' + i.id + '/repositories?per_page=100', tok);
-        for (const x of r.repositories || [])
-          repos.push({
-            full: x.full_name,
-            url: x.html_url,
-            private: !!x.private,
-            branch: x.default_branch || 'main',
-            account: i.account && i.account.login,
-          });
-      }
-      repos.sort((a, b) => a.full.localeCompare(b.full));
-      return send(res, 200, {
-        repos,
-        manage,
-        installUrl: GITHUB.web + '/apps/' + GITHUB.slug + '/installations/new',
-      });
-    }
-    return send(res, 404, { error: 'Not found' });
+    const run = GH_ROUTES.get(what);
+    if (!run) return send(res, 404, { error: 'Not found' });
+    return send(res, 200, await run(me));
   } catch (e) {
     return send(res, 400, { error: scrub(e.message) });
   }
@@ -312,76 +312,85 @@ async function bringBack(d, why, oid, only) {
   await keepVersion(d, why);
   return restore(d, oid, only);
 }
-async function gitSync(d, me, act, j) {
-  const rm = d.remote;
-  if (!rm) throw new Error('Link a repository first');
+// an error the page can offer a way out of: `need` is 'force' or 'replace'
+const needErr = (need, msg) => Object.assign(new Error(msg), { need });
+// → what isomorphic-git needs to log in on GitHub: as the person who linked the repository, else as
+// yourself
+async function gitLogin(rm, me) {
   const owner = rm.by && db.users[rm.by],
-    has = (u) => u && u.gh && typeof u.gh === 'object';
-  const src = has(owner) ? owner : has(me) ? me : null;
-  if (!src)
+    user = [owner, me].find(hasGh);
+  if (!user)
     throw new Error(
       owner && owner.name
         ? owner.name +
             ' linked this repository and needs to connect GitHub again before anyone can push or pull.'
         : 'Connect GitHub first.',
     );
-  const tok = await ghAccess(src);
-  const dir = repoDir(d.id),
-    onAuth = () => ({ username: 'x-access-token', password: tok });
+  const password = await ghAccess(user);
+  return () => ({ username: 'x-access-token', password });
+}
+// Pushes to or pulls from the linked repository. `act`: 'push' or 'pull'; `j`: { message, force }
+async function gitSync(d, me, act, j) {
+  const rm = d.remote;
+  if (!rm) throw new Error('Link a repository first');
+  const onAuth = await gitLogin(rm, me),
+    dir = repoDir(d.id);
   fs.mkdirSync(dir, { recursive: true });
   await git.init({ fs, dir, defaultBranch: 'main' });
   await git.addRemote({ fs, dir, remote: 'origin', url: rm.url, force: true });
-  const author = { name: me.name, email: me.email };
-  const quiet = async (msg) => {
-    try {
-      await snapshot(d, me, msg);
-    } catch (e) {
-      if (!/Nothing to commit/.test(e.message)) throw e;
-    }
-  };
-  if (act === 'push') {
-    await quiet(String(j.message || 'Update').slice(0, 200));
-    const local = await git.resolveRef({ fs, dir, ref: 'main' }).catch(() => null);
-    if (!local) throw new Error('Nothing to push yet');
-    const force = j.force === true;
-    try {
-      await git.push({
-        fs,
-        http: gitHttp,
-        dir,
-        remote: 'origin',
-        url: rm.url,
-        ref: 'main',
-        remoteRef: rm.branch,
-        onAuth,
-        force,
-      });
-    } catch (e) {
-      if (
-        !force &&
-        ((e && e.code === 'PushRejectedError') ||
-          /not a simple fast-forward/i.test(String(e && e.message)))
-      ) {
-        const x = new Error(
-          'GitHub has changes this project does not have yet (or the two histories are unrelated).',
-        );
-        x.need = 'force';
-        throw x;
-      }
-      throw e;
-    }
-    // Remember when (and by whom) this project was last pushed, to show in the GitHub panel.
-    rm.pushedAt = Date.now();
-    rm.pushedBy = me.name || me.email;
-    save();
-    return {
-      result: force ? 'forced' : 'pushed',
-      oid: local,
-      pushedAt: rm.pushedAt,
-      pushedBy: rm.pushedBy,
-    };
+  return act === 'push' ? gitPush(d, me, j, onAuth) : gitPull(d, me, j, onAuth);
+}
+// commits what is in the project now, if anything changed
+async function commitChanges(d, me, msg) {
+  try {
+    await snapshot(d, me, msg);
+  } catch (e) {
+    if (!/Nothing to commit/.test(e.message)) throw e;
   }
-  // pull
+}
+async function gitPush(d, me, j, onAuth) {
+  const rm = d.remote,
+    dir = repoDir(d.id),
+    force = j.force === true;
+  await commitChanges(d, me, String(j.message || 'Update').slice(0, 200));
+  const oid = await git.resolveRef({ fs, dir, ref: 'main' }).catch(() => null);
+  if (!oid) throw new Error('Nothing to push yet');
+  try {
+    await git.push({
+      fs,
+      http: gitHttp,
+      dir,
+      remote: 'origin',
+      url: rm.url,
+      ref: 'main',
+      remoteRef: rm.branch,
+      onAuth,
+      force,
+    });
+  } catch (e) {
+    const behind =
+      (e && e.code === 'PushRejectedError') ||
+      /not a simple fast-forward/i.test(String(e && e.message));
+    if (force || !behind) throw e;
+    throw needErr(
+      'force',
+      'GitHub has changes this project does not have yet (or the two histories are unrelated).',
+    );
+  }
+  // Remember when (and by whom) this project was last pushed, to show in the GitHub panel.
+  rm.pushedAt = Date.now();
+  rm.pushedBy = me.name || me.email;
+  save();
+  return {
+    result: force ? 'forced' : 'pushed',
+    oid,
+    pushedAt: rm.pushedAt,
+    pushedBy: rm.pushedBy,
+  };
+}
+async function gitPull(d, me, j, onAuth) {
+  const rm = d.remote,
+    dir = repoDir(d.id);
   try {
     await git.fetch({
       fs,
@@ -401,54 +410,48 @@ async function gitSync(d, me, act, j) {
       );
     throw e;
   }
-  const remote = await git.resolveRef({ fs, dir, ref: 'refs/remotes/origin/' + rm.branch });
-  let local = await git.resolveRef({ fs, dir, ref: 'main' }).catch(() => null);
-  const replace = async () => {
+  const remote = await git.resolveRef({ fs, dir, ref: 'refs/remotes/origin/' + rm.branch }),
+    localOid = () => git.resolveRef({ fs, dir, ref: 'main' });
+  // the project becomes exactly what is in the repository
+  const takeRemote = async (result) => {
     await git.writeRef({ fs, dir, ref: 'refs/heads/main', value: remote, force: true });
     await bringBack(d, 'pull', remote, null);
-    return { result: 'replaced', oid: remote };
+    return { result, oid: remote };
   };
-  if (!local) {
-    if (!j.force) {
-      const e = new Error("Pulling replaces this project's files with the repository version.");
-      e.need = 'replace';
-      throw e;
-    }
-    return replace();
+  // nothing here yet: there is nothing to merge with
+  if (!(await localOid().catch(() => null))) {
+    if (j.force) return takeRemote('replaced');
+    throw needErr(
+      'replace',
+      "Pulling replaces this project's files with the repository version.",
+    );
   }
-  await quiet('Save before pull');
-  local = await git.resolveRef({ fs, dir, ref: 'main' });
+  await commitChanges(d, me, 'Save before pull');
+  const local = await localOid();
   if (local === remote) return { result: 'uptodate' };
+  if (j.force) return takeRemote('replaced');
   const base = await git.findMergeBase({ fs, dir, oids: [local, remote] }).catch(() => []);
-  if (!base.length) {
-    if (!j.force) {
-      const e = new Error(
-        'This project and the repository do not share any history. Pulling replaces ' +
-          "this project's files with the repository version.",
-      );
-      e.need = 'replace';
-      throw e;
-    }
-    return replace();
-  }
-  if (j.force) return replace();
+  if (!base.length)
+    throw needErr(
+      'replace',
+      'This project and the repository do not share any history. Pulling replaces ' +
+        "this project's files with the repository version.",
+    );
   if (await git.isDescendent({ fs, dir, oid: local, ancestor: remote }))
     return { result: 'uptodate' };
-  if (await git.isDescendent({ fs, dir, oid: remote, ancestor: local })) {
-    await git.writeRef({ fs, dir, ref: 'refs/heads/main', value: remote, force: true });
-    await bringBack(d, 'pull', remote, null);
-    return { result: 'fastforward', oid: remote };
-  }
-  const mg = await git.merge({
+  if (await git.isDescendent({ fs, dir, oid: remote, ancestor: local }))
+    return takeRemote('fastforward');
+  // both sides changed
+  await git.merge({
     fs,
     dir,
     ours: 'main',
     theirs: remote,
-    author,
+    author: { name: me.name, email: me.email },
     message: 'Merge ' + rm.branch + ' from the repository',
     abortOnConflict: true,
   });
-  const head = await git.resolveRef({ fs, dir, ref: 'main' });
+  const head = await localOid();
   await bringBack(d, 'pull', head, null);
   return { result: 'merged', oid: head };
 }

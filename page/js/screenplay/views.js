@@ -754,136 +754,112 @@ function spEnsureLib() {
   toast('Added screenplay.typ: the layout that turns this script into pages');
   return true;
 }
-async function spPanelAct(b) {
-  const a = b.dataset.a;
-  if (a === 'raw') return spSetRaw(true);
-  if (a === 'repair') {
-    if (!spFix || !spCan()) return;
-    spYT.doc.transact(() => {
-      spYT.delete(0, spYT.length);
-      spYT.insert(0, FL.stringify(spFix));
-    }, SP_ORI);
-    spRemote();
-    return;
-  }
-  if (!spDoc) return;
-  if (/^lk/.test(a)) {
-    if (a === 'lkopen' || spCan()) spLinkAct(a, b);
-    return;
-  }
-  if (a === 'open') {
-    spGoto(+b.dataset.b, 0);
-    return;
-  }
-  if (a === 'mv') {
-    spMoveScene(+b.dataset.b, b.dataset.d);
-    return;
-  }
-  if (a === 'esort') {
+/* What the buttons in the panel do, by their data-a. `b`: the button, with in its data-:
+   b: a block of the script, k: a kind of record (characters, locations or notes), id: a record,
+   name: a character or location. */
+const SP_ACTS = {
+  open: (b) => spGoto(+b.dataset.b, 0),
+  mv: (b) => spMoveScene(+b.dataset.b, b.dataset.d),
+  esort(b) {
     spEntSort[b.dataset.k] = b.dataset.s;
     spPanelPaint();
-    return;
-  }
-  if (a === 'pdf') {
+  },
+  pdf() {
     const x = document.querySelector('#dlmenu [data-dl=pdf]');
     if (x) x.click();
-    return;
-  }
-  if (a === 'dlfinal') {
-    spDownload(spBase() + '.final', spYT.toString(), 'application/json');
-    return;
-  }
-  if (a === 'dlfountain') {
-    spDownload(spBase() + '.fountain', FL.toFountain(spDoc), 'text/plain');
-    return;
-  }
-  if (a === 'copysnip') {
+  },
+  dlfinal: () => spDownload(spBase() + '.final', spYT.toString(), 'application/json'),
+  dlfountain: () => spDownload(spBase() + '.fountain', FL.toFountain(spDoc), 'text/plain'),
+  async copysnip() {
     try {
       await navigator.clipboard.writeText(spSnip());
       toast('Copied');
     } catch {
       toast('Select the text and copy it');
     }
-    return;
-  }
-  if (a === 'addlib') {
+  },
+  addlib() {
     spEnsureLib();
     spPanelPaint();
-    return;
-  }
-  if (a === 'addmain') {
-    const m = files.get(typeof mainName === 'function' ? mainName() : 'main.typ');
-    if (!m) {
-      toast('There is no main file');
-      return;
-    }
-    if (/screenplay\s*\(/.test(m.toString())) {
-      toast('main.typ already uses the screenplay');
-      return;
-    }
+  },
+  // prints the screenplay in the main file
+  addmain() {
+    const m = files.get(mainName());
+    if (!m) return toast('There is no main file');
+    if (/screenplay\s*\(/.test(m.toString()))
+      return toast('main.typ already uses the screenplay');
     spEnsureLib();
     m.insert(m.length, '\n' + spSnip() + '\n');
-    toast('Added to ' + (typeof mainName === 'function' ? mainName() : 'main.typ'));
-    return;
-  }
-  if (!spCan()) return;
-  if (a === 'pic') return spCharPic(b);
-  if (a === 'tocanvas') return spToCanvas(b.dataset.name);
-  const k = b.dataset.k;
-  if (a === 'newrec') {
-    const nm = await askText(
-      k === 'notes' ? 'New note' : k === 'characters' ? 'New character' : 'New location',
-      { placeholder: k === 'notes' ? 'Title' : 'Name', ok: 'Add' },
-    );
+    toast('Added to ' + mainName());
+  },
+};
+// the same, only for who can edit
+const SP_EDIT_ACTS = {
+  pic: (b) => spCharPic(b),
+  tocanvas: (b) => spToCanvas(b.dataset.name),
+  async newrec({ dataset: { k } }) {
+    const note = k === 'notes',
+      what = note ? 'note' : k === 'characters' ? 'character' : 'location';
+    const nm = await askText('New ' + what, { placeholder: note ? 'Title' : 'Name', ok: 'Add' });
     if (!nm) return;
-    const rec =
-      k === 'notes'
+    spAddRec(
+      k,
+      note
         ? { id: FL.uid(), title: nm, cat: '', body: '' }
-        : { id: FL.uid(), name: nm.trim().toUpperCase(), desc: '', notes: '' };
-    spTx(() => spRIns(k, spDoc[k].length, rec));
-    spPanelPaint();
-    return;
-  }
-  if (a === 'addrec') {
-    spTx(() =>
-      spRIns(k, spDoc[k].length, { id: FL.uid(), name: b.dataset.name, desc: '', notes: '' }),
+        : { id: FL.uid(), name: nm.trim().toUpperCase(), desc: '', notes: '' },
     );
-    spPanelPaint();
-    return;
-  }
-  if (a === 'delrec') {
-    const i = spDoc[k].findIndex((r) => r.id === b.dataset.id);
+  },
+  addrec: (b) =>
+    spAddRec(b.dataset.k, { id: FL.uid(), name: b.dataset.name, desc: '', notes: '' }),
+  async delrec({ dataset: { k, id } }) {
+    const i = spDoc[k].findIndex((r) => r.id === id),
+      note = k === 'notes';
     if (i < 0) return;
-    if (
-      !(await askConfirm(
-        k === 'notes' ? 'Delete this note?' : 'Remove these notes?',
-        k === 'notes'
-          ? 'It is deleted for everyone.'
-          : 'The notes are removed. The name stays in the script.',
-        { ok: k === 'notes' ? 'Delete' : 'Remove', danger: true },
-      ))
-    )
-      return;
+    const sure = await askConfirm(
+      note ? 'Delete this note?' : 'Remove these notes?',
+      note
+        ? 'It is deleted for everyone.'
+        : 'The notes are removed. The name stays in the script.',
+      { ok: note ? 'Delete' : 'Remove', danger: true },
+    );
+    if (!sure) return;
     spTx(() => spRDel(k, i));
     spPanelPaint();
-    return;
-  }
-  if (a === 'rename') {
-    const old = b.dataset.name,
-      nm = await askText(k === 'characters' ? 'Rename character' : 'Rename location', {
+  },
+  async rename({ dataset: { k, name: old } }) {
+    const who = k === 'characters',
+      nm = await askText(who ? 'Rename character' : 'Rename location', {
         value: old,
         ok: 'Rename',
-        label:
-          'Every ' +
-          (k === 'characters' ? 'character cue' : 'scene heading') +
-          ' that uses “' +
-          old +
-          '” is changed.',
+        label: `Every ${who ? 'character cue' : 'scene heading'} that uses “${old}” is changed.`,
       });
     if (!nm || nm.trim().toUpperCase() === old) return;
     spRename(k, old, nm.trim().toUpperCase());
     spPanelPaint();
-  }
+  },
+};
+function spAddRec(k, rec) {
+  spTx(() => spRIns(k, spDoc[k].length, rec));
+  spPanelPaint();
+}
+// a .final file that cannot be read: puts back what could be saved of it
+function spRepair() {
+  if (!spFix || !spCan()) return;
+  spYT.doc.transact(() => {
+    spYT.delete(0, spYT.length);
+    spYT.insert(0, FL.stringify(spFix));
+  }, SP_ORI);
+  spRemote();
+}
+async function spPanelAct(b) {
+  const a = b.dataset.a;
+  if (a === 'raw') return spSetRaw(true);
+  if (a === 'repair') return spRepair();
+  if (!spDoc) return;
+  if (a.startsWith('lk')) {
+    if (a === 'lkopen' || spCan()) spLinkAct(a, b);
+  } else if (SP_ACTS[a]) await SP_ACTS[a](b);
+  else if (SP_EDIT_ACTS[a] && spCan()) await SP_EDIT_ACTS[a](b);
 }
 // The record of character `name`, made when it has none yet (a character only in the script).
 function spCharRec(name) {

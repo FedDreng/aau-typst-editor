@@ -301,181 +301,163 @@ function ghOpenAuth(url) {
   const w = window.open(url, 'ghconnect', 'width=640,height=760');
   if (!w) window.open(url, '_blank');
 }
+const REPO_PICKER =
+  `<b>Choose a repository</b>` +
+  `<p class="mm">Only repositories the GitHub App can access are listed.</p>` +
+  `<div class="rps">${GI.search}<input type="text" id="rq" ` +
+  `placeholder="Search your repositories" autocomplete="off" spellcheck="false"></div>` +
+  `<div class="rpl" id="rpl"></div><div class="rpf"><span id="rpmsg"></span><span>` +
+  `<button class="link" id="rpadd">Add repositories on GitHub</button> · ` +
+  `<button class="link" id="rpref">Refresh</button></span></div>` +
+  `<div class="rpbr" id="rpbr" hidden>` +
+  `<label for="rbr">Branch</label><input id="rbr" spellcheck="false"></div>` +
+  `<div class="row"><button data-r="x">Cancel</button>` +
+  `<button class="primary" data-r="ok" disabled>Link repository</button></div>`;
+// The list in the window. `repos`: null while they load, `sel`: the chosen one (its place in
+// repos), `q`: the search, `cur`: the repository that is linked now
+function repoListHtml({ repos, err, sel, q }, cur) {
+  const says = (html) => `<div class="rpe">${html}</div>`;
+  if (err) return says(`${esc(err)}<br><button data-r="retry">Try again</button>`);
+  if (!repos) return says('<span class="spin"></span>Loading repositories…');
+  if (!repos.length)
+    return says(
+      'The app cannot see any repositories yet.<br>Add one on GitHub; this list updates by ' +
+        'itself when you are done.<br>' +
+        '<button class="primary" data-r="add">Add repositories on GitHub</button>',
+    );
+  const row = (x, i) =>
+    `<button class="rpi${sel === i ? ' on' : ''}" data-i="${i}">` +
+    `${x.private ? GI.lock : GI.repo}<span class="nm">${esc(x.full)}` +
+    `${cur && cur.url === x.url ? ' <small>(linked now)</small>' : ''}</span>` +
+    `${x.private ? '<span class="pill">Private</span>' : ''}${sel === i ? GI.check : ''}</button>`;
+  return (
+    repos.map((x, i) => (x.full.toLowerCase().includes(q) ? row(x, i) : '')).join('') ||
+    says(`No repository matches “${esc(q)}”.`)
+  );
+}
 function openRepoPicker() {
   const cur = remoteInfo && remoteInfo.remote;
   return modal((c, done) => {
     c.classList.add('wide', 'rp');
-    let repos = null,
-      err = '',
-      sel = null,
-      q = '',
-      polling = 0,
-      gone = false;
-    c.innerHTML =
-      `<b>Choose a repository</b>` +
-      `<p class="mm">Only repositories the GitHub App can access are listed.</p>` +
-      `<div class="rps">${GI.search}` +
-      `<input type="text" id="rq" placeholder="Search your repositories" autocomplete="off" spellcheck="false">` +
-      `</div><div class="rpl" id="rpl"></div><div class="rpf"><span id="rpmsg">` +
-      `</span><span>` +
-      `<button class="link" id="rpadd">Add repositories on GitHub</button> · <button class="link" id="rpref">Refresh</button>` +
-      `</span></div><div class="rpbr" id="rpbr" hidden>` +
-      `<label for="rbr">Branch</label><input id="rbr" spellcheck="false"></div>` +
-      `<div class="row"><button data-r="x">Cancel</button>` +
-      `<button class="primary" data-r="ok" disabled>Link repository</button>` +
-      `</div>`;
-    const list = c.querySelector('#rpl'),
-      ok = c.querySelector('[data-r=ok]'),
-      msg = c.querySelector('#rpmsg');
-    const paint = () => {
-      if (repos === null && !err) {
-        list.innerHTML = '<div class="rpe"><span class="spin"></span>Loading repositories…</div>';
-        return;
-      }
-      if (err) {
-        list.innerHTML = `<div class="rpe">${esc(err)}<br><button data-r="retry">Try again</button></div>`;
-        list.querySelector('[data-r=retry]').onclick = load;
-        return;
-      }
-      const f = repos.map((x, i) => ({ x, i })).filter((o) => o.x.full.toLowerCase().includes(q));
-      if (!repos.length) {
-        list.innerHTML =
-          '<div class="rpe">The app cannot see any repositories yet.<br>Add one on ' +
-          'GitHub; this list updates by itself when you are done.<br>' +
-          '<button class="primary" data-r="add">Add repositories on GitHub</button>' +
-          '</div>';
-        list.querySelector('[data-r=add]').onclick = add;
-        return;
-      }
-      if (!f.length) {
-        list.innerHTML = '<div class="rpe">No repository matches “' + esc(q) + '”.</div>';
-        return;
-      }
-      list.innerHTML = f
-        .map(
-          ({ x, i }) =>
-            `<button class="rpi${sel === i ? ' on' : ''}" data-i="${i}">` +
-            `${x.private ? GI.lock : GI.repo}<span class="nm">${esc(x.full)}` +
-            (cur && cur.url === x.url ? ' <small>(linked now)</small>' : '') +
-            `</span>` +
-            (x.private ? '<span class="pill">Private</span>' : '') +
-            `${sel === i ? GI.check : ''}</button>`,
-        )
-        .join('');
-    };
+    c.innerHTML = REPO_PICKER;
+    const st = { repos: null, err: '', sel: null, q: '' },
+      $c = (sel) => c.querySelector(sel),
+      list = $c('#rpl'),
+      ok = $c('[data-r=ok]'),
+      msg = $c('#rpmsg');
+    let polling = 0, // which round of waiting for GitHub is going on (0: none)
+      gone = false; // the window is closed
+    const paint = () => (list.innerHTML = repoListHtml(st, cur));
     const choose = (i) => {
-      sel = i;
-      c.querySelector('#rpbr').hidden = false;
-      const same = cur && cur.url === repos[i].url;
-      c.querySelector('#rbr').value = same ? cur.branch : repos[i].branch;
+      const repo = st.repos[i];
+      st.sel = i;
+      $c('#rpbr').hidden = false;
+      $c('#rbr').value = cur && cur.url === repo.url ? cur.branch : repo.branch;
       ok.disabled = false;
       paint();
     };
     const load = async () => {
-      err = '';
-      if (!polling) repos = null;
+      st.err = '';
+      if (!polling) st.repos = null;
       paint();
       try {
         const r = await api('GET', 'github/repos');
         if (gone) return;
-        const was = repos && repos.length;
-        repos = r.repos;
-        if (sel === null && cur) {
-          const i = repos.findIndex((x) => x.url === cur.url);
-          if (i >= 0) choose(i);
-        }
-        if (polling && repos.length && !was) {
-          polling = 0;
-          msg.textContent = '';
-        }
+        const had = st.repos && st.repos.length;
+        st.repos = r.repos;
+        const linked = cur ? st.repos.findIndex((x) => x.url === cur.url) : -1;
+        if (st.sel === null && linked >= 0) choose(linked);
+        if (polling && st.repos.length && !had) stopWaiting();
       } catch (e) {
-        if (!gone) err = e.message;
+        if (!gone) st.err = e.message;
       }
       paint();
     };
-    const poll = async () => {
-      const my = ++polling,
-        t0 = Date.now();
+    // After "Add repositories on GitHub": looks every 3 seconds, for 5 minutes, if there are more.
+    const stopWaiting = (text = '') => {
+      polling = 0;
+      msg.textContent = text;
+    };
+    const waitForGitHub = () => {
+      const mine = ++polling,
+        until = Date.now() + 5 * 60000;
       msg.innerHTML = '<span class="spin"></span>Waiting for GitHub…';
-      const tick = async () => {
-        if (gone || my !== polling) return;
-        if (Date.now() - t0 > 5 * 60000) {
-          polling = 0;
-          msg.textContent = '';
-          return;
-        }
+      const look = async () => {
+        if (gone || mine !== polling) return;
+        if (Date.now() > until) return stopWaiting();
         try {
           const r = await api('GET', 'github/repos');
-          if (!gone && my === polling && r.repos.length !== (repos || []).length) {
-            repos = r.repos;
-            polling = 0;
-            msg.textContent = 'List updated';
+          if (!gone && mine === polling && r.repos.length !== (st.repos || []).length) {
+            st.repos = r.repos;
+            stopWaiting('List updated');
             paint();
             return;
           }
         } catch {}
-        setTimeout(tick, 3000);
+        setTimeout(look, 3000);
       };
-      setTimeout(tick, 3000);
+      setTimeout(look, 3000);
     };
     const add = async () => {
       try {
         const r = await api('POST', 'github/install', {});
         ghOpenAuth(r.url);
-        poll();
+        waitForGitHub();
       } catch (e) {
         toast(e.message);
       }
     };
-    c.querySelector('#rpadd').onclick = add;
-    c.querySelector('#rpref').onclick = () => {
-      polling = 0;
-      msg.textContent = '';
-      load();
-    };
-    c.querySelector('#rq').addEventListener('input', (e) => {
-      q = e.target.value.trim().toLowerCase();
-      paint();
-    });
-    list.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-i]');
-      if (b) choose(+b.dataset.i);
-    });
-    c.querySelector('[data-r=x]').onclick = () => {
-      gone = true;
-      done(null);
-    };
     const link = async () => {
-      if (sel === null) return;
-      const x = repos[sel],
-        branch = (c.querySelector('#rbr').value || 'main').trim();
+      if (st.sel === null || !st.repos) return; // none chosen, or the list is loading again
+      const repo = st.repos[st.sel],
+        branch = ($c('#rbr').value || 'main').trim();
       ok.disabled = true;
       try {
-        remoteInfo = await api('PUT', 'git/' + proj.code + '/remote', { url: x.url, branch });
+        remoteInfo = await api('PUT', 'git/' + proj.code + '/remote', { url: repo.url, branch });
         gone = true;
         done(true);
         render(true);
-        toast('Linked to ' + x.full);
+        toast('Linked to ' + repo.full);
       } catch (e) {
         toast(e.message);
         ok.disabled = false;
       }
     };
-    ok.onclick = link;
-    c.querySelector('#rbr').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        link();
-      }
+
+    list.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.r === 'retry') load();
+      else if (b.dataset.r === 'add') add();
+      else choose(+b.dataset.i);
     });
+    $c('#rpadd').onclick = add;
+    $c('#rpref').onclick = () => {
+      stopWaiting();
+      load();
+    };
+    $c('#rq').addEventListener('input', (e) => {
+      st.q = e.target.value.trim().toLowerCase();
+      paint();
+    });
+    $c('[data-r=x]').onclick = () => {
+      gone = true;
+      done(null);
+    };
+    ok.onclick = link;
+    $c('#rbr').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      link();
+    });
+    // the window can also be closed with Escape or a click beside it
     const mo = new MutationObserver(() => {
-      if (!document.body.contains(c)) {
-        gone = true;
-        mo.disconnect();
-      }
+      if (document.body.contains(c)) return;
+      gone = true;
+      mo.disconnect();
     });
     mo.observe(document.body, { childList: true });
-    c.querySelector('#rq').focus();
+    $c('#rq').focus();
     load();
   });
 }
@@ -523,127 +505,126 @@ $('gitpull').onclick = async () => {
     toast(x.message);
   }
 };
+/* ---------- the panel on the left ---------- */
+
+function filesTabHtml(ed) {
+  const btn = (act, title, icon) =>
+    `<button class="ib" data-act="${act}" title="${title}" aria-label="${title}">${icon}</button>`;
+  return (
+    `<div class="fh"><h3>Files</h3>` +
+    (ed
+      ? `<span class="fbtns">${btn('newfile', 'New file or folder', IC.newfile)}` +
+        `${btn('newdir', 'New folder', IC.newdir)}` +
+        `${btn('upload', 'Upload files', IC.upload)}</span>`
+      : '') +
+    `</div>${treeHtml(ed)}`
+  );
+}
+function projectTabHtml(ed) {
+  const btn = (act, text) => `<button data-act="${act}">${text}</button>`;
+  return (
+    `<h3>Project settings</h3>` +
+    (ed
+      ? `<label>Name</label><input id="ptitle" value="${esc(proj.title)}">`
+      : `<p><b>${esc(proj.title)}</b></p>`) +
+    mainSettingHtml(ed) +
+    (ed
+      ? fld('Edit code', proj.code) + fld('Supervisor code (can only comment)', proj.supCode)
+      : '') +
+    fld('View-only code', proj.viewCode) +
+    `<div class="row" style="flex-wrap:wrap;gap:0 6px">${btn('copylink', 'Copy view link')}` +
+    (ed ? btn('copysup', 'Copy supervisor link') : '') +
+    btn('sharedlg', 'Invite to team') +
+    (ed && proj.own ? btn('newcodes', 'New codes…') : '') +
+    `</div>` +
+    (ed ? supPagesHtml() : '')
+  );
+}
+function versionsTabHtml(ed) {
+  const commit = (c) =>
+    `<button class="nm item" style="display:block;width:100%" data-act="showcommit" ` +
+    `data-oid="${c.oid}" title="${c.oid.slice(0, 7)}">${esc(c.message.split('\n')[0])}<br>` +
+    `<small style="color:var(--muted)">${esc(c.author)} · ` +
+    `${new Date(c.time * 1000).toLocaleString()}</small></button>`;
+  return (
+    `<h3>Version control</h3>` +
+    (ed
+      ? `<div class="row"><input id="cmsg" placeholder="Commit message">` +
+        `<button data-act="commit">Commit</button></div>`
+      : '') +
+    `<h3>GitHub</h3><div class="gh">${ghHtml(ed)}</div>` +
+    (ed ? autoVersHtml() : '') +
+    `<h3>Commits</h3>${commits.map(commit).join('') || '<p>No commits yet.</p>'}`
+  );
+}
+// Each tab of the panel, by its data-tab: `html` makes it, `after` runs once it is on the page.
+const SIDE_TABS = {
+  files: { html: filesTabHtml },
+  comments: { html: () => commentsHtml(), after: () => fillAvatars(body) },
+  script: {
+    html: () => '<div id="spside"></div>',
+    after() {
+      spSideSig = '';
+      spSidePaint(true);
+      body.scrollTop = spSideScroll;
+    },
+  },
+  search: { html: () => searchHtml(), after: () => bindSearch() },
+  chat: { html: () => chatHtml(), after: () => bindChat() },
+  pkgs: { html: () => pkgsHtml(), after: () => bindPkgs() },
+  bookmarks: { html: () => bmHtml() },
+  outline: {
+    html: () => '<h3>Outline</h3><div id="olist"></div>',
+    after: () => renderOutline(),
+  },
+  settings: { html: projectTabHtml },
+  vc: { html: versionsTabHtml },
+};
+// What the header and the row of tab buttons show for the open project.
+function renderChrome() {
+  $('htitle').textContent = proj.title || '';
+  const tabs = document.querySelectorAll('#rail [data-tab]'),
+    show = (tab, yes) =>
+      (document.querySelector(`#rail [data-tab=${tab}]`).style.display = yes ? '' : 'none');
+  tabs.forEach((b) => b.classList.toggle('on', b.dataset.tab === sideTab));
+  show('comments', proj.canComment);
+  show('script', spHasFinal());
+  for (const b of ['cbtn', 'sbtn']) $(b).style.display = proj.canComment ? 'inline-flex' : 'none';
+  toolVis();
+}
+// Draws the panel again. Not while you type in a field of it, unless `force`.
 function render(force) {
   updateGitBtn();
   const a = document.activeElement,
-    keep =
-      a && body.contains(a) && a.id ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
-  if (
-    !force &&
-    a &&
-    body.contains(a) &&
-    (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') &&
-    !a.readOnly
-  )
-    return;
+    inside = a && body.contains(a),
+    keep = inside && a.id ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
+  if (!force && inside && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !a.readOnly) return;
   if (!me) {
     body.innerHTML = '';
     return;
   }
-  let h = '';
+  let tab = null;
   if (proj) {
-    const ed = proj.canEdit;
-    $('htitle').textContent = proj.title || '';
-    document
-      .querySelectorAll('#rail [data-tab]')
-      .forEach((b) => b.classList.toggle('on', b.dataset.tab === sideTab));
-    document.querySelector('#rail [data-tab=comments]').style.display = proj.canComment
-      ? ''
-      : 'none';
-    document.querySelector('#rail [data-tab=script]').style.display = spHasFinal() ? '' : 'none';
+    renderChrome();
+    // a tab this project does not have
     if (sideTab === 'script' && !spHasFinal()) sideTab = 'files';
-    for (const b of ['cbtn', 'sbtn'])
-      $(b).style.display = proj.canComment ? 'inline-flex' : 'none';
-    toolVis();
     if (sideTab === 'comments' && !proj.canComment) sideTab = 'files';
-    if (sideTab === 'files') {
-      h +=
-        `<div class="fh"><h3>Files</h3>` +
-        (ed
-          ? `<span class="fbtns">` +
-            `<button class="ib" data-act="newfile" title="New file or folder" aria-label="New file or folder">` +
-            `${IC.newfile}</button>` +
-            `<button class="ib" data-act="newdir" title="New folder" aria-label="New folder">` +
-            `${IC.newdir}</button>` +
-            `<button class="ib" data-act="upload" title="Upload files" aria-label="Upload files">` +
-            `${IC.upload}</button></span>`
-          : '') +
-        `</div>` +
-        treeHtml(ed);
-    } else if (sideTab === 'comments') {
-      h += commentsHtml();
-    } else if (sideTab === 'script') {
-      h += '<div id="spside"></div>';
-    } else if (sideTab === 'search') {
-      h += searchHtml();
-    } else if (sideTab === 'chat') {
-      h += chatHtml();
-    } else if (sideTab === 'pkgs') {
-      h += pkgsHtml();
-    } else if (sideTab === 'bookmarks') {
-      h += bmHtml();
-    } else if (sideTab === 'outline') {
-      h += '<h3>Outline</h3><div id="olist"></div>';
-    } else if (sideTab === 'settings') {
-      h += '<h3>Project settings</h3>';
-      h += ed
-        ? `<label>Name</label><input id="ptitle" value="${esc(proj.title)}">`
-        : `<p><b>${esc(proj.title)}</b></p>`;
-      h += mainSettingHtml(ed);
-      h +=
-        (ed
-          ? fld('Edit code', proj.code) + fld('Supervisor code (can only comment)', proj.supCode)
-          : '') +
-        fld('View-only code', proj.viewCode) +
-        '<div class="row" style="flex-wrap:wrap;gap:0 6px"><button data-act="copylink">Copy view link</button>' +
-        (ed ? '<button data-act="copysup">Copy supervisor link</button>' : '') +
-        '<button data-act="sharedlg">Invite to team</button>' +
-        (ed && proj.own ? '<button data-act="newcodes">New codes…</button>' : '') +
-        '</div>' +
-        (ed ? supPagesHtml() : '');
-    } else {
-      h += '<h3>Version control</h3>';
-      if (ed)
-        h +=
-          '<div class="row"><input id="cmsg" placeholder="Commit message">' +
-          '<button data-act="commit">Commit</button></div>';
-      h += '<h3>GitHub</h3><div class="gh">' + ghHtml(ed) + '</div>';
-      if (ed) h += autoVersHtml();
-      h +=
-        '<h3>Commits</h3>' +
-        (commits
-          .map(
-            (c) =>
-              `<button class="nm item" style="display:block;width:100%" data-act="showcommit" data-oid="${c.oid}" title="` +
-              `${c.oid.slice(0, 7)}">${esc(c.message.split('\n')[0])}<br>` +
-              `<small style="color:var(--muted)">${esc(c.author)} · ` +
-              `${new Date(c.time * 1000).toLocaleString()}</small></button>`,
-          )
-          .join('') || '<p>No commits yet.</p>');
-    }
-  } else h += '<p>No project open.</p>';
-  if (note) h += `<p class="note">${esc(note)}</p>`;
-  body.innerHTML = h;
-  if (sideTab === 'script') {
-    spSideSig = '';
-    spSidePaint(true);
-    body.scrollTop = spSideScroll;
+    tab = SIDE_TABS[sideTab] || SIDE_TABS.vc;
   }
+  body.innerHTML =
+    (tab ? tab.html(proj.canEdit) : '<p>No project open.</p>') +
+    (note ? `<p class="note">${esc(note)}</p>` : '');
   body.classList.toggle('chatmode', sideTab === 'chat' && !!proj);
-  if (keep) {
-    const el = $(keep.id);
-    if (el && el !== document.activeElement) {
-      try {
-        el.focus({ preventScroll: true });
-        if (keep.s != null) el.setSelectionRange(keep.s, keep.e);
-      } catch {}
-    }
+  if (tab && sideTab === 'script') tab.after(); // it has fields of its own to go back to
+  // back to the field you were in
+  const el = keep && $(keep.id);
+  if (el && el !== document.activeElement) {
+    try {
+      el.focus({ preventScroll: true });
+      if (keep.s != null) el.setSelectionRange(keep.s, keep.e);
+    } catch {}
   }
-  if (sideTab === 'outline') renderOutline();
-  if (sideTab === 'search') bindSearch();
-  if (sideTab === 'chat') bindChat();
-  if (sideTab === 'pkgs') bindPkgs();
-  if (sideTab === 'comments') fillAvatars(body);
+  if (tab && tab.after && sideTab !== 'script') tab.after();
 }
 async function loadLists() {
   if (me && mode === 'dash') await loadDash(true);
@@ -740,7 +721,6 @@ const acts = {
   dlfile: (el) => downloadFile(el.dataset.n),
   prevfile: (el) =>
     setPreview(el.dataset.n === previewName() && el.dataset.n !== mainName() ? null : el.dataset.n),
-  setmain: (el) => setMain(el.dataset.n),
   viewasset: (el) => viewAsset(el.dataset.n),
   async newfile() {
     let n = await askText('New file or folder', {
@@ -924,37 +904,6 @@ const acts = {
   async copylink() {
     await navigator.clipboard.writeText(location.origin + location.pathname + '#' + proj.viewCode);
     say('Copied view-only link');
-  },
-  async newproj() {
-    const r = await api('POST', 'doc', { title: 'Untitled project' });
-    await openProject(r.code);
-    loadLists();
-  },
-  async newteamproj() {
-    const r = await api('POST', 'doc', { title: 'Untitled project', team });
-    await openProject(r.code);
-    loadLists();
-  },
-  open: (el) => openProject(el.dataset.code),
-  async opencode() {
-    const v = $('codein').value.trim();
-    if (v) await openProject(v);
-  },
-  async join() {
-    const c = $('tcode').value.trim().toUpperCase();
-    if (!c) return;
-    await api('GET', 'team/' + c);
-    team = c;
-    store.set('aau:team', c);
-    loadLists();
-  },
-  async create() {
-    const n = $('tname').value.trim();
-    if (!n) return;
-    const r = await api('POST', 'team', { name: n });
-    team = r.code;
-    store.set('aau:team', team);
-    loadLists();
   },
   ghpick: () => {
     ghMenu = false;
@@ -1167,12 +1116,6 @@ const acts = {
   autoday(el) {
     const k = el.dataset.k;
     if (!autoOpen.delete(k)) autoOpen.add(k);
-    render(true);
-  },
-  leave() {
-    team = null;
-    tdata = null;
-    store.set('aau:team', '');
     render(true);
   },
 };

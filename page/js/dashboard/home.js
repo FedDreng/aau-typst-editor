@@ -44,15 +44,11 @@ function homeChanged(ms) {
 }
 
 function homeTile(d) {
-  const on = favSet().has(d.id),
-    star = on ? 'Remove from favorites' : 'Add to favorites',
-    t = homeTeam(d.team);
+  const t = homeTeam(d.team);
   return (
     `<div class="cell"><div class="tile doc" tabindex="0" data-d="homeproj" data-c="${d.code}" ` +
     `data-t="${esc(d.team)}"><span class="blank"></span><img class="th" data-id="${d.id}" alt="">` +
-    `<span class="notch"></span><button class="favb${on ? ' on' : ''}" data-d="fav" ` +
-    `data-c="${d.code}" data-id="${d.id}" title="${star}" aria-label="${star}" ` +
-    `aria-pressed="${on}"><svg viewBox="0 0 24 24">${DI.star}</svg></button></div>` +
+    `<span class="notch"></span>${starHtml(d)}</div>` +
     `<div class="tname" title="${esc(d.title)}">${esc(d.title)}</div>` +
     `<div class="tsub">${esc(t ? t.name : 'My projects')} · ${homeChanged(d.updated)}</div></div>`
   );

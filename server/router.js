@@ -45,7 +45,9 @@ const {
   wsRoute,
 } = require('./api/projects.js');
 const { teamavatarRoute, teamorderRoute, teamRoute } = require('./api/teams.js');
-const { chatRoute, commentsRoute, pokeRoute, wrappedRoute } = require('./api/social.js');
+const { chatRoute, commentsRoute } = require('./api/comments.js');
+const { pokeRoute } = require('./api/poke.js');
+const { wrappedRoute } = require('./api/wrapped.js');
 const { sourcesRoute } = require('./api/sources.js');
 const { meetingsRoute } = require('./api/meetings.js');
 const { homeRoute } = require('./api/home.js');

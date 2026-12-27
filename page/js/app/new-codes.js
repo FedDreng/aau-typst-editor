@@ -50,7 +50,6 @@ function codesPut(m) {
     pvIncr.pk = now(pvIncr.pk);
     history.replaceState(history.state, '', '#' + m.code);
     store.set('aau:last', m.code);
-    wsRecentAdd();
   }
   render(true);
 }

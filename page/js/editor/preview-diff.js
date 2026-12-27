@@ -119,7 +119,6 @@ let pvImgScanT = null;
 // not, all of it is asked for again.
 async function pvApplyDiff(text) {
   if (!pvIncrHave(pvIncr.pk)) return false;
-  wcSoon();
   let t = pvImgLinks(text, true); // (the pages kept still show the other pictures)
   if (t.then) t = await t;
   const tmp = document.createElement('div');
@@ -148,7 +147,10 @@ async function pvApplyDiff(text) {
       }
       const s = pool.get(f).shift(),
         g = s.firstElementChild;
-      if (p.getAttribute('data-tid') !== f) pvPatchKids(g, p);
+      if (p.getAttribute('data-tid') !== f) {
+        pvPatchKids(g, p);
+        reportPageKind.delete(s); // it can be another kind of page now (see table-editor.js)
+      }
       pvSameAttrs(g, p);
       g.setAttribute('transform', 'translate(0, 0)'); // (each page is drawn on its own)
       pvPageSize(s, g);
@@ -166,6 +168,7 @@ async function pvApplyDiff(text) {
   pvIncr.els = out;
   pvPrev = []; // (long-documents.js's record of the pages no longer fits them)
   lastPageCount = out.length;
+  wcSoon();
   // links of pictures no page shows any more go a little later (that looks through all pages)
   if (pvImgs.size) {
     clearTimeout(pvImgScanT);
