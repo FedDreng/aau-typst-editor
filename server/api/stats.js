@@ -115,7 +115,7 @@ async function statsRoute({ res, req, me, isMember }) {
     for (const [id, dd] of Object.entries(db.act[e] || {})) {
       if (!ids.has(id)) continue;
       for (const [day, v] of Object.entries(dd)) {
-        if (day < since) continue;
+        if (day < since || !v[0]) continue; // (only read that day: not shown to the team)
         const x = days[day] || (days[day] = [0, 0]);
         x[0] += v[0];
         x[1] += v[1];

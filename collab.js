@@ -42260,9 +42260,6 @@ gennemsnitlig gennemsnitlig
       opts.addWord && opts.addWord(word2);
     } catch {
     }
-    call({ t: "add", word: word2 }).catch(() => {
-    });
-    for (const c of cache.values()) c.set(word2, false);
     if (view) view.dispatch({ effects: kick.of(null) });
   }
   function refreshSpell(view) {

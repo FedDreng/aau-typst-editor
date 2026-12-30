@@ -55,7 +55,8 @@ async function showDash(home) {
 }
 async function loadDash(quiet) {
   // the Dashboard's own answer is asked for at the same time, so opening it waits only once
-  const home = homeOn && !quiet ? homeLoad() : null;
+  const home = homeOn && !quiet ? homeLoad() : null,
+    saves = teamSaves;
   let nd;
   try {
     nd = await api('GET', 'dash' + (scope ? '?team=' + scope : ''));
@@ -69,6 +70,9 @@ async function loadDash(quiet) {
     if (!quiet) toast(e.message);
     return;
   }
+  // you moved a team in the meantime: the answer still has the old order
+  if (dd && (teamSaving || saves !== teamSaves))
+    Object.assign(nd, { teams: dd.teams, teamFolders: dd.teamFolders });
   const same = quiet && dd && JSON.stringify(nd) === JSON.stringify(dd);
   if (same && !homeOn) return; // (the Dashboard has more to ask for)
   if (quiet && $('dmain').querySelector('.dd.open')) return; // somebody is choosing in a menu
@@ -250,6 +254,7 @@ const dact = {
     setScope(el.dataset.s);
     return loadDash();
   },
+  teamfold: (el) => toggleTeamFolder(el.dataset.tf),
   favs: () => {
     homeOn = false;
     favOpen = true;

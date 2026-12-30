@@ -5,6 +5,10 @@
 
 const menuIcon = (paths) =>
   `<svg class="wsi" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+// where the mouse is, as the place for a menu
+const menuSpot = ({ clientX: x, clientY: y }) => {
+  return { left: x, right: x, top: y, bottom: y, width: 0 };
+};
 
 // Each item's `v` is an action in `dact`, which gets the tile as if its own button was clicked.
 function projectMenuItems(d) {
@@ -42,8 +46,5 @@ $('dash').addEventListener('contextmenu', (e) => {
   const tile = e.target.closest('.cell') && e.target.closest('.cell').querySelector('.tile');
   if (!tile) return;
   e.preventDefault();
-  const { clientX: x, clientY: y } = e;
-  tileMenu(tile, { left: x, right: x, top: y, bottom: y, width: 0 }).catch((err) =>
-    toast(err.message),
-  );
+  tileMenu(tile, menuSpot(e)).catch((err) => toast(err.message));
 });

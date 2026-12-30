@@ -92,11 +92,12 @@ $('aprivacy').onclick = () =>
     and the people you share them with can use them.</p>
   <p class="mm"><strong>If you connect GitHub:</strong> the access that GitHub gives this site, so
     it can push and pull for you. You can disconnect at any time.</p>
-  <p class="mm"><strong>Your activity:</strong> how many characters you type and for how many
-    minutes, per project and per day, plus the language and packages of those projects. It is used
-    for your own Wrapped and for the contribution chart your teammates can see (characters and
-    minutes per day, only in your shared team projects). Pokes show your name to a teammate, and you
-    can turn them off in Settings.</p>
+  <p class="mm"><strong>Your activity:</strong> how many characters you type, for how many
+    minutes, and for how many minutes you read without typing, per project and per day, plus the
+    language and packages of those projects. It is used for your own Wrapped and for the
+    contribution chart and Stats your teammates can see (characters and minutes of typing per day,
+    only in your shared team projects; never your reading time). Pokes show your name to a
+    teammate, and you can turn them off in Settings.</p>
   <p class="mm"><strong>Emails:</strong> the 6-digit codes are sent by an email service, so your
     address is passed to it for that purpose only.</p>
   <p class="mm"><strong>What we do not do:</strong> no advertising, no tracking tools, nothing is

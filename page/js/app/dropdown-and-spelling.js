@@ -142,6 +142,52 @@ function clearPersonal() {
   store.set('aau:dict', '[]');
   if (view) C.refreshSpell(view);
 }
+function removePersonal(w) {
+  const s = personalDict();
+  s.delete(w);
+  store.set('aau:dict', JSON.stringify([...s]));
+  if (view) C.refreshSpell(view);
+}
+// The words you added, from A to Z, each with a button to take it out again.
+const showPersonal = () =>
+  modal((c, done) => {
+    const paint = () => {
+      const words = [...personalDict()].sort((a, b) => a.localeCompare(b));
+      c.innerHTML =
+        `<b>Words you added</b>` +
+        (words.length
+          ? `<p class="mm">The spell checker leaves these alone. They are kept in this ` +
+            `browser.</p>` +
+            `<div class="pwords">` +
+            words
+              .map(
+                (w) =>
+                  `<span>${esc(w)}<button data-w="${esc(w)}" title="Remove" ` +
+                  `aria-label="Remove ${esc(w)}">${IC.x}</button></span>`,
+              )
+              .join('') +
+            `</div>`
+          : `<p class="mm">None yet. Right-click an underlined word in the editor to add it.</p>`) +
+        `<div class="row"><button class="primary" data-r="x">Done</button></div>`;
+      c.querySelector('[data-r=x]').onclick = () => done(null);
+    };
+    paint();
+    c.querySelector('[data-r=x]').focus();
+    c.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-w]');
+      if (!b) return;
+      const list = c.querySelector('.pwords'),
+        at = list.scrollTop,
+        i = [...list.querySelectorAll('button')].indexOf(b);
+      removePersonal(b.dataset.w);
+      paint();
+      // stay where you were in the list, at the next word
+      const now = c.querySelector('.pwords'),
+        left = now ? [...now.querySelectorAll('button')] : [];
+      if (now) now.scrollTop = at;
+      (left[Math.min(i, left.length - 1)] || c.querySelector('[data-r=x]')).focus();
+    });
+  });
 const spellEnabledNow = () => spellOn() && /\.(typ|md|txt)$/i.test(active || '');
 let spellErrShown = false;
 const spellErr = (m) => {

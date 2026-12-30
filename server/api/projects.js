@@ -158,8 +158,13 @@ async function dashRoute({ req, res, me, isMember, liveFavs }) {
         .map((o) => String(o.due).slice(0, 10))
         .slice(0, 500);
   } catch {}
+  // your folders for the teams; a team you left is still in there
+  const teamFolders = (me.teamFolders || [])
+    .map((f) => ({ ...f, teams: f.teams.filter((c) => teams.some((x) => x.code === c)) }))
+    .filter((f) => f.teams.length);
   return send(res, 200, {
     teams,
+    teamFolders,
     dueTasks,
     team: t
       ? {

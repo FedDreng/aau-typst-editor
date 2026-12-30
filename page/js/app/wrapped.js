@@ -61,41 +61,54 @@ function wrappedSlides(w) {
     0,
     esc(w.label),
     `<h2>Your Wrapped</h2><p>` +
-      (t.chars
+      (t.minutes
         ? `Here is how your semester went${w.final ? '' : ', so far'}.`
         : `Nothing to show yet.`) +
       `</p>` +
       (w.halves.length > 1 ? `<div class="wchips">${w.halves.map(half).join('')}</div>` : ''),
   );
-  if (!t.chars) {
+  if (!t.minutes) {
     slide(
       1,
       '',
-      `<h2>Start typing</h2><p>Wrapped is built from what you write in your projects. It starts ` +
-        `counting when you type, so come back after you have worked on a project.</p>`,
+      `<h2>Start writing</h2><p>Wrapped is built from what you write and read in your projects, ` +
+        `so come back after you have worked on a project.</p>`,
     );
     return out;
   }
 
+  // Reading was not counted before the end of December 2026
+  const readingNote =
+    w.half <= '2026H2'
+      ? `<p class="wsub">Time spent reading only counts since the end of December 2026.</p>`
+      : '';
   slide(
     1,
     'Time',
     `<p>You spent</p><div class="big">${fmtDur(t.minutes)}</div>` +
-      `<p>typing in your projects, on ${fmtN(t.days)} different ` +
+      `<p>${t.reading ? 'working' : 'typing'} in your projects, on ${fmtN(t.days)} different ` +
       `day${t.days === 1 ? '' : 's'}.</p>` +
+      (t.reading
+        ? wrapMore([
+            ['Writing', fmtDur(t.minutes - t.reading)],
+            ['Reading and reviewing', fmtDur(t.reading)],
+          ])
+        : '') +
       (w.percentile != null
         ? `<p class="wsub">That is more than ${w.percentile}% of the people on this site.</p>`
-        : ''),
+        : '') +
+      readingNote,
   );
 
   const pages = Math.max(1, Math.round(t.words / 300));
-  slide(
-    2,
-    'Words',
-    `<p>You typed</p><div class="big">${fmtN(t.chars)}</div>` +
-      `<p>characters. About ${fmtN(t.words)} words, or ${fmtN(pages)} ` +
-      `page${pages === 1 ? '' : 's'} of text.</p>`,
-  );
+  if (t.chars)
+    slide(
+      2,
+      'Words',
+      `<p>You typed</p><div class="big">${fmtN(t.chars)}</div>` +
+        `<p>characters. About ${fmtN(t.words)} words, or ${fmtN(pages)} ` +
+        `page${pages === 1 ? '' : 's'} of text.</p>`,
+    );
 
   const project = (p, i) => {
     const most = Math.max(1, w.projects[0].minutes),
@@ -140,7 +153,7 @@ function wrappedSlides(w) {
   slide(
     6,
     'Rhythm',
-    `<p>Your favourite day to write is</p><div class="big sm">${favourite}</div>` +
+    `<p>Your favourite day to work is</p><div class="big sm">${favourite}</div>` +
       (w.busiest
         ? `<p>Your busiest day was ${esc(wrapDay(w.busiest.day))}, with ` +
           `${fmtN(w.busiest.chars)} characters.</p>`
@@ -153,7 +166,7 @@ function wrappedSlides(w) {
     7,
     esc(w.label),
     `<h2>That is a wrap</h2><div class="wsum">` +
-      sum(fmtDur(t.minutes), 'typing') +
+      sum(fmtDur(t.minutes), t.reading ? 'writing and reading' : 'typing') +
       sum(fmtN(t.words), 'words') +
       sum(w.projects.length ? esc(w.projects[0].title) : '-', 'top project') +
       (pack ? sum(`#${pack.rank} ${esc(pack.name)}`, 'top package') : '') +

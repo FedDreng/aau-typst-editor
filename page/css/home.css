@@ -1,103 +1,60 @@
-/* The Dashboard (js/dashboard/home.js): greeting and numbers, then what others did and the projects
-   on the left, and the calendar, what is coming up and the teams on the right. */
+/* The Dashboard (js/dashboard/home.js): what others did, your teams and your projects, with the
+   calendar and what is coming up small beside them. */
 .hm-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: baseline;
+  gap: 2px 14px;
 }
 .hm-top h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: 19px;
 }
 .hm-top p {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--muted);
+  font-size: 13px;
+}
+.hm-top .bad {
+  color: var(--err);
 }
 .hm-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 220px;
   gap: 32px;
-  margin-top: 24px;
+  margin-top: 18px;
 }
 .hm-page h3 {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
-.hm-page .tiles + h3,
-.hm-side > h3 {
-  margin-top: 28px;
+.hm-side h3 {
+  font-size: 13px;
 }
-.hm-page .tiles {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 20px 18px;
+.hm-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.hm-page .hm-teams .hm-row {
   margin: 0;
 }
-/* only the top half of the page: a glimpse, not the whole tile of the Projects page. The corner
-   for the star is cut out of the picture, 20% of the width, which is 28.4% of this height. */
-.hm-page .tile.doc {
-  aspect-ratio: 210/148;
+.hm-teams .none {
+  border-style: dashed;
 }
-.hm-page .tile.doc .blank,
-.hm-page .tile.doc .th {
-  clip-path: polygon(
-    0 0,
-    80% 0,
-    80% calc(28.4% - 15px),
-    calc(80% + 15px) calc(28.4% - 15px),
-    calc(80% + 15px) 28.4%,
-    100% 28.4%,
-    100% 100%,
-    0 100%
-  );
-}
-.hm-page .tile.doc .th {
-  object-fit: cover;
-}
-.hm-nums {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 20px;
-}
-.hm-num {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 12px;
-  align-content: center;
-  align-items: center;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel);
-}
-.hm-num b {
-  grid-row: span 2;
-  font-size: 28px;
-  line-height: 1;
-}
-.hm-num span {
-  font-weight: 500;
-}
-.hm-num small {
-  color: var(--muted);
-  font-size: 12px;
-}
-.hm-num small.bad {
-  color: var(--err);
+.hm-page .tsub .av {
+  margin-right: 5px;
+  vertical-align: middle;
+  top: -1px; /* (it is position: relative already) */
 }
 .hm-upd {
-  margin: 0 0 24px;
+  margin: 0 0 18px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--panel);
 }
-.hm-upd.none {
-  padding: 12px 16px;
-  color: var(--muted);
-}
 .hm-upd summary {
-  padding: 12px 16px;
+  padding: 8px 14px;
   border-radius: 10px;
   cursor: pointer;
   overflow: hidden;
@@ -120,8 +77,8 @@
   margin: 6px 12px 12px;
 }
 .hm-cal {
-  margin-bottom: 24px;
-  padding: 12px;
+  margin-bottom: 20px;
+  padding: 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--panel);
@@ -134,10 +91,11 @@
 }
 .hm-mon b {
   flex: 1;
+  font-size: 12.5px;
 }
 .hm-mon button {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   background: none;
@@ -151,7 +109,7 @@
 }
 .hm-days em {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
   font-style: normal;
   text-align: center;
 }
@@ -160,13 +118,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  height: 34px;
+  gap: 2px;
+  height: 27px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
   background: none;
-  font-size: 12.5px;
+  font-size: 11.5px;
   line-height: 1;
 }
 .hm-days button:hover {
@@ -186,12 +144,12 @@
 .hm-days span {
   display: flex;
   gap: 2px;
-  height: 5px;
+  height: 4px;
 }
 /* a dot per thing: events, tasks (late ones red) and milestones */
 .hm-days u {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: #14a38b;
 }
@@ -215,6 +173,16 @@
 .hm-soon h3 .link {
   font-size: 12px;
   font-weight: 400;
+}
+.hm-soon .hm-row {
+  gap: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.hm-soon .empty {
+  padding: 0;
+  font-size: 13px;
+  text-align: left;
 }
 .hm-page .empty {
   margin: 0;
@@ -278,23 +246,41 @@ button.hm-row:hover {
 .hm-row.late > svg {
   color: var(--err);
 }
-@media (max-width: 1080px) {
+@media (max-width: 1000px) {
   .hm-cols {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* under the projects: the calendar and what is coming up next to each other */
+  .hm-side {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
   }
 }
 @media (max-width: 760px) {
   .hm-inv span {
     flex-basis: 100%;
   }
+  .hm-side {
+    display: block;
+  }
+  .hm-days button {
+    height: 34px;
+  }
+  /* one row of teams, to swipe through */
+  .hm-teams {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hm-teams .hm-row {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 230px;
+  }
   /* (the calendar comes under the projects here) */
-  .hm-last .cell:nth-child(n + 5) {
+  .hm-page .cell:nth-child(n + 7) {
     display: none;
-  }
-  .hm-nums {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .hm-page .tiles {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   }
 }

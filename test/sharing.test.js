@@ -236,3 +236,68 @@ test('a new team code: the old one no longer lets anybody in', async () => {
   await anna('POST', `team/${t}/code`);
   assert.equal(await status(stranger, 'POST', `team/${join}/join`), 404);
 });
+
+test('folders for your teams are your own, and only hold teams you are in', async () => {
+  const [a, b, c] = [await team('One'), await team('Two'), await team('Three')];
+  await bo('POST', `team/${a}/join`, {});
+  const folders = async (who) =>
+    (await who('GET', 'dash')).teamFolders.map((f) => [f.id, f.name, f.teams]);
+  const put = (who, body) => who('PUT', 'teamorder', body);
+  await put(anna, {
+    order: [b, a, c],
+    folders: [
+      { id: 'uni', name: ' Uni ', teams: [b, a, a, 'NOTATEAM'] },
+      { id: 'uni', name: 'Same id', teams: [c] },
+      { id: 'two', name: 'Team twice', teams: [b] },
+      { id: 'no name', name: 'Bad id', teams: [c] },
+      null,
+    ],
+  });
+  assert.deepEqual(await folders(anna), [['uni', 'Uni', [b, a]]]);
+  assert.deepEqual(await folders(bo), []);
+  // teams of somebody else cannot be put in one
+  await put(bo, { order: [a], folders: [{ id: 'x', name: 'Mine', teams: [b, a] }] });
+  assert.deepEqual(await folders(bo), [['x', 'Mine', [a]]]);
+  // an older page sends only the order
+  await put(anna, { order: [a, b, c] });
+  assert.deepEqual(await folders(anna), [['uni', 'Uni', [b, a]]]);
+  // a team you left is not in it any more
+  await bo('POST', `team/${a}/leave`, {});
+  assert.deepEqual(await folders(bo), []);
+  await put(anna, { order: [a, b, c], folders: [] });
+  assert.deepEqual(await folders(anna), []);
+});
+
+test('reading counts in your own Wrapped, and teammates do not see it', async () => {
+  const code = await team('Readers'),
+    x = await anna('POST', 'doc', { title: 'To review', team: code }),
+    cleo = await srv.person('Cleo');
+  assert.equal(await status(cleo, 'POST', `team/${code}/join`), 200);
+  const total = async (who = cleo) => (await who('GET', 'wrapped')).total;
+
+  // somebody who can only view it: not their project, so not counted
+  const dan = await srv.person('Dan'),
+    viewer = await open(x.viewCode, dan);
+  viewer.reading();
+  assert.equal(await until(async () => (await total(dan)).minutes > 0, 500), false);
+  viewer.close();
+
+  const p = await open(x.code, cleo);
+  p.reading();
+  p.reading();
+  assert.ok(await until(async () => (await total()).reading > 0));
+  let t = await total();
+  assert.ok(t.minutes <= 2 && t.minutes === t.reading, 'a minute counts once');
+  assert.equal(t.chars, 0);
+
+  const cleoIn = (r) => r.members.find((m) => m.name === 'Cleo');
+  assert.deepEqual(cleoIn(await anna('GET', `team/${code}/activity`)).days, {});
+  assert.deepEqual(cleoIn(await anna('GET', `stats?team=${code}`)).days, {});
+
+  // typing in the same minute makes it a typed one
+  main(p).insert(0, 'Hello');
+  assert.ok(await until(async () => (await total()).chars === 5));
+  t = await total();
+  assert.ok(t.minutes <= 3 && t.minutes - t.reading === 1);
+  p.close();
+});

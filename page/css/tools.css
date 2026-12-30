@@ -11,7 +11,7 @@
   min-height: 0;
 }
 #dside {
-  width: 250px;
+  width: 230px;
   flex: none;
   overflow: auto;
   padding: 14px;
@@ -27,14 +27,14 @@
 }
 #dside .big {
   width: 100%;
-  padding: 9px;
+  padding: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
-#dside .big + .big {
-  margin-top: 8px;
+.dgap {
+  height: 10px;
 }
 .dic {
   display: inline-flex;
@@ -943,6 +943,41 @@ header .logo:focus-visible {
 }
 .bibtd .dd .ddb {
   padding: 7px 10px;
+}
+.pwords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 45vh;
+  overflow: auto;
+}
+.pwords span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.pwords button {
+  display: inline-flex;
+  padding: 5px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.pwords button:hover {
+  color: var(--text);
+}
+.pwords svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 .dclear {
   font: inherit;

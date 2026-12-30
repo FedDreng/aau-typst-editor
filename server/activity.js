@@ -1,7 +1,10 @@
 /*
- * Activity statistics for Wrapped and the team heatmap: per person, per
- * project and per day, how many characters were typed and for how many
- * minutes.
+ * Activity statistics for Wrapped and the team heatmap. `db.act` holds, per
+ * person, per project and per day: [characters typed, minutes typed, minutes
+ * read]. A minute counts as read when somebody was busy in the project without
+ * typing (scrolling, clicking: page/js/editor/reading-time.js). The third
+ * number is missing on days from before reading was counted. Only your own
+ * Wrapped shows it: teammates see what was typed.
  */
 
 const { STATS_TZ } = require('./config.js');
@@ -25,23 +28,40 @@ const dayOf = (t) => {
   if (dayCache[0] !== k) dayCache = [k, dayFmt.format(t)];
   return dayCache[1];
 };
-const lastMin = new Map();
 let actDirty = false;
+// the numbers of today for one person in one project
+function todayOf(email, docId) {
+  const day = dayOf(Date.now()),
+    a = db.act[email] || (db.act[email] = {}),
+    dd = a[docId] || (a[docId] = {});
+  return dd[day] || (dd[day] = [0, 0, 0]);
+}
+
+const TYPED = 1,
+  READ = 2; // their places in the numbers of a day
+const lastMin = new Map(); // person and project → the last minute counted: { min, as }
+// Counts this minute once, as typed or as read. Typing wins: a minute that was already counted as
+// read becomes a typed one.
+function countMinute(email, docId, as) {
+  const k = email + '|' + docId,
+    min = Math.floor(Date.now() / 6e4),
+    last = lastMin.get(k),
+    counted = last && last.min === min;
+  if (counted && (last.as === as || as === READ)) return;
+  const e = todayOf(email, docId);
+  if (counted) e[last.as]--;
+  e[as] = (e[as] || 0) + 1;
+  lastMin.set(k, { min, as });
+  actDirty = true;
+}
 function record(email, docId, chars) {
   if (!email || !db.users[email] || !(chars > 0)) return;
-  const now = Date.now(),
-    day = dayOf(now),
-    a = db.act[email] || (db.act[email] = {}),
-    dd = a[docId] || (a[docId] = {}),
-    e = dd[day] || (dd[day] = [0, 0]);
-  e[0] += Math.min(chars, 2000);
-  const k = email + '|' + docId,
-    b = Math.floor(now / 6e4);
-  if (lastMin.get(k) !== b) {
-    lastMin.set(k, b);
-    e[1]++;
-  }
+  todayOf(email, docId)[0] += Math.min(chars, 2000);
+  countMinute(email, docId, TYPED);
   actDirty = true;
+}
+function recordReading(email, docId) {
+  if (email && db.users[email]) countMinute(email, docId, READ);
 }
 setInterval(() => {
   const cut = dayOf(Date.now() - 400 * 864e5);
@@ -58,7 +78,9 @@ setInterval(() => {
   if (ch) save();
 }, 36e5).unref();
 setInterval(() => {
-  lastMin.clear();
+  // (not the minute that is still going on: it would be counted twice)
+  const min = Math.floor(Date.now() / 6e4);
+  for (const [k, last] of lastMin) if (last.min < min) lastMin.delete(k);
   if (actDirty) {
     actDirty = false;
     save();
@@ -72,4 +94,4 @@ function saveActivityNow() {
   }
 }
 
-module.exports = { dayOf, record, saveActivityNow };
+module.exports = { dayOf, record, recordReading, saveActivityNow };

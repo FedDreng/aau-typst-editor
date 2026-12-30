@@ -1,7 +1,6 @@
 // Spell checking runs here, away from the editor, so typing never stalls while a dictionary loads.
 import nspell from 'nspell';
 const cache = new Map(),
-  personal = new Set(),
   COMPOUND = new Set(['da', 'de', 'nb']);
 // Hunspell dictionaries may carry morphological fields ("er st:være"); nspell would drop those
 // words, so keep only the word and its flags.
@@ -22,9 +21,7 @@ function load(lang) {
             return r.text();
           });
         const [aff, dic] = await Promise.all([get('aff'), get('dic')]);
-        const sp = nspell(aff, clean(dic));
-        for (const w of personal) sp.add(w);
-        return sp;
+        return nspell(aff, clean(dic));
       })().catch((e) => {
         cache.delete(lang);
         throw e;
@@ -64,7 +61,6 @@ self.onmessage = async (e) => {
         sps = await Promise.all(ls.map(load)),
         bad = [];
       for (const w of m.words) {
-        if (personal.has(w)) continue;
         let ok = false;
         for (let i = 0; i < ls.length && !ok; i++) ok = okIn(sps[i], ls[i], w);
         if (!ok) bad.push(w);
@@ -78,14 +74,6 @@ self.onmessage = async (e) => {
         for (const s of sp.suggest(m.word)) if (!out.includes(s)) out.push(s);
       }
       self.postMessage({ t: 'suggested', id: m.id, list: out.slice(0, 6) });
-    } else if (m.t === 'add') {
-      personal.add(m.word);
-      for (const p of cache.values()) {
-        try {
-          (await p).add(m.word);
-        } catch {}
-      }
-      self.postMessage({ t: 'added', id: m.id });
     }
   } catch (err) {
     self.postMessage({ t: 'error', id: m.id, msg: String((err && err.message) || err) });

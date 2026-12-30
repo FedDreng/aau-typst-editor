@@ -21,9 +21,9 @@ On a Mac, use <kbd>Cmd</kbd> wherever this page says <kbd>Ctrl</kbd>, and <kbd>O
 
 ### Working together
 
-- **Dashboard:** the first page you see: what others did, your open tasks and comments in numbers, your favorites and recent projects, and a small calendar of everything planned in all your teams. [More](GUIDE.md#dashboard)
+- **Dashboard:** the first page you see: your teams, your favorite and recent projects, what others did, and a small calendar of everything planned in all your teams. [More](GUIDE.md#dashboard)
 - **Write at the same time** as your group, live, and see where everybody is: point at a picture at the top for the file and line they are on.
-- **Teams** that share all their projects, with invitations on your Dashboard. Move a project from your own projects to a team, or between teams, and sort the projects by date, name or person. [More](GUIDE.md#sharing-teams-and-codes)
+- **Teams** that share all their projects, with invitations on your Dashboard. Move a project from your own projects to a team, or between teams, and sort the projects by date, name or person. Put your teams in folders of your own. [More](GUIDE.md#sharing-teams-and-codes)
 - **Edit, view-only and supervisor links**, where supervisors can read, comment and suggest changes but not change anything, optionally only on some pages. [More](GUIDE.md#sharing-teams-and-codes)
 - **Suggested edits:** say how a piece of text should read, and accept or reject what others suggest. Supervisors can suggest too. [More](GUIDE.md#sharing-teams-and-codes)
 - **Comments** on selected text, a **chat** per project, **@names** in both, and a list of **what others did while you were away**. [More](GUIDE.md#sharing-teams-and-codes)

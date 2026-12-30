@@ -79,6 +79,7 @@ function settingsHtml() {
       `Underlines misspelled words in normal text only (never code, math or links). ` +
         `Right-click an underlined word for suggestions. Words you added: ` +
         `<span id="dcnt">${personalDict().size}</span> ` +
+        `<button class="dclear" data-dview>View</button> ` +
         `<button class="dclear" data-dclear>Clear</button>`,
     ) +
     p('Auto-correct common typos while you type') +
@@ -139,6 +140,10 @@ $('gear').onclick = () =>
         c.querySelectorAll(`[data-set=${set}]`).forEach((x) => x.classList.toggle('on', x === b));
       };
     });
+    c.querySelector('[data-dview]').onclick = async () => {
+      await showPersonal();
+      c.querySelector('#dcnt').textContent = personalDict().size;
+    };
     c.querySelector('[data-dclear]').onclick = () => {
       clearPersonal();
       c.querySelector('#dcnt').textContent = '0';

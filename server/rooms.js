@@ -15,7 +15,7 @@ const dec = require('../vendor/libs.js').lib0Decoding;
 const { BACKUPS_DIR } = require('./config.js');
 const { logErr } = require('./util.js');
 const { bkDirs, docFile, rooms, save, schedule, writeQueue } = require('./store.js');
-const { record } = require('./activity.js');
+const { record, recordReading } = require('./activity.js');
 
 // derived data that is dropped whenever a project changes: the calendar feed and the survey
 // definitions
@@ -238,6 +238,8 @@ function connect(ws, d, canEdit) {
         sync.readSyncMessage(dd, e, r.doc, ws);
         if (enc.length(e) > 1) wsend(ws, enc.toUint8Array(e));
       } else if (type === 1) aw.applyAwarenessUpdate(r.awareness, dec.readVarUint8Array(dd), ws);
+      // "I am reading this" (page/js/editor/reading-time.js)
+      else if (type === 7 && canEdit) recordReading(ws.email, d.id);
     } catch (e) {}
   });
   ws.on('close', () => {

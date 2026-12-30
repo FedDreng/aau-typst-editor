@@ -1014,7 +1014,6 @@
   // spell-worker.js
   var import_nspell = __toESM(require_lib());
   var cache = /* @__PURE__ */ new Map();
-  var personal = /* @__PURE__ */ new Set();
   var COMPOUND = /* @__PURE__ */ new Set(["da", "de", "nb"]);
   var clean = (dic) => dic.split("\n").map((l, i) => i ? l.replace(/^(\S+)\s.*$/, "$1") : l).join("\n");
   function load(lang) {
@@ -1028,9 +1027,7 @@
             return r.text();
           });
           const [aff, dic] = await Promise.all([get("aff"), get("dic")]);
-          const sp = (0, import_nspell.default)(aff, clean(dic));
-          for (const w of personal) sp.add(w);
-          return sp;
+          return (0, import_nspell.default)(aff, clean(dic));
         })().catch((e) => {
           cache.delete(lang);
           throw e;
@@ -1060,7 +1057,6 @@
       if (m.t === "check") {
         const ls = langs(m.lang), sps = await Promise.all(ls.map(load)), bad = [];
         for (const w of m.words) {
-          if (personal.has(w)) continue;
           let ok = false;
           for (let i = 0; i < ls.length && !ok; i++) ok = okIn(sps[i], ls[i], w);
           if (!ok) bad.push(w);
@@ -1073,15 +1069,6 @@
           for (const s of sp.suggest(m.word)) if (!out.includes(s)) out.push(s);
         }
         self.postMessage({ t: "suggested", id: m.id, list: out.slice(0, 6) });
-      } else if (m.t === "add") {
-        personal.add(m.word);
-        for (const p of cache.values()) {
-          try {
-            (await p).add(m.word);
-          } catch {
-          }
-        }
-        self.postMessage({ t: "added", id: m.id });
       }
     } catch (err) {
       self.postMessage({ t: "error", id: m.id, msg: String(err && err.message || err) });

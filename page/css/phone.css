@@ -60,11 +60,11 @@ body:has(> #wrap) #mvtoggle {
     flex: none;
   }
   #dash #dside h3,
+  #dash #dside .dgap,
   #dash #dside .dhint {
     display: none;
   }
-  #dash #dside .big,
-  #dash #dside .big + .big {
+  #dash #dside .big {
     width: auto;
     margin: 0;
     padding: 8px 14px;

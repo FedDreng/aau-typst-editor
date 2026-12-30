@@ -66,11 +66,11 @@ The ones you will meet most often:
 | File | Lines | What it does |
 | --- | ---: | --- |
 | [`app/start.js`](js/app/start.js) | 82 | The first lines of the script. Shortcuts used everywhere: $ finds an element by id, store reads and writes localStorage without ever failing, esc makes text safe to put in HTML. Then the state of the page (who is logged in, the open project, its files, ...) and api(), which sends a request to the server with your login token. |
-| [`app/login.js`](js/app/login.js) | 109 | The login screen: which fields it shows while you log in, sign up, type the emailed code or reset a password (authUi), and the "What do we store about you?" note. Also two small helpers: team codes that stay hidden until clicked (tcReveal), and whether Vim keys are on (vimOn). What the login buttons do is in login-actions.js. |
-| [`app/wrapped.js`](js/app/wrapped.js) | 246 | Wrapped: your half year in numbers, as slides, offered at the end of each semester. |
+| [`app/login.js`](js/app/login.js) | 110 | The login screen: which fields it shows while you log in, sign up, type the emailed code or reset a password (authUi), and the "What do we store about you?" note. Also two small helpers: team codes that stay hidden until clicked (tcReveal), and whether Vim keys are on (vimOn). What the login buttons do is in login-actions.js. |
+| [`app/wrapped.js`](js/app/wrapped.js) | 259 | Wrapped: your half year in numbers, as slides, offered at the end of each semester. |
 | [`app/contributions.js`](js/app/contributions.js) | 127 | Poking someone, and the heatmap of what everybody in the team did. |
 | [`app/admin.js`](js/app/admin.js) | 127 | The admin tools: who has an account, who may sign up, new passwords and the backup. |
-| [`app/dropdown-and-spelling.js`](js/app/dropdown-and-spelling.js) | 151 | The drop-down lists the page draws itself (ddOpen; ddOn says what each one does when you pick something), and the glue to the spell checker: languages and your personal dictionary. |
+| [`app/dropdown-and-spelling.js`](js/app/dropdown-and-spelling.js) | 197 | The drop-down lists the page draws itself (ddOpen; ddOn says what each one does when you pick something), and the glue to the spell checker: languages and your personal dictionary. |
 | [`app/crop-picture.js`](js/app/crop-picture.js) | 375 | Cropping a picture before it is used: pictures in a project, your profile picture and a team picture. |
 | [`app/supervisor-pages.js`](js/app/supervisor-pages.js) | 74 | The range of pages a supervisor's link may see. |
 | [`app/new-codes.js`](js/app/new-codes.js) | 72 | New codes for a project, so that links shared before stop working, and what the other open pages of the project do then. |
@@ -81,8 +81,8 @@ The ones you will meet most often:
 | [`app/accounts.js`](js/app/accounts.js) | 227 | Pictures of people and teams, the account menu (with the Change password dialog), and who you are to the people editing with you. |
 | [`app/projects.js`](js/app/projects.js) | 450 | Opening a project (and closing the one before): joining its live document, showing uploaded files (pictures, PDFs), opening a file in the editor, and the people in the header. |
 | [`app/dialogs.js`](js/app/dialogs.js) | 259 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes (also one you type), a new project from a template, and sharing. |
-| [`app/team-settings.js`](js/app/team-settings.js) | 262 | The Team settings window: the name and picture of a team, inviting and removing people, and leaving or deleting it. |
-| [`app/theme.js`](js/app/theme.js) | 160 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
+| [`app/team-settings.js`](js/app/team-settings.js) | 272 | The Team settings window: the name and picture of a team, inviting and removing people, and leaving or deleting it. |
+| [`app/theme.js`](js/app/theme.js) | 165 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
 | [`app/boot.js`](js/app/boot.js) | 257 | Starting up: start() runs after the login check and opens the Dashboard, or the project in the address. Also starting the Typst compiler in its worker (`$typst`). |
 | [`app/accessibility.js`](js/app/accessibility.js) | 26 | Buttons that only show a symbol are named after their tooltip, so screen readers can say what they do. |
 
@@ -108,6 +108,7 @@ The ones you will meet most often:
 | [`editor/follow-match.js`](js/editor/follow-match.js) | 389 | Finding the cursor's place in the preview: the words of the source, the words of the preview, and which belong together. |
 | [`editor/name-tags.js`](js/editor/name-tags.js) | 53 | The name tags on collaborators' cursors: open while they move or type, then folded into a small flag so they do not cover the text. |
 | [`editor/people-bar.js`](js/editor/people-bar.js) | 214 | The people bar at the top: one picture per person; pointing at one shows their name and the file and line they are on. |
+| [`editor/reading-time.js`](js/editor/reading-time.js) | 21 | Tells the server while you read or review a project without typing, so that it counts as time in Wrapped. |
 | [`editor/sidebar.js`](js/editor/sidebar.js) | 1191 | The editor's side bar: the file tree, version control and GitHub (push, pull, choosing a repository), and the panel behind each button of the rail. |
 | [`editor/history.js`](js/editor/history.js) | 165 | History: the automatic versions and the commits of a project, what changed since each, and putting one back. |
 | [`editor/preview-cache.js`](js/editor/preview-cache.js) | 159 | Opening a project quickly: the last preview and the uploaded pictures are kept in the browser, so the preview shows at once. |
@@ -131,11 +132,12 @@ The ones you will meet most often:
 | File | Lines | What it does |
 | --- | ---: | --- |
 | [`dashboard/zip-import.js`](js/dashboard/zip-import.js) | 322 | Importing a project from a .zip file (for example one exported from typst.app): drop it on the dashboard or press Import zip. |
-| [`dashboard/team-order.js`](js/dashboard/team-order.js) | 79 | Dragging your teams into the order you like (kept on the server, so it follows you to other devices). |
-| [`dashboard/dashboard-view.js`](js/dashboard/dashboard-view.js) | 223 | What the home page looks like: the side bar with your teams, the tiles of folders and projects, and what a search found. |
-| [`dashboard/dashboard.js`](js/dashboard/dashboard.js) | 475 | The home page: loading it, what its buttons do, moving projects between folders and teams, sorting, searching, and the Back and Share buttons. |
-| [`dashboard/home.js`](js/dashboard/home.js) | 282 | The Dashboard, the first page: what others did, a few numbers, favorites, the projects and teams you used last, the small calendar and what is coming up. (The rest of the code says "dashboard" for the Projects page around it.) |
-| [`dashboard/tile-menu.js`](js/dashboard/tile-menu.js) | 49 | The menu when you right-click a project or a folder. |
+| [`dashboard/team-order.js`](js/dashboard/team-order.js) | 107 | Dragging your teams and their folders in the side bar: into the order you like, or a team into a folder. |
+| [`dashboard/dashboard-view.js`](js/dashboard/dashboard-view.js) | 224 | What the home page looks like: the side bar with your teams, the tiles of folders and projects, and what a search found. |
+| [`dashboard/dashboard.js`](js/dashboard/dashboard.js) | 480 | The home page: loading it, what its buttons do, moving projects between folders and teams, sorting, searching, and the Back and Share buttons. |
+| [`dashboard/home.js`](js/dashboard/home.js) | 284 | The Dashboard, the first page: your teams and projects, and, small, what others did, a few numbers, the calendar and what is coming up. (The rest of the code says "dashboard" for the Projects page around it.) |
+| [`dashboard/tile-menu.js`](js/dashboard/tile-menu.js) | 50 | The menu when you right-click a project or a folder. |
+| [`dashboard/team-folders.js`](js/dashboard/team-folders.js) | 207 | Your own folders for the teams in the side bar: showing them, opening and closing, right-click, and keeping them on the server (so they follow you to other devices). |
 | [`dashboard/trash.js`](js/dashboard/trash.js) | 98 | The trash: deleted projects, which can be put back for 30 days. |
 | [`dashboard/thumbnails.js`](js/dashboard/thumbnails.js) | 104 | Thumbnails for the dashboard: a picture of a project's first page, made after it compiles. |
 
@@ -194,11 +196,11 @@ The ones you will meet most often:
 | --- | ---: | --- |
 | [`base.css`](css/base.css) | 104 | The basics: colours for the light and dark themes (the --variables every other file uses), the page, the header bar, buttons and text fields. |
 | [`editor.css`](css/editor.css) | 1922 | The editor screen: the side bar and its icon rail, the GitHub and Download buttons in the header, the file tree, the panes and their bars, the settings and zoom menus, the outline, comments, the GitHub panel and repository picker, the picture viewer, the editor, the resize grips, the preview and its error list, people's pictures, the account menu, the login card and the history view. |
-| [`tools.css`](css/tools.css) | 1237 | The dashboard's side bar, and the editor's helpers: bookmarks, word counts, the table editor, the BibTeX helper, favourites, the main-document switch, poke pop-ups, the spelling menu, the page's own drop-downs, and cropping pictures. |
+| [`tools.css`](css/tools.css) | 1272 | The dashboard's side bar, and the editor's helpers: bookmarks, word counts, the table editor, the BibTeX helper, favourites, the main-document switch, poke pop-ups, the spelling menu, the page's own drop-downs, and cropping pictures. |
 | [`phone.css`](css/phone.css) | 145 | Phone layout: on narrow screens the editor and the preview take turns, and the dashboard's side bar becomes a row at the top. |
 | [`phone-app.css`](css/phone-app.css) | 498 | The phone app: Notes, Stats and the bar at the bottom. |
-| [`dashboard.css`](css/dashboard.css) | 710 | Importing a .zip, compiler errors inside the editor, dragging teams into order, the supervisor's page range, and the dashboard: the folder path, folders and the list of projects. |
-| [`home.css`](css/home.css) | 300 | The Dashboard behind the logo. |
+| [`dashboard.css`](css/dashboard.css) | 754 | Importing a .zip, compiler errors inside the editor, dragging teams into order and into folders, the supervisor's page range, and the dashboard: the folder path, folders and the list of projects. |
+| [`home.css`](css/home.css) | 286 | The Dashboard behind the logo. |
 | [`dialogs.css`](css/dialogs.css) | 269 | Dialogs (the page's own replacements for the browser's pop-ups), the toast message at the bottom, and the drop zone for files. |
 | [`preview-and-tiles.css`](css/preview-and-tiles.css) | 294 | The pages of the preview, the project and folder tiles on the dashboard, and other people's cursors in the editor. |
 | [`panels-and-wrapped.css`](css/panels-and-wrapped.css) | 881 | The search, chat, notes and packages panels, more of the phone layout, the dashboard search, focus rings, the activity heatmap, Wrapped, and the notes on the login page. |

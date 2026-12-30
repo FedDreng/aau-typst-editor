@@ -1,11 +1,12 @@
 /*
- * The Dashboard: what you see when you open the site or click the logo. What
- * others did, a few numbers, your favorites, the projects and teams you used
- * last, and what is planned, over all your teams (server/api/home.js). The page
+ * The Dashboard: what you see when you open the site or click the logo. Your
+ * teams and projects get the most room; what others did, a few numbers and what
+ * is planned are kept small (all of it comes from server/api/home.js). The page
  * around it is drawn by dashboard.js.
  */
 
-const HOME_DOCS = 10; // projects under "Jump back in"
+const HOME_DOCS = 8, // projects: your favorites, and then the ones you used last (at least 4)
+  HOME_TEAMS = 4; // the ones you used last; the side bar has them all
 
 let homeAt = 0, // when the data came
   homeUpdOpen = false,
@@ -50,7 +51,8 @@ function homeTile(d) {
     `data-t="${esc(d.team)}"><span class="blank"></span><img class="th" data-id="${d.id}" alt="">` +
     `<span class="notch"></span>${starHtml(d)}</div>` +
     `<div class="tname" title="${esc(d.title)}">${esc(d.title)}</div>` +
-    `<div class="tsub">${esc(t ? t.name : 'My projects')} · ${homeChanged(d.updated)}</div></div>`
+    `<div class="tsub">${t ? teamAvatarHtml(t, 16) : ''}` +
+    `${esc(t ? t.name : 'My projects')} · ${homeChanged(d.updated)}</div></div>`
   );
 }
 // (`day`: in the list of one day, the date itself says nothing new)
@@ -61,16 +63,24 @@ const homeSoon = (o, day) =>
   `${wsIc({ task: 'task', ev: 'event', ms: 'ms' }[o.k], 16)}<span><b>` +
   `${esc(o.title || 'No title')}</b><small>${day ? homeTime(o) : homeWhen(o) + ' · '}` +
   `${esc((homeTeam(o.team) || { name: 'My workspace' }).name)}</small></span></button>`;
+const homeCount = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
 function homeTeamCard(x) {
   const t = homeTeam(x.code);
   if (!t) return '';
-  const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
   return (
-    `<button type="button" class="hm-row hm-team" data-d="scope" data-s="${esc(x.code)}">` +
+    `<button type="button" class="hm-row" data-d="scope" data-s="${esc(x.code)}">` +
     `${teamAvatarHtml(t, 36)}<span><b>${esc(t.name)}</b>` +
-    `<small>${n(x.docs, 'project')} · ${n(x.members, 'member')}</small></span></button>`
+    `<small>${homeCount(x.docs, 'project')} · ${homeCount(x.members, 'member')}</small></span>` +
+    `</button>`
   );
 }
+const homeTeams = (teams) =>
+  `<h3>Your teams</h3><div class="hm-teams">` +
+  (teams.slice(0, HOME_TEAMS).map(homeTeamCard).join('') ||
+    `<button type="button" class="hm-row none" data-d="newteam">${ico('team')}<span>` +
+      `<b>Create a team</b><small>Write together and share your projects</small></span>` +
+      `</button>`) +
+  `</div>`;
 /* ---- what is new: invitations, notes to you, and what others did ---- */
 const homeInvites = () =>
   homeData.invites
@@ -87,7 +97,7 @@ function homeUpdates() {
     f = { dateStyle: 'medium', timeStyle: 'short' },
     // (a note to you is a whole sentence; for the rest it says who did it)
     what = (x) => esc((x.who ? x.who + ' ' : '') + x.text);
-  if (!L.length) return '<p class="hm-upd none">Nothing new since you last checked.</p>';
+  if (!L.length) return '';
   const row = (x) => {
     const inside =
       `<span><b>${what(x)}</b><small>${x.title ? esc(x.title) + ' · ' : ''}` +
@@ -114,20 +124,18 @@ function homeUpdates() {
   );
 }
 
-/* ---- a few numbers. Nothing about how much or when you write: that is for Wrapped. ---- */
-function homeNumbers({ open, late, week, done, comments }) {
-  const box = (n, name, note, bad) =>
-    `<div class="hm-num"><b>${n}</b><span>${name}</span>` +
-    `<small${bad ? ' class="bad"' : ''}>${note}</small></div>`;
-  return (
-    `<div class="hm-nums">` +
-    box(open, 'open tasks', late ? late + ' late' : 'none late', late) +
-    box(week, 'tasks due', 'in the next 7 days') +
-    box(done, 'tasks done', 'in the last 7 days') +
-    box(comments, 'open comments', 'in unfinished projects') +
-    `</div>`
-  );
-}
+/* A few numbers, in one line under the greeting; what is 0 is left out. Nothing about how much or
+   when you write: that is for Wrapped. */
+const homeNumbers = ({ open, late, week, comments }) =>
+  [
+    open && homeCount(open, 'open task'),
+    late && `<b class="bad">${late} late</b>`,
+    week && week + ' due in the next 7 days',
+    comments && homeCount(comments, 'open comment'),
+  ]
+    .filter(Boolean)
+    .map((x) => ' · ' + x)
+    .join('');
 
 /* ---- the small calendar ---- */
 // (`end`: an event can take several days; the others are about one)
@@ -193,25 +201,19 @@ function homeHtml() {
     h = new Date().getHours(),
     fv = favSet(),
     favs = H.docs.filter((d) => fv.has(d.id)),
-    last = H.docs.filter((d) => !fv.has(d.id)).slice(0, HOME_DOCS),
-    tiles = (name, L, cls = '') =>
-      L.length ? `<h3>${name}</h3><div class="tiles${cls}">${L.map(homeTile).join('')}</div>` : '';
+    last = H.docs.filter((d) => !fv.has(d.id)).slice(0, Math.max(4, HOME_DOCS - favs.length));
   return (
-    `<div class="hm-page"><div class="hm-top"><div><h2>Good ` +
+    `<div class="hm-page"><div class="hm-top"><h2>Good ` +
     `${h < 5 || h > 17 ? 'evening' : h < 12 ? 'morning' : 'afternoon'}, ` +
     `${esc(String(me.name || '').split(' ')[0])}</h2><p>` +
     new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) +
-    `</p></div></div>${homeInvites()}${homeNumbers(H.n)}<div class="hm-cols">` +
-    `<div class="hm-main">${homeUpdates()}` +
-    tiles('Favorites', favs) +
-    tiles('Jump back in', last, ' hm-last') +
+    `${homeNumbers(H.n)}</p></div>${homeInvites()}<div class="hm-cols">` +
+    `<div class="hm-main">${homeUpdates()}${homeTeams(H.teams)}<h3>Your projects</h3>` +
     (H.docs.length
-      ? ''
-      : `<h3>Projects</h3><p class="empty">Nothing here yet. The projects you work on show up ` +
-        `here.</p>`) +
-    `</div><div class="hm-side"><div class="hm-cal"></div><div class="hm-soon"></div>` +
-    (H.teams.length ? `<h3>Your teams</h3>${H.teams.map(homeTeamCard).join('')}` : '') +
-    `</div></div></div>`
+      ? tilesHtml([...favs, ...last].map(homeTile))
+      : `<p class="empty">Nothing here yet. The projects you work on show up here.</p>`) +
+    `</div><div class="hm-side"><div class="hm-cal"></div><div class="hm-soon"></div></div>` +
+    `</div></div>`
   );
 }
 // The calendar and its list are drawn apart, so choosing a day leaves the rest alone.

@@ -49,7 +49,7 @@ Each request type starts in one function, whose name ends in `Route`. Where it c
 | [`updates.js`](updates.js) | "While you were away" updates, notifications, who is in a project right now. |
 | [`mentions.js`](mentions.js) | @names in comments and chat: who can be named, and who a text names. |
 | [`suggestions.js`](suggestions.js) | Suggested edits: comments that say what the text should become. Accepting one changes the text here, once. |
-| [`activity.js`](activity.js) | Typing statistics for Wrapped and the team heatmap. |
+| [`activity.js`](activity.js) | Typing and reading statistics for Wrapped and the team heatmap. |
 | [`git.js`](git.js) | Version history: a real git repository per project. |
 | [`versions.js`](versions.js) | Automatic versions: a copy every ten minutes while somebody writes, thinned out as they get older. Apart from the git history. |
 | [`trash.js`](trash.js) | The trash: deleted projects leave `db.docs` for `db.trash`, and are deleted for good after 30 days. |

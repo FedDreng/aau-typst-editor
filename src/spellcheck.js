@@ -191,12 +191,12 @@ const badField = StateField.define({
 });
 const cache = new Map(),
   ignored = new Set();
+// Adds a word to your own. Only the page remembers those (opts.personal), so a word that is taken
+// out again there is underlined again at once.
 export function spellAdd(view, word, opts) {
   try {
     opts.addWord && opts.addWord(word);
   } catch {}
-  call({ t: 'add', word }).catch(() => {});
-  for (const c of cache.values()) c.set(word, false);
   if (view) view.dispatch({ effects: kick.of(null) });
 }
 export function refreshSpell(view) {

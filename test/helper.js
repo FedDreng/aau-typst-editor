@@ -105,8 +105,8 @@ async function startServer(settings = {}) {
 }
 
 // Opens a project for live editing, as the browser does (y-websocket's messages): { doc, close,
-// closed }. `closed` becomes the reason (a number) when the connection ends. `doc`: go on with this
-// one, as a browser that was offline does.
+// closed, reading }. `closed` becomes the reason (a number) when the connection ends. `reading()`
+// says "I am reading this". `doc`: go on with this one, as a browser that was offline does.
 async function openProject(srv, code, token, doc = new libs.yjs.Doc()) {
   const enc = libs.lib0Encoding,
     dec = libs.lib0Decoding,
@@ -133,7 +133,7 @@ async function openProject(srv, code, token, doc = new libs.yjs.Doc()) {
   send((e) => sync.writeSyncStep1(e, doc));
   doc.on('update', (u, from) => from !== 'server' && send((e) => sync.writeUpdate(e, u)));
   await synced;
-  return { doc, closed, close: () => ws.close() };
+  return { doc, closed, close: () => ws.close(), reading: () => ws.send(new Uint8Array([7])) };
 }
 
 // Waits until `ok()` is true (at most `ms`), and says whether it became true.

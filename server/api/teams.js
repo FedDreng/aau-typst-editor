@@ -58,11 +58,29 @@ async function teamavatarRoute({ req, res, raw, key, m, me }) {
 
   return send(res, 404, { error: 'Not found' });
 }
+// The order of the teams in somebody's side bar, and their folders there: [{ id, name, teams }].
 async function teamorderRoute({ res, j, me, isMember }) {
-  const a = Array.isArray(j.order) ? j.order.slice(0, 300).map((x) => String(x).toUpperCase()) : [];
-  me.teamOrder = [...new Set(a)].filter((x) => db.teams[x] && isMember(db.teams[x]));
+  const list = (x, max) => (Array.isArray(x) ? x.slice(0, max) : []);
+  const myTeams = (x) =>
+    [...new Set(list(x, 300).map((c) => String(c).toUpperCase()))].filter(
+      (c) => db.teams[c] && isMember(db.teams[c]),
+    );
+  me.teamOrder = myTeams(j.order);
+  // (a page from before there were folders sends none, and then they stay as they are)
+  if (Array.isArray(j.folders)) {
+    const seen = new Set(), // a team is in one folder, and an id is used once
+      first = (x) => !seen.has(x) && !!seen.add(x);
+    me.teamFolders = list(j.folders, 100)
+      .filter((f) => f && /^[a-z0-9]{1,20}$/.test(f.id) && first(f.id))
+      .map((f) => ({
+        id: f.id,
+        name: cleanText(f.name, 40),
+        teams: myTeams(f.teams).filter(first),
+      }))
+      .filter((f) => f.name && f.teams.length);
+  }
   save();
-  return send(res, 200, { ok: true, order: me.teamOrder });
+  return send(res, 200, { ok: true, order: me.teamOrder, folders: me.teamFolders || [] });
 }
 
 // Somebody who was removed is welcome again.
@@ -131,7 +149,7 @@ function memberActivity(email, ids, since, me) {
   for (const [id, perDay] of Object.entries(db.act[email] || {})) {
     if (!ids.has(id)) continue;
     for (const [day, [ch, min]] of Object.entries(perDay)) {
-      if (day < since) continue;
+      if (day < since || !ch) continue; // (a day of only reading is nobody else's business)
       const sum = days[day] || (days[day] = [0, 0]);
       sum[0] += ch;
       sum[1] += min;

@@ -24,12 +24,14 @@ const halfInfo = (id) => {
 };
 
 // Everything one person did in the period: per project ({ c, m }: characters and minutes), per day
-// ([characters, minutes]), and in total. `db.act` is explained in activity.js.
+// ([characters, minutes]), and in total. Minutes are typing and reading together; `read` is the
+// reading alone. `db.act` is explained in activity.js.
 function activityOf(email, { start, end }) {
-  const out = { docs: {}, days: {}, chars: 0, mins: 0 };
+  const out = { docs: {}, days: {}, chars: 0, mins: 0, read: 0 };
   for (const [id, perDay] of Object.entries(db.act[email] || {}))
-    for (const [day, [chars, mins]] of Object.entries(perDay)) {
+    for (const [day, [chars, typed, read = 0]] of Object.entries(perDay)) {
       if (day < start || day > end) continue;
+      const mins = typed + read;
       const doc = out.docs[id] || (out.docs[id] = { c: 0, m: 0 });
       doc.c += chars;
       doc.m += mins;
@@ -38,15 +40,16 @@ function activityOf(email, { start, end }) {
       sum[1] += mins;
       out.chars += chars;
       out.mins += mins;
+      out.read += read;
     }
   return out;
 }
 
-// The packages in the projects somebody worked on: { name: { docs, score } }. The number of
+// The packages in the projects somebody wrote in: { name: { docs, score } }. The number of
 // projects decides the ranking; how much was typed in them only breaks a tie.
 function packagesOf(act) {
   const out = {};
-  for (const [id, v] of Object.entries(act.docs))
+  for (const [id, v] of Object.entries(act.docs).filter(([, x]) => x.c))
     for (const name of (db.docs[id] || {}).pk || []) {
       const x = out[name] || (out[name] = { docs: 0, score: 0 });
       x.docs++;
@@ -83,7 +86,7 @@ function topLanguages(mine) {
   const chars = {};
   for (const [id, v] of Object.entries(mine.docs)) {
     const lang = (db.docs[id] || {}).lang;
-    if (lang) chars[lang] = (chars[lang] || 0) + v.c;
+    if (lang && v.c) chars[lang] = (chars[lang] || 0) + v.c;
   }
   const total = Object.values(chars).reduce((a, b) => a + b, 0);
   return Object.entries(chars)
@@ -111,7 +114,7 @@ function busiestDay(days, mine) {
   let best = null;
   for (const day of days) {
     const [chars, minutes] = mine.days[day];
-    if (!best || chars > best.chars) best = { day, chars, minutes };
+    if (chars > (best ? best.chars : 0)) best = { day, chars, minutes };
   }
   return best;
 }
@@ -132,12 +135,12 @@ async function wrappedRoute({ res, key, me }) {
     everyone = Object.keys(db.act)
       .filter((e) => db.users[e])
       .map((e) => activityOf(e, info))
-      .filter((act) => act.chars > 0);
-  // the periods you can choose: this one, and every one you wrote something in
+      .filter((act) => act.mins > 0);
+  // the periods you can choose: this one, and every one you did something in
   const halves = new Set([now]);
   for (const perDay of Object.values(db.act[me.email] || {}))
     for (const day of Object.keys(perDay)) halves.add(halfOf(day));
-  const fewer = everyone.filter((act) => act.chars < mine.chars).length;
+  const fewer = everyone.filter((act) => act.mins < mine.mins).length;
   return send(res, 200, {
     half: info.id,
     label: info.label,
@@ -149,6 +152,7 @@ async function wrappedRoute({ res, key, me }) {
       chars: mine.chars,
       words: Math.round(mine.chars / 6),
       minutes: mine.mins,
+      reading: mine.read,
       days: days.length,
     },
     busiest: busiestDay(days, mine),
@@ -158,9 +162,10 @@ async function wrappedRoute({ res, key, me }) {
     languages: topLanguages(mine),
     packages: topPackages(mine, everyone),
     users: everyone.length,
-    // how many percent of the others you wrote more than; with only a few people it says nothing
+    // how many percent of the others you spent more time than (with only a few people it says
+    // nothing)
     percentile:
-      everyone.length >= 5 && mine.chars > 0 ? Math.round((100 * fewer) / everyone.length) : null,
+      everyone.length >= 5 && mine.mins > 0 ? Math.round((100 * fewer) / everyone.length) : null,
   });
 }
 

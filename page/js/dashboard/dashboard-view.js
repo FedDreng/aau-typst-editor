@@ -16,9 +16,13 @@ const DI = {
   // a sticky note with a folded corner (Quick notes)
   note: '<path d="M5 4h14v10l-6 6H5zM13 20v-6h6"/>',
   go: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  // a folder with a plus in it
   fold:
     '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 ' +
     '1.5h-15A1.5 1.5 0 0 1 3 17.5zM12 11v5M9.5 13.5h5"/>',
+  folder:
+    '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 ' +
+    '1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
   gear:
     '<circle cx="12" cy="12" r="3"/>' +
     '<path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 ' +
@@ -39,14 +43,9 @@ function sideHtml() {
     notes = qnCount();
   const nav = (on, attrs, icon, name, count = '') =>
     `<button class="nav ${on ? 'on' : ''}" ${attrs}>${ico(icon)}${name}${count}</button>`;
-  const team = (t) =>
-    `<button class="nav ${scope === t.code && teamPage ? 'on' : ''}" data-d="scope" ` +
-    `data-s="${t.code}" draggable="true" title="Drag to change the order of your teams">` +
-    `${teamAvatarHtml(t, 20)}${esc(t.name)}</button>`;
   return (
     `<button class="primary big" data-d="newproj">${ico('plus')}New project</button>` +
-    `<button class="big alt" data-d="newteam">${ico('team')}Create team</button>` +
-    `<h3>Workspace</h3>` +
+    `<div class="dgap"></div>` +
     nav(
       homeOn,
       'data-d="home"',
@@ -54,6 +53,7 @@ function sideHtml() {
       'Dashboard',
       news ? ` <span class="cnt" title="New for you">${news}</span>` : '',
     ) +
+    nav(!scope && teamPage, 'data-d="scope" data-s=""', 'doc', 'My projects') +
     nav(
       favOpen && !qnTab,
       'data-d="favs"',
@@ -61,7 +61,6 @@ function sideHtml() {
       'Favorites',
       favs ? ` <span class="cnt">${favs}</span>` : '',
     ) +
-    nav(!scope && teamPage, 'data-d="scope" data-s=""', 'doc', 'My projects') +
     nav(
       qnTab,
       'data-d="quicknotes"',
@@ -69,13 +68,15 @@ function sideHtml() {
       'Quick notes',
       notes ? ` <span class="cnt">${notes}</span>` : '',
     ) +
-    (wrappedSeason()
-      ? `<button class="nav wr" data-d="wrapped">${ico('star')}Wrapped</button>`
-      : '') +
     `<h3>Teams</h3>` +
     (dd.teams.length
-      ? dd.teams.map(team).join('')
+      ? teamListHtml(teamPage ? scope : '')
       : '<p class="dhint">No teams yet. A team lets you share projects with other people.</p>') +
+    nav(false, 'data-d="newteam"', 'plus', 'Create team') +
+    (wrappedSeason()
+      ? `<div class="dgap"></div>` +
+        `<button class="nav wr" data-d="wrapped">${ico('star')}Wrapped</button>`
+      : '') +
     `<h3>Open by code</h3><div class="row"><input id="dcode" placeholder="Project or team code" ` +
     `aria-label="Project or team code" autocomplete="off" spellcheck="false">` +
     `<button data-d="opencode" title="Open it">${ico('go')}</button></div>`

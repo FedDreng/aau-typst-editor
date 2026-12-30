@@ -6,7 +6,10 @@
 // `t`: the team, as the server gives it (`t.owner` is true if it is yours). `note`: what to say
 // under the invite box.
 function teamSettingsHtml(t, note) {
-  const own = t.owner;
+  const own = t.owner,
+    // (your teams are not loaded yet when a link opened a project directly)
+    listed = !!dd && dd.teams.some((x) => x.code === t.code),
+    folder = listed && teamFolderOf(t.code);
   const member = (m) =>
     `<div class="prs">${avatarHtml(m, 32)}<div class="who"><span>${esc(m.name)}</span>` +
     `<small>${esc(m.email)}</small></div>` +
@@ -52,6 +55,11 @@ function teamSettingsHtml(t, note) {
     (t.pending.length
       ? `<div class="sec">Waiting for an answer</div>` +
         `<div class="ppl">${t.pending.map(invited).join('')}</div>`
+      : '') +
+    (listed
+      ? `<div class="sec">Folder in your side bar</div><p class="mm">` +
+        `${folder ? `In <b>${esc(folder.name)}</b>` : 'In no folder'} (only you see this) · ` +
+        `<button class="link" data-r="folder">Change…</button></p>`
       : '') +
     `<p class="mm">Everyone in the team can open and edit all of the team's projects.</p>` +
     `<p class="mm">Whoever has the team code can join: ${tcReveal(t.join)}` +
@@ -205,6 +213,7 @@ async function openTeamSettings(tc, focusInvite) {
       await api('PUT', 'team/' + tc, { name });
       note = 'Team renamed.';
     });
+    const setFolder = run(() => askTeamFolder(tc));
     const pickPicture = () => {
       const f = document.createElement('input');
       f.type = 'file';
@@ -245,6 +254,7 @@ async function openTeamSettings(tc, focusInvite) {
       click('[data-own]', makeOwner);
       click('[data-poke]', (b) => doPoke(b.dataset.poke, b.dataset.name));
       click('[data-r=code]', newCode);
+      click('[data-r=folder]', setFolder);
       click('[data-r=rn]', rename);
       enter('#tnm', rename);
       click('[data-r=pic]', pickPicture);
