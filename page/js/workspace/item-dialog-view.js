@@ -19,6 +19,59 @@ const wsSwatches = (cur, attr) =>
   ).join('') +
   `</div>`;
 
+/* ---------- the top and the bottom ---------- */
+
+// `editing`: it exists already (and is not being made)
+function wsItemHead(it, editing) {
+  const done =
+    `<button type="button" class="wsbtn${it.done ? ' pri' : ''}" data-a="done">` +
+    `${wsIc('check', 15)}${it.done ? 'Completed' : 'Mark complete'}</button>`;
+  return (
+    `<div class="ws-dh"><span class="ws-kind">` +
+    wsIc({ task: 'task', ms: 'ms' }[it.k] || 'event', 16) +
+    `${wsKindName(it.k)}${editing ? '' : '<em>New</em>'}</span>` +
+    `<span class="sp"></span>${editing && it.k === 'task' ? done : ''}` +
+    `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
+    `${wsIc('x')}</button></div>`
+  );
+}
+// the buttons at the bottom, for a new item and for one that exists
+const wsNewItemFoot = (it) =>
+  `<span class="sp"></span>` +
+  `<button type="button" class="wsbtn" data-a="close">Cancel</button>` +
+  `<button type="button" class="wsbtn pri" data-a="create">` +
+  `Create ${esc(wsKindName(it.k).toLowerCase())}</button>`;
+function wsItemFoot(it, can) {
+  const by = it.by && WSP.get(it.by) ? WSP.get(it.by).name : (it.by || '').split('@')[0],
+    placed = WCV.cardsOf('item', it.id).length;
+  const change =
+    `<button type="button" class="wsbtn dg" data-a="delete">${wsIc('trash', 15)}Delete</button>` +
+    `<button type="button" class="wsbtn gh" data-a="dup">${wsIc('copy', 15)}Duplicate</button>`;
+  const canvas =
+    `<button type="button" class="wsbtn gh" data-a="oncanvas" ` +
+    `title="${placed ? 'Show where it is on the canvas' : 'Put it on the canvas'}">` +
+    `${wsIc('canvas', 15)}${placed ? 'On canvas' : 'Add to canvas'}</button>`;
+  return (
+    (can ? change : '') +
+    (WS.visible().includes('canvas') && (can || placed) ? canvas : '') +
+    `<span class="sp"></span><small class="ws-by">` +
+    (by ? 'Created by ' + esc(by) + ' · ' : '') +
+    (it.at ? esc(new Date(it.at).toLocaleDateString()) : '') +
+    `</small><button type="button" class="wsbtn pri" data-a="close">Done</button>`
+  );
+}
+// a meeting that repeats: the day you see, with buttons to the one before and after it
+function wsMeetingDay(it, day) {
+  const go = (n, name) =>
+    `<button type="button" class="wsbtn gh sq" data-a="mday" data-n="${n}" ` +
+    `aria-label="${name}"${WSMT.step(it, day, n) ? '' : ' disabled'}>` +
+    `${wsIc(n < 0 ? 'left' : 'right', 16)}</button>`;
+  return (
+    `<div class="ws-mday">${go(-1, 'The time before')}<b>${esc(WSMT.dayName(day))}</b>` +
+    `${go(1, 'The next time')}</div>`
+  );
+}
+
 /* ---------- the fields on the right ---------- */
 
 function wsTaskFields(it, { has, plus, adds }) {

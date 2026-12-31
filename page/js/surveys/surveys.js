@@ -1,6 +1,7 @@
 /*
  * Surveys (WSV): build a form, share one link, watch the answers arrive, and
- * drop the numbers into the report.
+ * drop the numbers into the report. The HTML of the question builder is in
+ * survey-questions.js, and that of the "In your report" tab in survey-report.js.
  */
 
 const SVL = SVLIB;
@@ -34,34 +35,27 @@ Object.assign(WSI, {
     '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/>' +
     '<path d="M14 3.5v5h5M9 13h6M9 16.5h4"/>',
 });
+// a time as "2026-03-04 15:16"
+const svTime = (t) => {
+  const d = new Date(t),
+    two = (n) => String(n).padStart(2, '0');
+  return (
+    [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())].join('-') +
+    ` ${two(d.getHours())}:${two(d.getMinutes())}`
+  );
+};
+function svAgo(t) {
+  if (!t) return '';
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 45) return 'just now';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  if (s < 86400) return Math.round(s / 3600) + ' h ago';
+  if (s < 86400 * 14) return Math.round(s / 86400) + ' days ago';
+  return svTime(t).slice(0, 10);
+}
+const svPlural = (n, w, ws) => n + ' ' + (n === 1 ? w : ws || w + 's');
 const WSV = (function () {
-  const LIM = SVL.LIM,
-    TN = SVL.TYPE_NAMES;
-  const TI = {
-    short: 'qshort',
-    long: 'qlong',
-    choice: 'qchoice',
-    multi: 'qmulti',
-    drop: 'qdrop',
-    scale: 'qscale',
-    number: 'qnum',
-    date: 'qdate',
-    file: 'qfile',
-    section: 'qsect',
-  };
-  const TD = {
-    short: 'One line of text',
-    long: 'A longer written answer',
-    choice: 'Pick one option',
-    multi: 'Pick as many as apply',
-    drop: 'Pick one from a dropdown list',
-    scale: 'Rate on a scale, like 1 to 5',
-    number: 'A number',
-    date: 'A date',
-    file: 'People drop in a text file, like a game log (up to 2 MB)',
-    section: 'A heading with some text, no answer',
-  };
-  const PICK = new Set(['choice', 'multi', 'drop']);
+  const LIM = SVL.LIM;
   const SUBS = [
     ['questions', 'Questions'],
     ['answers', 'Answers'],
@@ -107,32 +101,7 @@ const WSV = (function () {
       }
     }
   };
-  const enc = encodeURIComponent,
-    p2 = (n) => String(n).padStart(2, '0');
-  const lt = (t) => {
-    const d = new Date(t);
-    return (
-      d.getFullYear() +
-      '-' +
-      p2(d.getMonth() + 1) +
-      '-' +
-      p2(d.getDate()) +
-      ' ' +
-      p2(d.getHours()) +
-      ':' +
-      p2(d.getMinutes())
-    );
-  };
-  function ago(t) {
-    if (!t) return '';
-    const s = Math.max(0, (Date.now() - t) / 1000);
-    if (s < 45) return 'just now';
-    if (s < 3600) return Math.round(s / 60) + ' min ago';
-    if (s < 86400) return Math.round(s / 3600) + ' h ago';
-    if (s < 86400 * 14) return Math.round(s / 86400) + ' days ago';
-    return lt(t).slice(0, 10);
-  }
-  const plural = (n, w, ws) => n + ' ' + (n === 1 ? w : ws || w + 's');
+  const enc = encodeURIComponent;
   const svs = () => WSD.svs();
   const svOf = (id) => {
     const r = WSD.sv(id);
@@ -177,7 +146,7 @@ const WSV = (function () {
         (r.created ? 'Added ' + r.file + ' to ' : 'Updated ' + r.file + ' in ') +
           r.project +
           ' (' +
-          plural(r.n, 'answer') +
+          svPlural(r.n, 'answer') +
           ')',
       );
       if (sel === sid && sub === 'report') paintReport();
@@ -191,7 +160,7 @@ const WSV = (function () {
       const r = resp(sid);
       r.links = x.links || r.links;
       const ok = (x.results || []).filter((y) => y.ok);
-      toast(ok.length ? 'Updated ' + plural(ok.length, 'project') : 'Nothing to update');
+      toast(ok.length ? 'Updated ' + svPlural(ok.length, 'project') : 'Nothing to update');
       if (sel === sid && sub === 'report') paintReport();
     } catch (e) {
       toast(e.message || 'Could not reload the survey data');
@@ -497,10 +466,10 @@ const WSV = (function () {
             : '') +
           `<button type="button" class="sv-li ws-tone" style="${hueStyle(sv.hue)}" data-a="open" data-id="${esc(s.id)}">` +
           `<span class="sv-lt"><b>${esc(sv.title)}</b>${chip(s.id)}</span>` +
-          `<span class="sv-ls">${plural(nq, 'question')}</span><span class="sv-lc">` +
+          `<span class="sv-ls">${svPlural(nq, 'question')}</span><span class="sv-lc">` +
           `<i>${i ? i.n : '–'}</i><small>${i && i.n === 1 ? 'answer' : 'answers'}` +
           `</small></span><span class="sv-ll">` +
-          (i && i.last ? 'Last answer ' + ago(i.last) : i ? 'No answers yet' : '') +
+          (i && i.last ? 'Last answer ' + svAgo(i.last) : i ? 'No answers yet' : '') +
           `</span></button></div>`
         );
       }).join('') +
@@ -519,7 +488,7 @@ const WSV = (function () {
       `<button type="button" class="wsbtn gh sq" data-a="back" title="All surveys (Esc)" aria-label="All surveys">` +
       `${wsIc('left', 17)}</button>` +
       `<h2 class="sv-h2" title="${esc(sv.title)}">${esc(sv.title)}</h2>` +
-      `${chip(sid)}<span class="sv-cnt">${i ? plural(i.n, 'answer') : ''}` +
+      `${chip(sid)}<span class="sv-cnt">${i ? svPlural(i.n, 'answer') : ''}` +
       `</span><span class="sp"></span>` +
       (url
         ? `<button type="button" class="wsbtn" data-a="openform" title="Open the form the way respondents see it">` +
@@ -604,247 +573,20 @@ const WSV = (function () {
   }
   function bodyHtml() {
     if (!sel) return '';
-    if (sub === 'questions') return questionsHtml(sel);
+    if (sub === 'questions') return svQuestionsHtml(sel, actQ);
     if (sub === 'answers') return answersHtml(sel);
     if (sub === 'share') return shareHtml(sel);
-    return reportHtml(sel);
+    return linksHtml(sel) + svReportHtml(svOf(sel), qsOf(sel));
   }
 
   /* ---------- the question builder ---------- */
-  function previewControl(q) {
-    const t = q.type;
-    if (t === 'short') return '<div class="sv-ph">Short answer</div>';
-    if (t === 'long') return '<div class="sv-ph tall">Long answer</div>';
-    if (t === 'date') return '<div class="sv-ph">Date</div>';
-    if (t === 'file') return '<div class="sv-ph tall">Choose a file, or drop it here</div>';
-    if (t === 'number')
-      return (
-        '<div class="sv-ph">Number' +
-        (q.nmin != null || q.nmax != null
-          ? ` <small>${q.nmin != null ? esc(q.nmin) : ''} to ${q.nmax != null ? esc(q.nmax) : ''}</small>`
-          : '') +
-        '</div>'
-      );
-    if (t === 'drop') return '<div class="sv-ph">Choose… ' + wsIc('chev', 14) + '</div>';
-    if (t === 'scale') {
-      const a = [];
-      for (let v = q.lo; v <= q.hi; v++) a.push(`<i>${v}</i>`);
-      return (
-        `<div class="sv-sc">` +
-        (q.lmin ? `<small>${esc(q.lmin)}</small>` : '') +
-        `<span>${a.join('')}</span>` +
-        (q.lmax ? `<small>${esc(q.lmax)}</small>` : '') +
-        `</div>`
-      );
-    }
-    if (t === 'choice' || t === 'multi') {
-      const sh = q.opts.slice(0, 6);
-      return (
-        '<div class="sv-po">' +
-        sh.map((o) => `<div><span class="sv-mark ${t}"></span>${esc(o)}</div>`).join('') +
-        (q.opts.length > 6 ? `<div class="more">and ${q.opts.length - 6} more</div>` : '') +
-        (q.other ? `<div><span class="sv-mark ${t}"></span><em>Other…</em></div>` : '') +
-        '</div>'
-      );
-    }
-    return '';
-  }
-  // The dots you drag a question by.
-  const grip = () =>
-    `<button type="button" class="sv-grip" draggable="true" data-drag title="Drag to move" ` +
-    `aria-label="Drag to move">${wsIc('grip', 16)}</button>`;
-  // A question as people see it, with its number. A click opens it.
-  function closedCard(q, num) {
-    const t = q.type,
-      eid = esc(q.id);
-    return (
-      `<div class="sv-q${t === 'section' ? ' sec' : ''}" data-qid="${eid}">` +
-      `<div class="sv-qp" data-a="act">${grip()}` +
-      (t === 'section' ? '' : `<span class="sv-qn">${num}</span>`) +
-      `<div class="sv-qpt"><b>` +
-      (esc(q.title) || '<span class="sv-un">Untitled question</span>') +
-      (q.req ? '<i class="req" title="Required">*</i>' : '') +
-      `</b>` +
-      (q.desc ? `<small>${esc(q.desc)}</small>` : '') +
-      `${previewControl(q)}</div><span class="sv-qtype" title="${esc(TD[t])}">` +
-      `${wsIc(TI[t], 14)}<span>${esc(TN[t])}</span></span></div></div>`
-    );
-  }
-  // the settings of a question where people pick from options
-  function pickSettings(rec) {
-    const t = rec.type,
-      eid = esc(rec.id),
-      opts = Array.isArray(rec.opts) ? rec.opts : [];
-    return (
-      `<div class="sv-opts">` +
-      opts
-        .map(
-          (o, j) =>
-            `<div class="sv-opt"><span class="sv-mark ${t}"></span>` +
-            `<input type="text" data-oi="${j}" data-k="o:${eid}:${j}" value="${esc(o)}" placeholder="Option ${j + 1}` +
-            `" maxlength="${LIM.optLen}" aria-label="Option ${j + 1}">` +
-            `<button type="button" class="wsbtn gh sq" data-a="odel" data-i="${j}` +
-            `" title="Remove option" aria-label="Remove option">${wsIc('x', 14)}` +
-            `</button></div>`,
-        )
-        .join('') +
-      (rec.other && t !== 'drop'
-        ? `<div class="sv-opt oth"><span class="sv-mark ${t}"></span>` +
-          `<span class="sv-oth">Other <small>(people type their own answer)</small>` +
-          `</span>` +
-          `<button type="button" class="wsbtn gh sq" data-a="othoff" title="Remove Other" aria-label="Remove Other">` +
-          `${wsIc('x', 14)}</button></div>`
-        : '') +
-      `<div class="sv-opt add"><span class="sv-mark ${t}"></span>` +
-      `<button type="button" class="sv-lnk" data-a="oadd">Add option</button>` +
-      (t !== 'drop' && !rec.other
-        ? `<span class="sv-or">or</span>` +
-          `<button type="button" class="sv-lnk" data-a="othon">add “Other”</button>`
-        : '') +
-      `</div></div>` +
-      `<div class="sv-row"><label class="sv-sw">` +
-      `<input type="checkbox" data-f="shuffle"${rec.shuffle ? ' checked' : ''}` +
-      `> Shuffle the order for each person</label>` +
-      (t === 'multi'
-        ? `<label class="sv-num">Most choices allowed <input type="number" min="1" max="${LIM.opts}` +
-          `" data-f="maxsel" data-k="m:${eid}" value="${rec.maxsel > 0 ? +rec.maxsel : ''}" placeholder="any">` +
-          `</label>`
-        : '') +
-      `</div>`
-    );
-  }
-  function scaleSettings(rec) {
-    const eid = esc(rec.id);
-    const lo = Math.floor(+rec.lo) === 0 ? 0 : 1,
-      hi = Math.min(10, Math.max(lo + 1, Math.floor(+rec.hi) || 5));
-    return (
-      `<div class="sv-row"><label class="sv-num">From <select data-f="lo">` +
-      [0, 1]
-        .map((v) => `<option value="${v}"${v === lo ? ' selected' : ''}>${v}</option>`)
-        .join('') +
-      `</select></label><label class="sv-num">to <select data-f="hi">` +
-      Array.from({ length: 9 }, (_, x) => x + 2)
-        .map((v) => `<option value="${v}"${v === hi ? ' selected' : ''}>${v}</option>`)
-        .join('') +
-      `</select></label></div>` +
-      `<div class="sv-row two">` +
-      `<label class="sv-num full">Lowest means <input type="text" data-f="lmin" data-k="a:${eid}" value="` +
-      `${esc(rec.lmin || '')}" placeholder="for example: Strongly disagree" maxlength="60">` +
-      `</label>` +
-      `<label class="sv-num full">Highest means <input type="text" data-f="lmax" data-k="b:${eid}" value="` +
-      `${esc(rec.lmax || '')}" placeholder="for example: Strongly agree" maxlength="60">` +
-      `</label></div>`
-    );
-  }
-  function numberSettings(rec) {
-    const eid = esc(rec.id);
-    return (
-      `<div class="sv-row">` +
-      `<label class="sv-num">Smallest <input type="number" step="any" data-f="nmin" data-k="n:${eid}" value="` +
-      `${rec.nmin != null ? esc(rec.nmin) : ''}" placeholder="no limit">` +
-      `</label>` +
-      `<label class="sv-num">Largest <input type="number" step="any" data-f="nmax" data-k="x:${eid}" value="` +
-      `${rec.nmax != null ? esc(rec.nmax) : ''}" placeholder="no limit">` +
-      `</label><label class="sv-sw"><input type="checkbox" data-f="int"` +
-      `${rec.int ? ' checked' : ''}> Whole numbers only</label></div>`
-    );
-  }
-  // the bottom of an open question: required, its name in the report, move, copy and delete
-  function qFoot(rec, i, total, keys) {
-    const t = rec.type,
-      eid = esc(rec.id),
-      eff = keys.get(rec.id) || '';
-    return (
-      `<div class="sv-qf">` +
-      (t !== 'section'
-        ? `<label class="sv-sw"><input type="checkbox" data-f="req"` +
-          `${rec.req ? ' checked' : ''}> Required</label>` +
-          `<label class="sv-key" title="The name you use for this question in your Typst report">Name ` +
-          `in report <input type="text" data-f="key" data-k="kk:${eid}" value="${esc(rec.key || '')}" placeholder="` +
-          `${esc(eff)}" maxlength="40" spellcheck="false" autocomplete="off">` +
-          `</label>`
-        : '') +
-      `<span class="sp"></span>` +
-      `<button type="button" class="wsbtn gh sq" data-a="qup" title="Move up" aria-label="Move up"` +
-      `${i === 0 ? ' disabled' : ''}>${wsIc('up', 16)}</button>` +
-      `<button type="button" class="wsbtn gh sq" data-a="qdown" title="Move down" aria-label="Move down"` +
-      `${i === total - 1 ? ' disabled' : ''}>${wsIc('chev', 16)}</button>` +
-      `<button type="button" class="wsbtn gh sq" data-a="qdup" title="Duplicate question" aria-label="Duplicate ` +
-      `question">${wsIc('copy', 16)}</button>` +
-      `<button type="button" class="wsbtn gh sq dg" data-a="qdel" title="Delete question" aria-label="Delete question">` +
-      `${wsIc('trash', 16)}</button></div>`
-    );
-  }
-  // The card of question `i` of `total`: open for editing, or as people see it. `rec`: as stored,
-  // `q`: tidied up, `num`: its number, `keys`: the names of the questions in the report.
-  function qCard(rec, q, i, total, num, keys) {
-    if (rec.id !== actQ) return closedCard(q, num);
-    const t = q.type,
-      eid = esc(rec.id);
-    let settings = '';
-    if (PICK.has(t)) settings = pickSettings(rec);
-    else if (t === 'scale') settings = scaleSettings(rec);
-    else if (t === 'number') settings = numberSettings(rec);
-    return (
-      `<div class="sv-q on${t === 'section' ? ' sec' : ''}" data-qid="${eid}">` +
-      `<div class="sv-qh">${grip()}` +
-      `<input type="text" class="sv-qt" data-f="title" data-k="t:${eid}" value="${esc(rec.title || '')}" placeholder="` +
-      `${t === 'section' ? 'Heading' : 'Question'}" maxlength="${LIM.title}" aria-label="` +
-      `${t === 'section' ? 'Heading' : 'Question'}">` +
-      `<button type="button" class="wsbtn sv-ty" data-a="qtype">` +
-      `${wsIc(TI[t], 15)}<span>${esc(TN[t])}</span>${wsIc('chev', 14)}</button>` +
-      `</div>` +
-      `<input type="text" class="sv-qd" data-f="desc" data-k="d:${eid}" value="${esc(rec.desc || '')}" placeholder="` +
-      (t === 'section' ? 'Text under the heading (optional)' : 'Help text (optional)') +
-      `" maxlength="${LIM.desc}" aria-label="Help text">${settings}` +
-      `${qFoot(rec, i, total, keys)}</div>`
-    );
-  }
-  function questionsHtml(sid) {
-    const sv = WSD.sv(sid),
-      recs = WSD.svQs(sid),
-      keys = SVL.assignKeys(SVL.questionsOf(sid, recs));
-    let n = 0;
-    const cards = recs
-      .map((rec, i) => {
-        const q = SVL.cleanQ(rec) || { type: 'short', title: '', opts: [] };
-        if (q.type !== 'section') n++;
-        return qCard(rec, q, i, recs.length, n, keys);
-      })
-      .join('');
-    const quick = ['choice', 'multi', 'short', 'long', 'scale'];
-    return (
-      `<div class="sv-card sv-top">` +
-      `<input type="text" class="sv-big" data-sf="title" data-k="sv:title" value="${esc(sv.title || '')}` +
-      `" placeholder="Survey title" maxlength="${LIM.svTitle}" aria-label="Survey title">` +
-      `<textarea class="sv-intro" data-sf="desc" data-k="sv:desc" rows="2" placeholder="Say who is ` +
-      `asking and why. This text is shown above the questions." maxlength="${LIM.svDesc}" aria-label="Description">` +
-      `${esc(sv.desc || '')}</textarea></div>` +
-      `<div class="sv-qs" data-qs>` +
-      (cards || '<p class="sv-none">No questions yet. Add the first one below.</p>') +
-      `</div>` +
-      `<div class="sv-add"><span>Add a question</span>` +
-      quick
-        .map(
-          (t) =>
-            `<button type="button" class="wsbtn" data-a="addq" data-t="${t}">` +
-            `${wsIc(TI[t], 15)}${esc(TN[t])}</button>`,
-        )
-        .join('') +
-      `<button type="button" class="wsbtn gh" data-a="addmore">More` +
-      `${wsIc('chev', 14)}</button></div>` +
-      `<p class="sv-hint">Everything saves as you type, and your team sees changes ` +
-      `live. Click a question to edit it. Press <kbd>N</kbd> to add one, or <kbd>` +
-      `${wsKbd('Ctrl')}</kbd>+<kbd>Z</kbd> to undo.</p>`
-    );
-  }
   function addQ(type, afterId) {
     const sid = sel;
     if (!sid || !WS.canEdit()) return;
     if (WSD.svQs(sid).length >= LIM.q)
       return toast('A survey can have up to ' + LIM.q + ' questions');
     const f = { type, title: '' };
-    if (PICK.has(type)) f.opts = ['Option 1', 'Option 2'];
+    if (SV_PICK.has(type)) f.opts = ['Option 1', 'Option 2'];
     if (type === 'scale') {
       f.lo = 1;
       f.hi = 5;
@@ -862,7 +604,10 @@ const WSV = (function () {
   async function pickType(anchor, cur) {
     return wsMenu(
       anchor,
-      SVL.TYPES.map((t) => ({ v: t, t: TN[t], sub: TD[t], ic: TI[t], on: t === cur })),
+      SVL.TYPES.map((t) => ({
+        ...{ v: t, t: SVL.TYPE_NAMES[t], sub: SV_ABOUT[t], ic: SV_ICONS[t] },
+        on: t === cur,
+      })),
       { w: 300, cls: 'sv-tm' },
     );
   }
@@ -872,7 +617,7 @@ const WSV = (function () {
     const v = await pickType(btn, rec.type);
     if (!v || v === rec.type) return;
     const f = { type: v };
-    if (PICK.has(v) && !(Array.isArray(rec.opts) && rec.opts.length))
+    if (SV_PICK.has(v) && !(Array.isArray(rec.opts) && rec.opts.length))
       f.opts = ['Option 1', 'Option 2'];
     if (v === 'scale') {
       if (rec.lo == null) f.lo = 1;
@@ -1013,7 +758,7 @@ const WSV = (function () {
     const head =
       `<div class="sv-sh"><span class="sv-qn">${num}</span><div><b>` +
       (esc(q.title) || '<span class="sv-un">Untitled question</span>') +
-      `</b><small>${s.n} of ${s.total} answered · ${esc(TN[q.type])}</small>` +
+      `</b><small>${s.n} of ${s.total} answered · ${esc(SVL.TYPE_NAMES[q.type])}</small>` +
       `</div></div>`;
     let body = '';
     if (!s.n) body = '<p class="sv-none">No answers to this question yet.</p>';
@@ -1098,8 +843,8 @@ const WSV = (function () {
           `<tr><td class="no"><span>${no}</span>` +
           `<button type="button" class="wsbtn gh sq dg" data-a="rdel" data-r="${esc(x.id)}` +
           `" title="Delete this answer" aria-label="Delete this answer">` +
-          `${wsIc('trash', 14)}</button></td><td class="tm" title="${esc(lt(x.t))}">` +
-          `${esc(ago(x.t))}</td>` +
+          `${wsIc('trash', 14)}</button></td><td class="tm" title="${esc(svTime(x.t))}">` +
+          `${esc(svAgo(x.t))}</td>` +
           cols
             .map((q) => {
               const v = SVL.plain(q, x.a && x.a[q.id]);
@@ -1147,7 +892,7 @@ const WSV = (function () {
       `">Summary</button>` +
       `<button type="button" data-a="mode" data-m="table" class="${r.mode === 'table' ? 'on' : ''}">Individual</button>` +
       `</div><span class="sp"></span><span class="sv-upd">Checked ` +
-      `${esc(ago(r.at))}</span>` +
+      `${esc(svAgo(r.at))}</span>` +
       `<button type="button" class="wsbtn" data-a="refresh">` +
       `${wsIc('refresh', 15)}<span class="lbl">Refresh</span></button>` +
       `<button type="button" class="wsbtn" data-a="download">` +
@@ -1174,7 +919,7 @@ const WSV = (function () {
     }
     return (
       bar2 +
-      `<div class="sv-sumhd"><b>${plural(rows.length, 'answer')}</b>` +
+      `<div class="sv-sumhd"><b>${svPlural(rows.length, 'answer')}</b>` +
       (r.mode === 'summary'
         ? '<small>Charts update when you press Refresh, and every half minute by themselves.</small>'
         : '') +
@@ -1287,7 +1032,7 @@ const WSV = (function () {
     } else
       save(
         base + '.csv',
-        SVL.csvOf(qs, r.rows, { sep: v === 'csv;' ? ';' : ',', fmtTime: lt }),
+        SVL.csvOf(qs, r.rows, { sep: v === 'csv;' ? ';' : ',', fmtTime: svTime }),
         'text/csv;charset=utf-8',
       );
   }
@@ -1299,7 +1044,7 @@ const WSV = (function () {
     const ok = await askType(
       'Delete all answers?',
       'This permanently deletes ' +
-        plural(i.n, 'answer') +
+        svPlural(i.n, 'answer') +
         ' from “' +
         sv.title +
         '”. The questions and settings stay. This cannot be undone.',
@@ -1414,7 +1159,7 @@ const WSV = (function () {
     return (
       `<div class="sv-card"><h4>Consent form</h4>` +
       (c
-        ? `<p class="sv-p"><b>${esc(c.title)}</b>, made ${esc(ago(c.at))}. People see a link to ` +
+        ? `<p class="sv-p"><b>${esc(c.title)}</b>, made ${esc(svAgo(c.at))}. People see a link to ` +
           `it at the top of the form and must tick that they agree before they can send.</p>` +
           `<div class="sv-row">` +
           (isOn(sid)
@@ -1568,7 +1313,7 @@ const WSV = (function () {
       '“' +
         sv.title +
         '” will be deleted for good with its link' +
-        (i && i.n ? ' and ' + plural(i.n, 'answer') : '') +
+        (i && i.n ? ' and ' + svPlural(i.n, 'answer') : '') +
         '.' +
         ((linksOf(sid) || []).length
           ? ' The data files in your projects stay until you delete them yourself.'
@@ -1594,88 +1339,10 @@ const WSV = (function () {
     toast('Survey deleted');
   }
   /* ---------- in your report ---------- */
-  const tyEsc = (s) => String(s == null ? '' : s).replace(/[\\#$*_`<@~[\]]/g, (c) => '\\' + c);
-  // the Typst for one question (the same pieces the survey button in a project offers)
-  const snips = (q, key, m) => SVL.snippets(q, key, m);
-  function fullText(sid, alias) {
-    const sv = svOf(sid),
-      qs = qsOf(sid),
-      keys = SVL.assignKeys(qs),
-      m = alias || mod(sv),
-      out = [];
-    for (const q of qs) {
-      if (q.type === 'section') {
-        out.push('== ' + (tyEsc(q.title) || 'Section'), '');
-        continue;
-      }
-      const s = snips(q, keys.get(q.id), m);
-      out.push('=== ' + (tyEsc(q.title) || 'Question'), '');
-      if (s.length) out.push(s[0].code, '');
-    }
-    return out.join('\n');
-  }
-  /* where this survey's data is used: the projects that hold its data file */
-  function linksHtml(sid) {
-    const r = ensureResp(sid),
-      L = r.links,
-      i = info(sid),
-      now = i ? i.n : null;
-    if (L == null)
-      return (
-        `<div class="sv-card sv-rs none" data-links><div class="sv-rsh">` +
-        `<div class="sv-rst"><span class="sv-rsi">${wsIc('surveys', 20)}</span>` +
-        `<div><b>In your reports</b><small>${r.err ? esc(r.err) : 'Checking…'}` +
-        `</small></div></div></div></div>`
-      );
-    if (!L.length)
-      return (
-        `<div class="sv-card sv-rs none" data-links><div class="sv-rsh">` +
-        `<div class="sv-rst"><span class="sv-rsi">${wsIc('surveys', 20)}</span>` +
-        `<div><b>Not in a report yet</b>` +
-        `<small>Add the data to one of your projects. It becomes a normal Typst file ` +
-        `there, and you reload it whenever you like.</small></div></div>` +
-        `<div class="sv-rsb">` +
-        `<button type="button" class="wsbtn pri" data-a="addproj">` +
-        `${wsIc('plus', 15)}Add to a project</button></div></div></div>`
-      );
-    const rows = L.map((l) => {
-      const fresh = now == null ? 0 : Math.max(0, now - l.n),
-        chg = now != null && now < l.n;
-      const line =
-        (fresh
-          ? plural(fresh, 'new answer') + ' since the last reload · '
-          : chg
-            ? 'Some answers were deleted · '
-            : 'Up to date · ') +
-        esc(l.file) +
-        ' · ' +
-        plural(l.n, 'answer') +
-        (l.at ? ' · ' + esc(ago(l.at)) : '');
-      return (
-        `<div class="sv-lk${fresh || chg ? ' stale' : ''}"><span class="sv-rsi">` +
-        `${wsIc('docs', 18)}</span><div class="sv-lkt"><b>` +
-        `${esc(l.title || 'Project')}</b><small>${line}</small></div>` +
-        `<div class="sv-rsb">` +
-        `<button type="button" class="wsbtn" data-a="openproj" data-c="${esc(l.code)}">` +
-        `${wsIc('open', 15)}Open</button>` +
-        `<button type="button" class="wsbtn pri" data-a="reloadlink" data-c="${esc(l.code)}">` +
-        `${wsIc('refresh', 15)}Reload data</button>` +
-        `<button type="button" class="wsbtn" data-a="unlink" data-c="${esc(l.code)}" ` +
-        `title="Take the survey data out of this project">Remove</button></div></div>`
-      );
-    }).join('');
-    return (
-      `<div class="sv-card sv-rs ok" data-links><h4>In your reports</h4>${rows}` +
-      `<div class="sv-codeb">` +
-      `<button type="button" class="wsbtn" data-a="addproj">${wsIc('plus', 15)}` +
-      `Add to another project</button>` +
-      (L.length > 1
-        ? `<button type="button" class="wsbtn" data-a="reloadall">` +
-          `${wsIc('refresh', 15)}Reload in all ${L.length} projects</button>`
-        : '') +
-      `</div></div>`
-    );
-  }
+  const linksHtml = (sid) => {
+    const i = info(sid);
+    return svLinksHtml(ensureResp(sid), i ? i.n : null);
+  };
   function paintReport() {
     if (!host || !sel || sub !== 'report') return;
     const el = host.querySelector('[data-links]');
@@ -1684,81 +1351,13 @@ const WSV = (function () {
     t.innerHTML = linksHtml(sel);
     el.replaceWith(t.firstElementChild);
   }
-  function reportHtml(sid) {
-    const sv = svOf(sid),
-      qs = qsOf(sid),
-      keys = SVL.assignKeys(qs),
-      m = mod(sv),
-      fname = SVL.dataFileName(sv);
-    const rows = qs
-      .filter((q) => q.type !== 'section')
-      .map((q, i) => {
-        const s = snips(q, keys.get(q.id), m),
-          first = s[0];
-        return (
-          `<div class="sv-sn" data-q="${esc(q.id)}"><span class="sv-qn">${i + 1}` +
-          `</span><div class="sv-snb"><b>` +
-          (esc(q.title) || '<span class="sv-un">Untitled question</span>') +
-          `</b><code>` +
-          esc(first ? first.code.split('\n')[0] : '') +
-          `</code></div><div class="sv-sna">` +
-          `<button type="button" class="wsbtn" data-a="snip" data-q="${esc(q.id)}" data-i="0"` +
-          `${first ? '' : ' disabled'}>${wsIc('copy2', 15)}Copy</button>` +
-          `<button type="button" class="wsbtn gh sq" data-a="snipmenu" data-q="${esc(q.id)}` +
-          `" aria-label="More ways to show this question" title="More ways to show this question"` +
-          `${s.length > 1 ? '' : ' disabled'}>${wsIc('chev', 14)}</button></div>` +
-          `</div>`
-        );
-      })
-      .join('');
-    return (
-      linksHtml(sid) +
-      `<div class="sv-card"><h4>Use it in a report</h4>` +
-      `<p class="sv-p">The data is a normal Typst file in the project (<code>` +
-      `${esc(fname)}` +
-      `</code>). Press <b>Reload data</b> here, or the survey button above the ` +
-      `preview inside the project, to bring in the newest answers. The preview ` +
-      `updates by itself.</p>` +
-      `<div class="sv-code"><code>#import "/${esc(fname)}" as ${esc(m)}</code>` +
-      `<button type="button" class="wsbtn gh" data-a="copyimp">` +
-      `${wsIc('copy2', 15)}Copy</button></div>` +
-      `<div class="sv-codeb">` +
-      `<button type="button" class="wsbtn" data-a="fullsection">` +
-      `${wsIc('copy2', 15)}Copy a results section for every question</button>` +
-      `<button type="button" class="wsbtn" data-a="overview">` +
-      `${wsIc('copy2', 15)}Copy an overview table</button>` +
-      `<button type="button" class="wsbtn" data-a="allcharts">` +
-      `${wsIc('copy2', 15)}Copy charts of every question</button></div></div>` +
-      `<div class="sv-card"><h4>Questions</h4>` +
-      (rows ? `<div class="sv-sns">${rows}</div>` : '<p class="sv-none">Add questions first.</p>') +
-      `<p class="sv-p">Charts, tables and answer lists are ready-made. Paste them ` +
-      `where the results belong. For your own layout, <code>${esc(m)}` +
-      `.questions</code> and <code>${esc(m)}` +
-      `.responses</code> hold all the data.</p></div>` +
-      `<div class="sv-card"><h4>Data file</h4>` +
-      `<label class="sv-lab">File name<input type="text" data-sf="slug" data-k="s:slug" value="${esc(sv.slug || '')}` +
-      `" placeholder="${esc(SVL.slug(sv.title, 30) || 'survey')}" maxlength="40" spellcheck="false" autocomplete="off">` +
-      `<small>Used for <code>survey-NAME.typ</code>. Changing it creates a new ` +
-      `file the next time you reload.</small></label>` +
-      `<label class="sv-opt2"><input type="checkbox" data-sf="raw"` +
-      `${sv.raw ? ' checked' : ''}><span><b>Include every individual answer</b>` +
-      `<small>Needed for a table of all answers (<code>${esc(m)}` +
-      `.data-table()</code>) and your own calculations. Turn it off to keep the ` +
-      `file small.</small></span></label>` +
-      `<p class="sv-p warn">${wsIc('lock', 15)}` +
-      `<span>The data file becomes part of each project you add it to, so everyone ` +
-      `with access to that project can read the answers in it, and it goes to GitHub ` +
-      `if the project is synced. The answers are anonymous: no names, no e-mail ` +
-      `addresses, no IP addresses.</span></p></div>`
-    );
-  }
   async function snipMenu(sid, qid, btn) {
     const sv = svOf(sid),
       qs = qsOf(sid),
       q = qs.find((x) => x.id === qid);
     if (!q) return;
     const keys = SVL.assignKeys(qs),
-      s = snips(q, keys.get(qid), mod(sv));
+      s = SVL.snippets(q, keys.get(qid), mod(sv));
     const v = await wsMenu(
       btn,
       s.map((x, i) => ({
@@ -1790,12 +1389,12 @@ const WSV = (function () {
     if (f === 'until') return SVL.validDate(v) ? v : null;
     return v;
   }
-  function snipCode(sid, qid, i, alias) {
+  function snipCode(sid, qid, i) {
     const sv = svOf(sid),
       qs = qsOf(sid),
       q = qs.find((x) => x.id === qid);
     if (!q || !sv) return '';
-    const s = snips(q, SVL.assignKeys(qs).get(qid), alias || mod(sv));
+    const s = SVL.snippets(q, SVL.assignKeys(qs).get(qid), mod(sv));
     return s[i] ? s[i].code : '';
   }
   async function svMenu(btn) {
@@ -1961,7 +1560,7 @@ const WSV = (function () {
         );
       }
       case 'fullsection':
-        return copyText(fullText(sel), 'Copied');
+        return copyText(svResultsText(svOf(sel), qsOf(sel)), 'Copied');
       case 'overview':
         return copyText('#' + mod(svOf(sel)) + '.overview()', 'Copied');
       case 'allcharts':

@@ -11,7 +11,8 @@ const clean = (dic) =>
     .join('\n');
 function load(lang) {
   if (!cache.has(lang)) {
-    while (cache.size >= 3) cache.delete(cache.keys().next().value); // keep memory modest: the three most recent languages
+    // keep memory modest: the three most recent languages
+    while (cache.size >= 3) cache.delete(cache.keys().next().value);
     cache.set(
       lang,
       (async () => {
@@ -39,7 +40,8 @@ function compound(sp, w, depth) {
   for (let i = 3; i <= w.length - 3; i++) {
     const left = w.slice(0, i),
       right = w.slice(i);
-    if (w.length < 10 && (i < 4 || w.length - i < 4)) continue; // short words must split into two parts of 4+ letters ("rapprot" is a typo, not rapp+rot)
+    // short words must split into two parts of 4+ letters ("rapprot" is a typo, not rapp+rot)
+    if (w.length < 10 && (i < 4 || w.length - i < 4)) continue;
     if (!(
       part(sp, left) ||
       (/[sen]$/.test(left) && left.length > 3 && part(sp, left.slice(0, -1)))

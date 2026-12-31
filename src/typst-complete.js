@@ -316,111 +316,148 @@ function enclosingCall(text) {
   }
   return null;
 }
+/* What to offer, by what stands before the cursor. Each of these looks at one situation, and gives
+   { from: where the word being typed starts, options, validFor: keep the list while the word still
+   looks like this }, false when it is that situation but there is nothing to offer, or undefined
+   when it is something else.
+   `at` is { before: the line up to the cursor, pos, state, explicit: asked for with Ctrl+Space,
+   names: the files, labels and sources of the project }. */
+
+const NAME = /^[\w.]*$/,
+  WORD = /^[\w-]*$/,
+  LABEL = /^[\w:.-]*$/;
+
+// `image("|` → the files that fit
+function filePath({ before, pos, names }) {
+  const m =
+    /(image|include|import|bibliography|read|csv|json|yaml|toml|xml|cbor|pdf)\s*\(?\s*"([^"\n]*)$/.exec(
+      before,
+    );
+  if (!m) return;
+  const [, command, typed] = m,
+    { files, assets } = names(),
+    all = command === 'include' || command === 'import' ? files : files.concat(assets);
+  // with a / in front: Typst reads a path from the folder of the file it is written in, so
+  // "/figures/a.png" works from every file while "figures/a.png" breaks in a subfolder
+  return {
+    from: pos - typed.length,
+    options: all
+      .filter(PATH_KINDS[command] || (() => true))
+      .map((n) => ({ label: '/' + n, type: 'file' })),
+    validFor: /^[\w .\/-]*$/,
+  };
+}
+// in any other "text": nothing
+const inString = ({ before }) =>
+  (before.match(/"/g) || []).length % 2 === 1 ? false : undefined;
+// `@|` → sources and labels
+function reference({ before, pos, names }) {
+  const m = /@([\w:.-]*)$/.exec(before);
+  if (!m) return;
+  const { cites = [], labels = [] } = names();
+  const options = [
+    ...cites.map((c) => ({ label: c.key, type: 'text', detail: c.detail || 'citation', boost: 2 })),
+    ...labels
+      .filter((x) => !cites.some((c) => c.key === x))
+      .map((x) => ({ label: x, type: 'constant', detail: 'label' })),
+  ];
+  return options.length > 0 && { from: pos - m[1].length, options, validFor: LABEL };
+}
+// `cite(<|` → sources
+function citation({ before, pos, names }) {
+  const m = /cite\(\s*<([\w:.-]*)$/.exec(before);
+  if (!m) return;
+  const options = (names().cites || []).map((c) => ({
+    label: c.key,
+    apply: c.key + '>',
+    type: 'text',
+    detail: c.detail || 'citation',
+  }));
+  return options.length > 0 && { from: pos - m[1].length, options, validFor: LABEL };
+}
+// `#set |` and `#show |` → elements
+function element({ before, pos }) {
+  const m = /#(?:set|show)\s+([\w.]*)$/.exec(before);
+  return m && { from: pos - m[1].length, options: ELEMENT_OPTS, validFor: NAME };
+}
+// `#|` → commands
+function command({ before, pos }) {
+  const m = /#([\w.]*)$/.exec(before);
+  return m && { from: pos - m[1].length, options: HASH, validFor: NAME };
+}
+// `fill: |` → the values that parameter takes
+function parameterValue({ before, pos }) {
+  const m = /([\w-]+)\s*:\s*([\w.-]*)$/.exec(before);
+  if (!m || !VALUES[m[1]]) return;
+  return {
+    from: pos - m[2].length,
+    options: values(VALUES[m[1]], m[1]),
+    validFor: /^[\w.-]*$/,
+  };
+}
+// the call the cursor is in, not counting the word being typed
+const callAt = ({ state, pos }, typed) =>
+  enclosingCall(state.sliceDoc(Math.max(0, pos - 3000), pos - typed.length));
+// `top + |` inside align(...) or place(...) → alignments
+function secondAlignment(at) {
+  const m = /\+\s*([\w-]*)$/.exec(at.before);
+  if (!m) return;
+  const fits =
+    /\b(align|alignment)\s*:[^,()]*\+\s*[\w-]*$/.test(at.before) ||
+    ['align', 'place'].includes(callAt(at, m[1]));
+  if (!fits) return;
+  return { from: at.pos - m[1].length, options: values(ALIGN, 'alignment'), validFor: WORD };
+}
+// `#text(|` or `#text(size: 12pt, |` → the call's parameters, and once you start typing (or press
+// Ctrl+Space) also alignments, colours and auto / none / true / false
+function parameter(at) {
+  const m = /[(,]\s*([\w-]*)$/.exec(at.before);
+  if (!m) return;
+  const call = callAt(at, m[1]);
+  if (!call) return;
+  const alignments = values(ALIGN, 'alignment'),
+    alignFirst = call === 'align' || call === 'place',
+    options = alignFirst ? [...alignments] : [];
+  for (const p of PARAMS[call] || [])
+    options.push({ label: p, apply: p + ': ', type: 'property', detail: call + ' parameter' });
+  if (m[1] || at.explicit) {
+    if (!alignFirst) options.push(...alignments);
+    options.push(
+      ...values(COLOURS, 'colour'),
+      ...values(['auto', 'none', 'true', 'false'], 'value'),
+    );
+  }
+  return options.length ? { from: at.pos - m[1].length, options, validFor: WORD } : undefined;
+}
+// Ctrl+Space anywhere else → commands
+function askedFor({ before, pos, explicit }) {
+  return explicit
+    ? { from: pos - /[\w.]*$/.exec(before)[0].length, options: HASH, validFor: NAME }
+    : undefined;
+}
+
+// the first situation that fits decides
+const SITUATIONS = [
+  filePath,
+  inString,
+  reference,
+  citation,
+  element,
+  command,
+  parameterValue,
+  secondAlignment,
+  parameter,
+  askedFor,
+];
+// For the editor (collab-entry.js). `names()` gives { files, assets, labels, cites } of the project.
 export function typstSource(names) {
-  return (ctx) => {
-    const { state, pos } = ctx,
-      line = state.doc.lineAt(pos),
-      before = line.text.slice(0, pos - line.from);
-    let m =
-      /(image|include|import|bibliography|read|csv|json|yaml|toml|xml|cbor|pdf)\s*\(?\s*"([^"\n]*)$/.exec(
-        before,
-      );
-    if (m) {
-      const { files, assets } = names(),
-        ok = PATH_KINDS[m[1]] || (() => true);
-      const list = (m[1] === 'include' || m[1] === 'import' ? files : files.concat(assets)).filter(
-        ok,
-      );
-      // with a / in front: Typst reads a path from the folder of the file it is written in, so
-      // "/figures/a.png" works from every file while "figures/a.png" breaks in a subfolder
-      return {
-        from: pos - m[2].length,
-        options: list.map((n) => ({ label: '/' + n, type: 'file' })),
-        validFor: /^[\w .\/-]*$/,
-      };
-    }
-    if ((before.match(/"/g) || []).length % 2 === 1) return null;
-    m = /@([\w:.-]*)$/.exec(before);
-    if (m) {
-      const n = names(),
-        cs = n.cites || [];
-      const opts = cs
-        .map((c) => ({ label: c.key, type: 'text', detail: c.detail || 'citation', boost: 2 }))
-        .concat(
-          (n.labels || [])
-            .filter((x) => !cs.some((c) => c.key === x))
-            .map((x) => ({ label: x, type: 'constant', detail: 'label' })),
-        );
-      if (!opts.length) return null;
-      return { from: pos - m[1].length, options: opts, validFor: /^[\w:.-]*$/ };
-    }
-    m = /cite\(\s*<([\w:.-]*)$/.exec(before);
-    if (m) {
-      const n = names(),
-        cs = n.cites || [];
-      if (!cs.length) return null;
-      return {
-        from: pos - m[1].length,
-        options: cs.map((c) => ({
-          label: c.key,
-          apply: c.key + '>',
-          type: 'text',
-          detail: c.detail || 'citation',
-        })),
-        validFor: /^[\w:.-]*$/,
-      };
-    }
-    m = /#(?:set|show)\s+([\w.]*)$/.exec(before);
-    if (m) return { from: pos - m[1].length, options: ELEMENT_OPTS, validFor: /^[\w.]*$/ };
-    m = /#([\w.]*)$/.exec(before);
-    if (m) return { from: pos - m[1].length, options: HASH, validFor: /^[\w.]*$/ };
-    // `fill: |` → the values that parameter takes
-    m = /([\w-]+)\s*:\s*([\w.-]*)$/.exec(before);
-    if (m && VALUES[m[1]])
-      return {
-        from: pos - m[2].length,
-        options: values(VALUES[m[1]], m[1]),
-        validFor: /^[\w.-]*$/,
-      };
-    // `top + |` inside align(...) or place(...) → alignments
-    m = /\+\s*([\w-]*)$/.exec(before);
-    if (m) {
-      const call = enclosingCall(state.sliceDoc(Math.max(0, pos - 3000), pos - m[1].length) + '');
-      if (
-        /\b(align|alignment)\s*:[^,()]*\+\s*[\w-]*$/.test(before) ||
-        call === 'align' ||
-        call === 'place'
-      )
-        return {
-          from: pos - m[1].length,
-          options: values(ALIGN, 'alignment'),
-          validFor: /^[\w-]*$/,
-        };
-    }
-    // `#text(|` or `#text(size: 12pt, |` → the call's parameters, and once you start typing
-    // (or press Ctrl+Space) also alignments, colours and auto / none / true / false
-    m = /[(,]\s*([\w-]*)$/.exec(before);
-    if (m) {
-      const call = enclosingCall(state.sliceDoc(Math.max(0, pos - 3000), pos - m[1].length) + ''),
-        params = call && PARAMS[call],
-        typing = m[1].length > 0 || ctx.explicit;
-      let list = (params || []).map((p) => ({
-        label: p,
-        apply: p + ': ',
-        type: 'property',
-        detail: call + ' parameter',
-      }));
-      if (call === 'align' || call === 'place') list = values(ALIGN, 'alignment').concat(list);
-      if (call && typing)
-        list = list
-          .concat(call === 'align' ? [] : values(ALIGN, 'alignment'))
-          .concat(values(COLOURS, 'colour'))
-          .concat(values(['auto', 'none', 'true', 'false'], 'value'));
-      if (list.length) return { from: pos - m[1].length, options: list, validFor: /^[\w-]*$/ };
-    }
-    if (ctx.explicit) {
-      const w = ctx.matchBefore(/[\w.]*/);
-      if (w) return { from: w.from, options: HASH, validFor: /^[\w.]*$/ };
+  return ({ state, pos, explicit }) => {
+    const line = state.doc.lineAt(pos),
+      at = { before: line.text.slice(0, pos - line.from), pos, state, explicit, names };
+    for (const look of SITUATIONS) {
+      const found = look(at);
+      if (found) return found;
+      if (found === false) return null;
     }
     return null;
   };

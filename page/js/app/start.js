@@ -53,7 +53,8 @@ let sideTab = 'files', // which panel of the editor's side bar is open
   busy = false, // a compile is running
   again = false, // compile once more when the running one is done (the text changed meanwhile)
   ctimer; // timer that starts the next compile shortly after typing stops
-const assetCache = new Map(); // uploaded files already downloaded for the compiler: name -> { size, v, data }
+// uploaded files already downloaded for the compiler: name -> { size, v, data }
+const assetCache = new Map();
 let commits = []; // the version history shown in the History panel
 let autoVers = []; // and the versions the server keeps by itself
 

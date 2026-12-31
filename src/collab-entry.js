@@ -168,6 +168,9 @@ const theme = EditorView.theme({
   '.cm-activeLine,.cm-activeLineGutter': { backgroundColor: 'rgba(128,128,160,.12)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-cursor': { borderLeftColor: 'var(--text)' },
+  // The editor asks for "size style" here. "style" makes the browser lay out the whole page again
+  // when the layer goes, as it does each time you open another file: slow next to a long preview.
+  '.cm-layer': { contain: 'size !important' },
   // (the blinking: see cursorBlink)
   '.cm-cursorLayer': { animation: 'none !important' },
   '&.cm-focused .cm-cursorLayer': { animation: 'aau-blink 1.2s steps(1) infinite !important' },

@@ -228,16 +228,6 @@ function wsItemDialog(id, o) {
       `<div class="ws-sec2"><label>${name}</label>` +
       WSRT.html({ key, name, hint, can, text: textOf(key), typing: rt.typing() }) +
       `${extra}</div>`;
-    const dayRow = (it) => {
-      const go = (n, name) =>
-        `<button type="button" class="wsbtn gh sq" data-a="mday" data-n="${n}" ` +
-        `aria-label="${name}"${WSMT.step(it, day, n) ? '' : ' disabled'}>` +
-        `${wsIc(n < 0 ? 'left' : 'right', 16)}</button>`;
-      return (
-        `<div class="ws-mday">${go(-1, 'The time before')}<b>${esc(WSMT.dayName(day))}</b>` +
-        `${go(1, 'The next time')}</div>`
-      );
-    };
     const notesOf = (it) => {
       const K = WSMT.keys(day),
         own = day && it[K.ag] != null && it[K.ag] !== (it.desc || '');
@@ -251,7 +241,7 @@ function wsItemDialog(id, o) {
           `<p class="ws-hint">The same every time` +
           `${day ? ', until you change it here for this day' : ''}.</p>`;
       return (
-        (day ? dayRow(it) : '') +
+        (day ? wsMeetingDay(it, day) : '') +
         part(
           'Agenda',
           K.ag,
@@ -304,44 +294,6 @@ function wsItemDialog(id, o) {
       ]);
       return h;
     };
-    const headOf = (it) =>
-      `<div class="ws-dh"><span class="ws-kind">` +
-      wsIc({ task: 'task', ms: 'ms' }[it.k] || 'event', 16) +
-      `${wsKindName(it.k)}${editing ? '' : '<em>New</em>'}</span>` +
-      `<span class="sp"></span>` +
-      (editing && it.k === 'task'
-        ? `<button type="button" class="wsbtn${it.done ? ' pri' : ''}" data-a="done">` +
-          `${wsIc('check', 15)}${it.done ? 'Completed' : 'Mark complete'}</button>`
-        : '') +
-      `<button type="button" class="wsbtn gh sq" data-a="close" aria-label="Close">` +
-      `${wsIc('x')}</button></div>`;
-    // the buttons at the bottom, for a new item and for one that exists
-    const newFoot = (it) =>
-      `<span class="sp"></span>` +
-      `<button type="button" class="wsbtn" data-a="close">Cancel</button>` +
-      `<button type="button" class="wsbtn pri" data-a="create">Create ` +
-      `${esc(wsKindName(it.k).toLowerCase())}</button>`;
-    const editFoot = (it) => {
-      const by = it.by && WSP.get(it.by) ? WSP.get(it.by).name : (it.by || '').split('@')[0],
-        placed = WCV.cardsOf('item', it.id).length;
-      return (
-        (can
-          ? `<button type="button" class="wsbtn dg" data-a="delete">` +
-            `${wsIc('trash', 15)}Delete</button>` +
-            `<button type="button" class="wsbtn gh" data-a="dup">${wsIc('copy', 15)}` +
-            `Duplicate</button>`
-          : '') +
-        (WS.visible().includes('canvas') && (can || placed)
-          ? `<button type="button" class="wsbtn gh" data-a="oncanvas" title="` +
-            `${placed ? 'Show where it is on the canvas' : 'Put it on the canvas'}">` +
-            `${wsIc('canvas', 15)}${placed ? 'On canvas' : 'Add to canvas'}</button>`
-          : '') +
-        `<span class="sp"></span><small class="ws-by">` +
-        (by ? 'Created by ' + esc(by) + ' · ' : '') +
-        (it.at ? esc(new Date(it.at).toLocaleDateString()) : '') +
-        `</small><button type="button" class="wsbtn pri" data-a="close">Done</button>`
-      );
-    };
     // Draws the whole window again. What you were in the middle of stays: the field with the
     // cursor, where the cursor is in it, and how far you had scrolled.
     function draw() {
@@ -352,10 +304,10 @@ function wsItemDialog(id, o) {
         scrolled = (c.querySelector('.ws-dm') || { scrollTop: 0 }).scrollTop,
         same = name && `[data-${name}="${now.dataset[name]}"]`;
       c.innerHTML =
-        headOf(it) +
+        wsItemHead(it, editing) +
         `<div class="ws-db"><div class="ws-dm">${mainOf(it)}</div>` +
         `<div class="ws-dp">${fieldsOf(it)}</div></div>` +
-        `<div class="ws-df">${editing ? editFoot(it) : newFoot(it)}</div>`;
+        `<div class="ws-df">${editing ? wsItemFoot(it, can) : wsNewItemFoot(it)}</div>`;
       if (!can)
         c.querySelectorAll('input,textarea,button[data-a]').forEach((x) => {
           if (!/close|mday|mlog/.test(x.dataset.a || '')) x.disabled = true;
@@ -490,210 +442,10 @@ function wsItemDialog(id, o) {
       }
       close(nid);
     }
-    // What the buttons do, by their data-a: `b` is the button, `it` the item. First the ones that
-    // open a menu.
+    // What the buttons do, by their data-a: `b` is the button, `it` the item. The ones that open a
+    // menu are in item-dialog-menus.js.
     const onClick = {
-      async col(btn, it) {
-        const v = await wsMenu(
-          btn,
-          WSD.cfg().cols.map((x) => ({ v: x.id, t: x.n, dot: x.h, on: x.id === it.col })),
-          { w: 200 },
-        );
-        if (v && v !== it.col) {
-          if (editing) WSD.moveTask(id, v, 1e9);
-          else set({ col: v });
-          draw();
-        }
-      },
-      async pri(btn, it) {
-        const v = await wsMenu(
-          btn,
-          WS_PRI.map(([n, l]) => ({ v: n, t: l, on: (it.pri | 0) === +n, ic: 'flag' })),
-          { w: 190 },
-        );
-        if (v !== undefined) set({ pri: +v || null });
-      },
-      // the kind of event
-      async ek(btn, it) {
-        const v = await wsMenu(
-          btn,
-          WS_EVK.map((x) => ({ v: x[0], t: x[1], dot: x[2], on: (it.ek || 'other') === x[0] })),
-          { w: 190 },
-        );
-        if (v) {
-          set({ ek: v }, true);
-          findDay();
-        }
-      },
-      async rep(btn, it) {
-        const v = await wsMenu(
-          btn,
-          WS_REP.map((x) => ({ v: x[0] || '-', t: x[1], on: ((it.rr && it.rr.f) || '') === x[0] })),
-          { w: 210 },
-        );
-        if (v !== undefined) {
-          const f = v === '-' ? '' : v;
-          if (editing) WSD.setItem(id, WSMT.repeat(it, !!f));
-          if (!f) {
-            day = null;
-            set({ rr: null });
-          } else {
-            const p = { f };
-            if ((f === 'w' || f === '2w') && !(it.rr && it.rr.d))
-              p.d = [WD.dow(WD.day(it.start || WD.today()))];
-            rrSet(p);
-            findDay();
-          }
-        }
-      },
-      who(btn) {
-        wsMenu(
-          btn,
-          () =>
-            wsPeopleList().map((p) => ({
-              v: p.email,
-              t: p.name,
-              sub: p.email === (me && me.email) ? 'You' : '',
-              on: (cur().who || []).includes(p.email),
-              ic: 'user',
-            })),
-          {
-            multi: true,
-            w: 240,
-            search: wsPeopleList().length > 7,
-            onPick: (v) => {
-              const w = cur().who || [];
-              set({ who: w.includes(v) ? w.filter((x) => x !== v) : [...w, v] });
-            },
-          },
-        );
-      },
-      tags(btn) {
-        wsMenu(
-          btn,
-          () => [
-            ...WSD.cfg().tags.map((t) => ({
-              v: t.id,
-              t: t.n,
-              dot: t.h,
-              on: (cur().tags || []).includes(t.id),
-            })),
-            { sep: 1 },
-            { v: '__new', t: 'New tag…', ic: 'plus' },
-            ...(WSD.cfg().tags.length ? [{ v: '__manage', t: 'Manage tags…', ic: 'tag' }] : []),
-          ],
-          {
-            multi: true,
-            w: 220,
-            onPick: async (v) => {
-              if (v === '__new') {
-                wsFloatClose();
-                const t = await wsNewTag();
-                if (t) set({ tags: [...(cur().tags || []), t.id] });
-              } else if (v === '__manage') {
-                wsFloatClose();
-                await wsTagsDialog();
-                draw();
-              } else {
-                const w = cur().tags || [];
-                set({ tags: w.includes(v) ? w.filter((x) => x !== v) : [...w, v] });
-              }
-            },
-          },
-        );
-      },
-      att(btn) {
-        wsDashLoad();
-        wsMenu(
-          btn,
-          () => {
-            const at = cur().att || [],
-              pl = wsProjects() || [];
-            return [
-              { hdr: 1, t: 'Projects' },
-              ...pl.map((p) => ({
-                v: 'p:' + p.code,
-                t: p.title || 'Untitled',
-                ic: 'docs',
-                on: at.some((x) => x.t === 'proj' && codeIs(p, x.c)),
-              })),
-              ...(pl.length
-                ? []
-                : [
-                    {
-                      hdr: 1,
-                      t: wsProjects() === null ? 'Loading projects…' : 'No projects here yet',
-                    },
-                  ]),
-              { sep: 1 },
-              { v: '__link', t: 'Add a link…', ic: 'link' },
-            ];
-          },
-          {
-            multi: true,
-            w: 260,
-            search: (wsProjects() || []).length > 8,
-            onPick: async (v) => {
-              if (v === '__link') {
-                wsFloatClose();
-                const u = await askText('Add a link', { placeholder: 'https://…', ok: 'Add' });
-                if (!u) return;
-                let url = u.trim();
-                if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-                try {
-                  new URL(url);
-                } catch {
-                  return toast('That does not look like a link');
-                }
-                const l = await askText('Name for the link', {
-                  value: new URL(url).hostname.replace(/^www\./, ''),
-                  ok: 'Save',
-                });
-                set({
-                  att: [
-                    ...(cur().att || []),
-                    { t: 'link', u: url, l: (l || new URL(url).hostname).slice(0, 80) },
-                  ],
-                });
-                return;
-              }
-              const code = v.slice(2),
-                at = cur().att || [],
-                pr = (wsProjects() || []).find((p) => p.code === code);
-              const same = (x) => x.t === 'proj' && codeIs(pr || { code }, x.c);
-              set({
-                att: at.some(same)
-                  ? at.filter((x) => !same(x))
-                  : [
-                      ...at,
-                      { t: 'proj', c: code, n: ((pr && pr.title) || 'Project').slice(0, 80) },
-                    ],
-              });
-            },
-          },
-        );
-      },
-      async dep(btn, it) {
-        const others = WSD.items().filter(
-          (x) =>
-            (x.k === 'task' || x.k === 'ms') &&
-            x.id !== id &&
-            !(it.deps || []).includes(x.id) &&
-            !(editing && (x.deps || []).includes(id)),
-        );
-        const v = await wsMenu(
-          btn,
-          others.map((x) => ({
-            v: x.id,
-            t: x.title || '(untitled)',
-            sub: wsKindName(x.k) + (x.due ? ' · ' + wsRel(x.due) : ''),
-            ic: x.k === 'ms' ? 'ms' : 'task',
-          })),
-          { w: 280, search: true },
-        );
-        if (v) set({ deps: [...(cur().deps || []), v] });
-      },
-
+      ...wsItemMenus({ id, editing, cur, set, rrSet, draw, findDay, noDay: () => (day = null) }),
       close() {
         close(null);
       },

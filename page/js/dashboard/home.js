@@ -78,7 +78,7 @@ const homeTeams = (teams) =>
   `<h3>Your teams</h3><div class="hm-teams">` +
   (teams.slice(0, HOME_TEAMS).map(homeTeamCard).join('') ||
     `<button type="button" class="hm-row none" data-d="newteam">${ico('team')}<span>` +
-      `<b>Create a team</b><small>Write together and share your projects</small></span>` +
+      `<b>Create a team</b><small>Write and plan together</small></span>` +
       `</button>`) +
   `</div>`;
 /* ---- what is new: invitations, notes to you, and what others did ---- */

@@ -3,22 +3,32 @@
  * as PNG or SVG, turning spell checking on or off, and a few shortcuts.
  */
 
-let sq = store.get('aau:sq') || '',
+let sq = store.get('aau:sq') || '', // what to search for, and what to put there instead
   srep = '',
-  sopt = { c: false, w: false, r: false },
-  sres = [];
-const SIC = { case: 'Aa', word: 'ab', re: '.*' };
+  sopt = { c: false, w: false, r: false }, // the options that are on (see SEARCH_OPTIONS)
+  sres = []; // what was found: [{ name: the file, hits: [{ pos, len, … }] }]
+const SEARCH_OPTIONS = [
+  { k: 'c', icon: 'Aa', title: 'Match case' },
+  { k: 'w', icon: 'ab', title: 'Whole word' },
+  { k: 'r', icon: '.*', title: 'Regular expression' },
+];
 function searchHtml() {
-  const ed = proj && proj.canEdit;
-  return `<div class="fh"><h3>Search</h3></div><input id="sqi" placeholder="Find in all files" value="${esc(sq)}" autocomplete="off" spellcheck="false">
-  <div class="sopts">${Object.keys(SIC)
-    .map(
-      (k) =>
-        `<button class="so ${sopt[k[0]] ? 'on' : ''}" data-so="${k[0]}" title="${{ case: 'Match case', word: 'Whole word', re: 'Regular expression' }[k]}">${SIC[k]}</button>`,
-    )
-    .join('')}<span id="scount"></span></div>
-  ${ed ? `<input id="sri" placeholder="Replace with" value="${esc(srep)}" autocomplete="off" spellcheck="false"><div class="row"><button id="sall">Replace all</button></div>` : ''}
-  <div id="sres"></div>`;
+  const field = (id, hint, value) =>
+    `<input id="${id}" placeholder="${hint}" value="${esc(value)}" ` +
+    `autocomplete="off" spellcheck="false">`;
+  const option = (o) =>
+    `<button class="so ${sopt[o.k] ? 'on' : ''}" data-so="${o.k}" title="${o.title}">` +
+    `${o.icon}</button>`;
+  return (
+    `<div class="fh"><h3>Search</h3></div>` +
+    field('sqi', 'Find in all files', sq) +
+    `<div class="sopts">${SEARCH_OPTIONS.map(option).join('')}<span id="scount"></span></div>` +
+    (proj && proj.canEdit
+      ? field('sri', 'Replace with', srep) +
+        `<div class="row"><button id="sall">Replace all</button></div>`
+      : '') +
+    `<div id="sres"></div>`
+  );
 }
 function searchRe() {
   if (!sq) return null;
@@ -30,78 +40,74 @@ function searchRe() {
     return false;
   }
 }
+// where `re` is in one text, with the line it is on and a little of the text around it
+function searchIn(text, re) {
+  const hits = [];
+  re.lastIndex = 0;
+  let m;
+  while ((m = re.exec(text)) && hits.length < 200) {
+    if (!m[0].length) {
+      re.lastIndex++; // it found "nothing" (x*): go on, or it stays here forever
+      continue;
+    }
+    const pos = m.index,
+      len = m[0].length,
+      end = pos + len,
+      lineStart = text.lastIndexOf('\n', pos - 1) + 1,
+      next = text.indexOf('\n', end),
+      lineEnd = next < 0 ? text.length : next;
+    hits.push({
+      pos,
+      len,
+      line: text.slice(0, pos).split('\n').length,
+      pre: text.slice(Math.max(lineStart, pos - 30), pos),
+      mid: m[0],
+      post: text.slice(end, Math.min(lineEnd, end + 50)),
+    });
+  }
+  return hits;
+}
+function searchResultsHtml() {
+  const replace = proj && proj.canEdit,
+    hitHtml = (h, file, i) =>
+      `<div class="sh" data-sf="${file}" data-sh="${i}"><span class="sl">${h.line}</span>` +
+      `<span class="st">${esc(h.pre)}<mark>${esc(h.mid)}</mark>${esc(h.post)}</span>` +
+      (replace
+        ? `<button class="ib" data-srep="1" title="Replace this match">${IC.check}</button>`
+        : '') +
+      `</div>`;
+  return sres
+    .map(
+      (r, file) =>
+        `<div class="sf"><b>${esc(r.name)}</b><small>${r.hits.length}</small></div>` +
+        r.hits.map((h, i) => hitHtml(h, file, i)).join(''),
+    )
+    .join('');
+}
 function runSearch() {
   const out = $('sres'),
-    cnt = $('scount');
+    count = $('scount');
   if (!out || !files) return;
   const re = searchRe();
   sres = [];
-  if (re === false) {
-    out.innerHTML = '<p class="hint">That regular expression is not valid.</p>';
-    cnt.textContent = '';
-    return;
-  }
   if (!re) {
-    out.innerHTML = '<p class="hint">Type to search every .typ and text file in the project.</p>';
-    cnt.textContent = '';
+    out.innerHTML =
+      re === false
+        ? '<p class="hint">That regular expression is not valid.</p>'
+        : '<p class="hint">Type to search every .typ and text file in the project.</p>';
+    count.textContent = '';
     return;
   }
-  let total = 0;
-  for (const [name, yt] of [...files.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    const t = yt.toString(),
-      hits = [];
-    re.lastIndex = 0;
-    let m;
-    while ((m = re.exec(t)) && hits.length < 200) {
-      if (!m[0].length) {
-        re.lastIndex++;
-        continue;
-      }
-      hits.push({ pos: m.index, len: m[0].length });
-    }
-    if (hits.length) {
-      hits.forEach((h) => {
-        const ls = t.lastIndexOf('\n', h.pos - 1) + 1,
-          le = t.indexOf('\n', h.pos + h.len);
-        const line = t.slice(0, h.pos).split('\n').length;
-        h.line = line;
-        h.pre = t.slice(Math.max(ls, h.pos - 30), h.pos);
-        h.mid = t.slice(h.pos, h.pos + h.len);
-        h.post = t.slice(h.pos + h.len, Math.min(le < 0 ? t.length : le, h.pos + h.len + 50));
-      });
-      sres.push({ name, hits });
-      total += hits.length;
-    }
+  for (const [name, t] of [...files.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const hits = searchIn(t.toString(), re);
+    if (hits.length) sres.push({ name, hits });
   }
-  cnt.textContent = total
-    ? total +
-      ' match' +
-      (total === 1 ? '' : 'es') +
-      ' in ' +
-      sres.length +
-      ' file' +
-      (sres.length === 1 ? '' : 's')
+  const total = sres.reduce((n, r) => n + r.hits.length, 0);
+  count.textContent = total
+    ? `${total} ${total === 1 ? 'match' : 'matches'} in ` +
+      `${sres.length} ${sres.length === 1 ? 'file' : 'files'}`
     : 'No matches';
-  const ed = proj && proj.canEdit;
-  out.innerHTML = sres
-    .map(
-      (r, fi) =>
-        `<div class="sf"><b>${esc(r.name)}</b><small>${r.hits.length}</small></div>` +
-        r.hits
-          .map(
-            (h, hi) =>
-              `<div class="sh" data-sf="${fi}" data-sh="${hi}"><span class="sl">` +
-              `${h.line}</span><span class="st">${esc(h.pre)}<mark>${esc(h.mid)}</mark>` +
-              `${esc(h.post)}</span>` +
-              (ed
-                ? `<button class="ib" data-srep="1" title="Replace this match">${IC.check}` +
-                  `</button>`
-                : '') +
-              `</div>`,
-          )
-          .join(''),
-    )
-    .join('');
+  out.innerHTML = searchResultsHtml();
 }
 function replaceIn(name, hits, rep, re) {
   const yt = files.get(name);

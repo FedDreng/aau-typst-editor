@@ -5,7 +5,8 @@
  * the canvas. Connections stay open until another project is opened (lkCloseAll in teardown).
  */
 
-const lkDocs = new Map(); // project code → LK: { code, doc, files, assets, synced, ready, ver, subs }
+// project code → LK: { code, doc, files, assets, synced, ready, ver, subs }
+const lkDocs = new Map();
 // The live document of project `code` (this project's own when it is the one open).
 function lkOpen(code) {
   if (proj && codeIs(proj, code) && ydoc)

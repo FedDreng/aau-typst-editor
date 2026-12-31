@@ -16,11 +16,13 @@ document.addEventListener(
     )
       return;
     const t = e.target;
-    if (t && t.closest && t.closest('input,textarea,select')) return; // typing in a text field (chat, comments, search ...)
+    // typing in a text field (chat, comments, search ...)
+    if (t && t.closest && t.closest('input,textarea,select')) return;
     const cd = e.clipboardData;
     if (!cd) return;
     const imgs = [...(cd.files || [])].filter((f) => /^image\/(png|jpeg|webp|gif)$/.test(f.type));
-    if (!imgs.length || (cd.getData('text/plain') || '').trim()) return; // real text on the clipboard: let the editor paste it as usual
+    // real text on the clipboard: let the editor paste it as usual
+    if (!imgs.length || (cd.getData('text/plain') || '').trim()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     const d = new Date(),

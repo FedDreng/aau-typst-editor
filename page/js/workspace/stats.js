@@ -713,7 +713,7 @@ const WST = (function () {
       V = view(F),
       P = people(F);
     host.innerHTML =
-      `<div class="st"><div class="st-head"><h2>Stats</h2><span class="st-dim">` +
+      `<div class="st-page"><div class="st-head"><h2>Stats</h2><span class="st-dim">` +
       `${V.team ? 'The whole team' : 'Your own projects and tasks'}` +
       ` · since ${esc(nice(F.start))}</span>` +
       (V.can

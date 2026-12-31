@@ -59,9 +59,10 @@ function lastDay({ s, e, allday }) {
   return !allday && d > WD.day(s) && e.slice(11, 16) === '00:00' ? WD.add(d, -1) : d;
 }
 
-// What is planned between two days, for the small calendar and the list next to it.
-function planIn(d, me, from, to, today) {
-  const open = plansIn(d).items.filter((o) => !o.done && forMe(o, me));
+// What is planned between two days, for the small calendar and the list next to it. `items`: what
+// is in the workspace `d`.
+function planIn(d, items, me, from, to, today) {
+  const open = items.filter((o) => !o.done && forMe(o, me));
   return occurrences(open, from, to).map((o) => ({
     ...{ k: o.k, title: String(o.title).slice(0, 200), allday: o.allday, team: d.team || '' },
     // a task is about the day it is due, not the day it starts
@@ -84,7 +85,7 @@ async function homeRoute({ req, res, me, isMember, liveFavs }) {
     to = WD.add(WD.addMonths(first, MONTHS + 1), 6), // (the last week can end in the next month)
     week = WD.add(today, 7),
     over = new Set(), // the teams whose deadline has passed
-    n = { open: 0, late: 0, week: 0, done: 0, comments: 0 };
+    n = { open: 0, late: 0, week: 0, comments: 0 };
   for (const [code, t] of Object.entries(db.teams))
     if (isMember(t)) teams.set(code, { code, members: t.members.length, docs: 0, used: 0 });
   for (const d of Object.values(db.docs)) {
@@ -101,14 +102,10 @@ async function homeRoute({ req, res, me, isMember, liveFavs }) {
       continue;
     }
     try {
-      plan.push(...planIn(d, me, from, to, today));
       const { items, deadline } = plansIn(d);
+      plan.push(...planIn(d, items, me, from, to, today));
       if (deadline && deadline < today) over.add(d.team || '');
-      for (const o of items) {
-        if (o.k !== 'task' || !forMe(o, me)) continue;
-        if (o.done) n.done += o.done > Date.now() - 7 * 864e5;
-        else n.open++;
-      }
+      n.open += items.filter((o) => o.k === 'task' && !o.done && forMe(o, me)).length;
     } catch {}
     await new Promise(setImmediate); // let other requests through in between
   }

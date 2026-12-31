@@ -7638,7 +7638,7 @@ ${err.toString()}`);
      */
     querySelector(query) {
       query = query.toUpperCase();
-      const iterator = new YXmlTreeWalker(this, (element2) => element2.nodeName && element2.nodeName.toUpperCase() === query);
+      const iterator = new YXmlTreeWalker(this, (element3) => element3.nodeName && element3.nodeName.toUpperCase() === query);
       const next = iterator.next();
       if (next.done) {
         return null;
@@ -7659,7 +7659,7 @@ ${err.toString()}`);
      */
     querySelectorAll(query) {
       query = query.toUpperCase();
-      return from(new YXmlTreeWalker(this, (element2) => element2.nodeName && element2.nodeName.toUpperCase() === query));
+      return from(new YXmlTreeWalker(this, (element3) => element3.nodeName && element3.nodeName.toUpperCase() === query));
     }
     /**
      * Creates YXmlEvent and calls observers.
@@ -22669,7 +22669,7 @@ ${reason}`);
       else if (current != is)
         throw new Error("Key binding " + name2 + " is used both as a regular binding and as a multi-stroke prefix");
     };
-    let add2 = (scope, key, command2, preventDefault, stopPropagation) => {
+    let add2 = (scope, key, command3, preventDefault, stopPropagation) => {
       var _a2, _b;
       let scopeObj = bound[scope] || (bound[scope] = /* @__PURE__ */ Object.create(null));
       let parts = key.split(/ (?!$)/).map((k) => normalizeKeyName(k, platform));
@@ -22697,8 +22697,8 @@ ${reason}`);
         stopPropagation: false,
         run: ((_b = (_a2 = scopeObj._any) === null || _a2 === void 0 ? void 0 : _a2.run) === null || _b === void 0 ? void 0 : _b.slice()) || []
       });
-      if (command2)
-        binding.run.push(command2);
+      if (command3)
+        binding.run.push(command3);
       if (preventDefault)
         binding.preventDefault = true;
       if (stopPropagation)
@@ -25258,9 +25258,9 @@ ${reason}`);
       },
       /**@type {(cm: CodeMirror, key: string, origin: string) => undefined | boolean} */
       handleKey: function(cm, key, origin) {
-        var command2 = this.findKey(cm, key, origin);
-        if (typeof command2 === "function") {
-          return command2();
+        var command3 = this.findKey(cm, key, origin);
+        if (typeof command3 === "function") {
+          return command3();
         }
       },
       multiSelectHandleKey,
@@ -25406,25 +25406,25 @@ ${reason}`);
           }
           return match2.command;
         }
-        var command2 = vim2.insertMode ? handleKeyInsertMode() : handleKeyNonInsertMode();
-        if (command2 === false) {
+        var command3 = vim2.insertMode ? handleKeyInsertMode() : handleKeyNonInsertMode();
+        if (command3 === false) {
           return !vim2.insertMode && (key.length === 1 || CM.isMac && /<A-.>/.test(key)) ? function() {
             return true;
           } : void 0;
-        } else if (command2 === true) {
+        } else if (command3 === true) {
           return function() {
             return true;
           };
-        } else if (command2) {
+        } else if (command3) {
           return function() {
             return cm.operation(function() {
               cm.curOp.isVimOp = true;
               try {
-                if (typeof command2 != "object") return;
-                if (command2.type == "keyToKey") {
-                  doKeyToKey(cm, command2.toKeys, command2);
+                if (typeof command3 != "object") return;
+                if (command3.type == "keyToKey") {
+                  doKeyToKey(cm, command3.toKeys, command3);
                 } else {
-                  commandDispatcher.processCommand(cm, vim2, command2);
+                  commandDispatcher.processCommand(cm, vim2, command3);
                 }
               } catch (e) {
                 cm.state.vim = void 0;
@@ -25847,11 +25847,11 @@ ${reason}`);
         var dir = up ? -1 : 1;
         if (this.initialPrefix === null) this.initialPrefix = input;
         for (var i2 = this.iterator + dir; up ? i2 >= 0 : i2 < historyBuffer.length; i2 += dir) {
-          var element2 = historyBuffer[i2];
-          for (var j = 0; j <= element2.length; j++) {
-            if (this.initialPrefix == element2.substring(0, j)) {
+          var element3 = historyBuffer[i2];
+          for (var j = 0; j <= element3.length; j++) {
+            if (this.initialPrefix == element3.substring(0, j)) {
               this.iterator = i2;
-              return element2;
+              return element3;
             }
           }
         }
@@ -25904,27 +25904,27 @@ ${reason}`);
        * @arg {vimState} vim
        * @arg {vimKey} command
        */
-      processCommand: function(cm, vim2, command2) {
-        vim2.inputState.repeatOverride = command2.repeatOverride;
-        switch (command2.type) {
+      processCommand: function(cm, vim2, command3) {
+        vim2.inputState.repeatOverride = command3.repeatOverride;
+        switch (command3.type) {
           case "motion":
-            this.processMotion(cm, vim2, command2);
+            this.processMotion(cm, vim2, command3);
             break;
           case "operator":
-            this.processOperator(cm, vim2, command2);
+            this.processOperator(cm, vim2, command3);
             break;
           case "operatorMotion":
-            this.processOperatorMotion(cm, vim2, command2);
+            this.processOperatorMotion(cm, vim2, command3);
             break;
           case "action":
-            this.processAction(cm, vim2, command2);
+            this.processAction(cm, vim2, command3);
             break;
           case "search":
-            this.processSearch(cm, vim2, command2);
+            this.processSearch(cm, vim2, command3);
             break;
           case "ex":
           case "keyToEx":
-            this.processEx(cm, vim2, command2);
+            this.processEx(cm, vim2, command3);
             break;
           default:
             break;
@@ -25935,10 +25935,10 @@ ${reason}`);
        * @arg {vimState} vim
        * @arg {import("./types").motionCommand|import("./types").operatorMotionCommand} command
        */
-      processMotion: function(cm, vim2, command2) {
-        vim2.inputState.motion = command2.motion;
+      processMotion: function(cm, vim2, command3) {
+        vim2.inputState.motion = command3.motion;
         vim2.inputState.motionArgs = /**@type {MotionArgs}*/
-        copyArgs(command2.motionArgs);
+        copyArgs(command3.motionArgs);
         this.evalInput(cm, vim2);
       },
       /**
@@ -25946,10 +25946,10 @@ ${reason}`);
        * @arg {vimState} vim
        * @arg {import("./types").operatorCommand|import("./types").operatorMotionCommand} command
        */
-      processOperator: function(cm, vim2, command2) {
+      processOperator: function(cm, vim2, command3) {
         var inputState = vim2.inputState;
         if (inputState.operator) {
-          if (inputState.operator == command2.operator) {
+          if (inputState.operator == command3.operator) {
             inputState.motion = "expandToLine";
             inputState.motionArgs = { linewise: true, repeat: 1 };
             this.evalInput(cm, vim2);
@@ -25958,12 +25958,12 @@ ${reason}`);
             clearInputState(cm);
           }
         }
-        inputState.operator = command2.operator;
-        inputState.operatorArgs = copyArgs(command2.operatorArgs);
-        if (command2.keys.length > 1) {
-          inputState.operatorShortcut = command2.keys;
+        inputState.operator = command3.operator;
+        inputState.operatorArgs = copyArgs(command3.operatorArgs);
+        if (command3.keys.length > 1) {
+          inputState.operatorShortcut = command3.keys;
         }
-        if (command2.exitVisualBlock) {
+        if (command3.exitVisualBlock) {
           vim2.visualBlock = false;
           updateCmSelection(cm);
         }
@@ -25976,17 +25976,17 @@ ${reason}`);
        * @arg {vimState} vim
        * @arg {import("./types").operatorMotionCommand} command
        */
-      processOperatorMotion: function(cm, vim2, command2) {
+      processOperatorMotion: function(cm, vim2, command3) {
         var visualMode = vim2.visualMode;
-        var operatorMotionArgs = copyArgs(command2.operatorMotionArgs);
+        var operatorMotionArgs = copyArgs(command3.operatorMotionArgs);
         if (operatorMotionArgs) {
           if (visualMode && operatorMotionArgs.visualLine) {
             vim2.visualLine = true;
           }
         }
-        this.processOperator(cm, vim2, command2);
+        this.processOperator(cm, vim2, command3);
         if (!visualMode) {
-          this.processMotion(cm, vim2, command2);
+          this.processMotion(cm, vim2, command3);
         }
       },
       /**
@@ -25994,24 +25994,24 @@ ${reason}`);
        * @arg {vimState} vim
        * @arg {import("./types").actionCommand} command
        */
-      processAction: function(cm, vim2, command2) {
+      processAction: function(cm, vim2, command3) {
         var inputState = vim2.inputState;
         var repeat2 = inputState.getRepeat();
         var repeatIsExplicit = !!repeat2;
         var actionArgs = (
           /**@type {ActionArgs}*/
-          copyArgs(command2.actionArgs) || { repeat: 1 }
+          copyArgs(command3.actionArgs) || { repeat: 1 }
         );
         if (inputState.selectedCharacter) {
           actionArgs.selectedCharacter = inputState.selectedCharacter;
         }
-        if (command2.operator) {
-          this.processOperator(cm, vim2, command2);
+        if (command3.operator) {
+          this.processOperator(cm, vim2, command3);
         }
-        if (command2.motion) {
-          this.processMotion(cm, vim2, command2);
+        if (command3.motion) {
+          this.processMotion(cm, vim2, command3);
         }
-        if (command2.motion || command2.operator) {
+        if (command3.motion || command3.operator) {
           this.evalInput(cm, vim2);
         }
         actionArgs.repeat = repeat2 || 1;
@@ -26019,18 +26019,18 @@ ${reason}`);
         actionArgs.registerName = inputState.registerName;
         clearInputState(cm);
         vim2.lastMotion = null;
-        if (command2.isEdit) {
-          this.recordLastEdit(vim2, inputState, command2);
+        if (command3.isEdit) {
+          this.recordLastEdit(vim2, inputState, command3);
         }
-        actions[command2.action](cm, actionArgs, vim2);
+        actions[command3.action](cm, actionArgs, vim2);
       },
       /** @arg {CodeMirrorV} cm @arg {vimState} vim @arg {import("./types").searchCommand} command*/
-      processSearch: function(cm, vim2, command2) {
+      processSearch: function(cm, vim2, command3) {
         if (!cm.getSearchCursor) {
           return;
         }
-        var forward = command2.searchArgs.forward;
-        var wholeWordOnly = command2.searchArgs.wholeWordOnly;
+        var forward = command3.searchArgs.forward;
+        var wholeWordOnly = command3.searchArgs.wholeWordOnly;
         getSearchState(cm).setReversed(!forward);
         var promptPrefix = forward ? "/" : "?";
         var originalQuery = getSearchState(cm).getQuery();
@@ -26050,7 +26050,7 @@ ${reason}`);
             keys: "",
             type: "motion",
             motion: "findNext",
-            motionArgs: { forward: true, toJumplist: command2.searchArgs.toJumplist }
+            motionArgs: { forward: true, toJumplist: command3.searchArgs.toJumplist }
           });
         }
         function onPromptClose(query) {
@@ -26121,7 +26121,7 @@ ${reason}`);
             close("");
           }
         }
-        switch (command2.searchArgs.querySrc) {
+        switch (command3.searchArgs.querySrc) {
           case "prompt":
             var macroModeState = vimGlobalState.macroModeState;
             if (macroModeState.isPlaying) {
@@ -26191,7 +26191,7 @@ ${reason}`);
        * @arg {vimState} vim
        * @arg {import("./types").exCommand | import("./types").keyToExCommand} command
        */
-      processEx: function(cm, vim2, command2) {
+      processEx: function(cm, vim2, command3) {
         function onPromptClose(input) {
           vimGlobalState.exCommandHistoryController.pushInput(input);
           vimGlobalState.exCommandHistoryController.reset();
@@ -26236,17 +26236,17 @@ ${reason}`);
               clearSearchHighlight(cm);
               return;
             }
-            var command3 = exCommandDispatcher.matchCommand_(params2.commandName);
-            if (!command3) return;
-            exCommandDispatcher.parseCommandArgs_(inputStream, params2, command3);
+            var command4 = exCommandDispatcher.matchCommand_(params2.commandName);
+            if (!command4) return;
+            exCommandDispatcher.parseCommandArgs_(inputStream, params2, command4);
             if (!params2.argString) return;
             var regex = parseQuery(params2.argString.slice(1), true, true);
             if (regex) highlightSearchMatches(cm, regex);
           } catch (e2) {
           }
         }
-        if (command2.type == "keyToEx") {
-          exCommandDispatcher.processCommand(cm, command2.exArgs.input);
+        if (command3.type == "keyToEx") {
+          exCommandDispatcher.processCommand(cm, command3.exArgs.input);
         } else {
           var promptOptions = {
             onClose: onPromptClose,
@@ -27769,15 +27769,15 @@ ${reason}`);
       var match2, partial = [], full = [];
       var startIndex = noremap ? keyMap.length - defaultKeymapLength : 0;
       for (var i2 = startIndex; i2 < keyMap.length; i2++) {
-        var command2 = keyMap[i2];
-        if (context == "insert" && command2.context != "insert" || command2.context && command2.context != context || inputState.operator && command2.type == "action" || !(match2 = commandMatch(keys3, command2.keys))) {
+        var command3 = keyMap[i2];
+        if (context == "insert" && command3.context != "insert" || command3.context && command3.context != context || inputState.operator && command3.type == "action" || !(match2 = commandMatch(keys3, command3.keys))) {
           continue;
         }
         if (match2 == "partial") {
-          partial.push(command2);
+          partial.push(command3);
         }
         if (match2 == "full") {
-          full.push(command2);
+          full.push(command3);
         }
       }
       return {
@@ -29299,25 +29299,25 @@ ${reason}`);
         if (vim2.visualMode) {
           exitVisualMode(cm);
         }
-        var command2;
+        var command3;
         var commandName;
         if (!params2.commandName) {
           if (params2.line !== void 0) {
             commandName = "move";
           }
         } else {
-          command2 = this.matchCommand_(params2.commandName);
-          if (command2) {
-            commandName = command2.name;
-            if (command2.excludeFromCommandHistory) {
+          command3 = this.matchCommand_(params2.commandName);
+          if (command3) {
+            commandName = command3.name;
+            if (command3.excludeFromCommandHistory) {
               commandHistoryRegister.setText(previousCommand);
             }
-            this.parseCommandArgs_(inputStream, params2, command2);
-            if (command2.type == "exToKey") {
-              doKeyToKey(cm, command2.toKeys || "", command2);
+            this.parseCommandArgs_(inputStream, params2, command3);
+            if (command3.type == "exToKey") {
+              doKeyToKey(cm, command3.toKeys || "", command3);
               return;
-            } else if (command2.type == "exToEx") {
-              this.processCommand(cm, command2.toInput || "");
+            } else if (command3.type == "exToEx") {
+              this.processCommand(cm, command3.toInput || "");
               return;
             }
           }
@@ -29328,7 +29328,7 @@ ${reason}`);
         }
         try {
           exCommands[commandName](cm, params2);
-          if ((!command2 || !command2.possiblyAsync) && params2.callback) {
+          if ((!command3 || !command3.possiblyAsync) && params2.callback) {
             params2.callback();
           }
         } catch (e) {
@@ -29453,12 +29453,12 @@ ${reason}`);
        * @param {import("./types").exCommandArgs} params
        * @param {import("./types").exCommandDefinition} command
        */
-      parseCommandArgs_(inputStream, params2, command2) {
+      parseCommandArgs_(inputStream, params2, command3) {
         if (inputStream.eol()) {
           return;
         }
         params2.argString = inputStream.match(/.*/)?.[0];
-        var delim = command2.argDelimiter || /\s+/;
+        var delim = command3.argDelimiter || /\s+/;
         var args2 = trim(params2.argString || "").split(delim);
         if (args2.length && args2[0]) {
           params2.args = args2;
@@ -29471,9 +29471,9 @@ ${reason}`);
         for (var i2 = commandName.length; i2 > 0; i2--) {
           var prefix = commandName.substring(0, i2);
           if (this.commandMap_[prefix]) {
-            var command2 = this.commandMap_[prefix];
-            if (command2.name.indexOf(commandName) === 0) {
-              return command2;
+            var command3 = this.commandMap_[prefix];
+            if (command3.name.indexOf(commandName) === 0) {
+              return command3;
             }
           }
         }
@@ -29481,9 +29481,9 @@ ${reason}`);
       buildCommandMap_() {
         this.commandMap_ = {};
         for (var i2 = 0; i2 < defaultExCommandMap.length; i2++) {
-          var command2 = defaultExCommandMap[i2];
-          var key = command2.shortName || command2.name;
-          this.commandMap_[key] = command2;
+          var command3 = defaultExCommandMap[i2];
+          var key = command3.shortName || command3.name;
+          this.commandMap_[key] = command3;
         }
       }
       /**@type {(lhs: string, rhs: string, ctx: string|void, noremap?: boolean) => void} */
@@ -29965,8 +29965,8 @@ ${reason}`);
               nextCommand();
               return;
             }
-            var command2 = lineNum + 1 + cmd2;
-            exCommandDispatcher.processCommand(cm, command2, {
+            var command3 = lineNum + 1 + cmd2;
+            exCommandDispatcher.processCommand(cm, command3, {
               callback: nextCommand
             });
           } else if (cm.releaseLineHandles) {
@@ -30348,9 +30348,9 @@ ${reason}`);
         logInsertModeChange(macroModeState);
       }
     }
-    function _mapCommand(command2) {
-      defaultKeymap2.unshift(command2);
-      if (command2.keys) addUsedKeys(command2.keys);
+    function _mapCommand(command3) {
+      defaultKeymap2.unshift(command3);
+      if (command3.keys) addUsedKeys(command3.keys);
     }
     function addUsedKeys(keys3) {
       keys3.split(/(<(?:[CSMA]-)*\w+>|.)/i).forEach(function(part) {
@@ -30367,12 +30367,12 @@ ${reason}`);
       });
     }
     function mapCommand(keys3, type, name2, args2, extra) {
-      var command2 = { keys: keys3, type };
-      command2[type] = name2;
-      command2[type + "Args"] = args2;
+      var command3 = { keys: keys3, type };
+      command3[type] = name2;
+      command3[type + "Args"] = args2;
       for (var key in extra)
-        command2[key] = extra[key];
-      _mapCommand(command2);
+        command3[key] = extra[key];
+      _mapCommand(command3);
     }
     defineOption("insertModeEscKeysTimeout", 200, "number");
     function executeMacroRegister(cm, vim2, macroModeState, registerName) {
@@ -34171,13 +34171,13 @@ ${reason}`);
     };
     if (conf.placeholderDOM)
       return conf.placeholderDOM(view, onclick, prepared);
-    let element2 = document.createElement("span");
-    element2.textContent = conf.placeholderText;
-    element2.setAttribute("aria-label", state.phrase("folded code"));
-    element2.title = state.phrase("unfold");
-    element2.className = "cm-foldPlaceholder";
-    element2.onclick = onclick;
-    return element2;
+    let element3 = document.createElement("span");
+    element3.textContent = conf.placeholderText;
+    element3.setAttribute("aria-label", state.phrase("folded code"));
+    element3.title = state.phrase("unfold");
+    element3.className = "cm-foldPlaceholder";
+    element3.onclick = onclick;
+    return element3;
   }
   var foldWidget = /* @__PURE__ */ Decoration.replace({ widget: /* @__PURE__ */ new class extends WidgetType {
     toDOM(view) {
@@ -37673,7 +37673,7 @@ ${reason}`);
     virtualSelectionMode() {
       return !!this.virtualSelection;
     }
-    forEachSelection(command2) {
+    forEachSelection(command3) {
       var selection = this.cm6.state.selection;
       this.virtualSelection = EditorSelection.create(selection.ranges, selection.mainIndex);
       for (var i2 = 0; i2 < this.virtualSelection.ranges.length; i2++) {
@@ -37681,7 +37681,7 @@ ${reason}`);
         if (!range)
           continue;
         this.cm6.dispatch({ selection: EditorSelection.create([range]) });
-        command2();
+        command3();
         this.virtualSelection.ranges[i2] = this.cm6.state.selection.ranges[0];
       }
       this.cm6.dispatch({ selection: this.virtualSelection });
@@ -39237,9 +39237,9 @@ ${reason}`);
   function completionTooltip(stateField, applyCompletion2) {
     return (view) => new CompletionTooltip(view, stateField, applyCompletion2);
   }
-  function scrollIntoView2(container, element2) {
+  function scrollIntoView2(container, element3) {
     let parent = container.getBoundingClientRect();
-    let self = element2.getBoundingClientRect();
+    let self = element3.getBoundingClientRect();
     let scaleY = parent.height / container.offsetHeight;
     if (self.top < parent.top)
       container.scrollTop -= (parent.top - self.top) / scaleY;
@@ -41730,86 +41730,107 @@ ${reason}`);
     }
     return null;
   }
-  function typstSource(names) {
-    return (ctx) => {
-      const { state, pos } = ctx, line = state.doc.lineAt(pos), before = line.text.slice(0, pos - line.from);
-      let m = /(image|include|import|bibliography|read|csv|json|yaml|toml|xml|cbor|pdf)\s*\(?\s*"([^"\n]*)$/.exec(
-        before
+  var NAME = /^[\w.]*$/;
+  var WORD = /^[\w-]*$/;
+  var LABEL = /^[\w:.-]*$/;
+  function filePath({ before, pos, names }) {
+    const m = /(image|include|import|bibliography|read|csv|json|yaml|toml|xml|cbor|pdf)\s*\(?\s*"([^"\n]*)$/.exec(
+      before
+    );
+    if (!m) return;
+    const [, command3, typed] = m, { files, assets } = names(), all2 = command3 === "include" || command3 === "import" ? files : files.concat(assets);
+    return {
+      from: pos - typed.length,
+      options: all2.filter(PATH_KINDS[command3] || (() => true)).map((n) => ({ label: "/" + n, type: "file" })),
+      validFor: /^[\w .\/-]*$/
+    };
+  }
+  var inString = ({ before }) => (before.match(/"/g) || []).length % 2 === 1 ? false : void 0;
+  function reference({ before, pos, names }) {
+    const m = /@([\w:.-]*)$/.exec(before);
+    if (!m) return;
+    const { cites = [], labels = [] } = names();
+    const options = [
+      ...cites.map((c) => ({ label: c.key, type: "text", detail: c.detail || "citation", boost: 2 })),
+      ...labels.filter((x) => !cites.some((c) => c.key === x)).map((x) => ({ label: x, type: "constant", detail: "label" }))
+    ];
+    return options.length > 0 && { from: pos - m[1].length, options, validFor: LABEL };
+  }
+  function citation({ before, pos, names }) {
+    const m = /cite\(\s*<([\w:.-]*)$/.exec(before);
+    if (!m) return;
+    const options = (names().cites || []).map((c) => ({
+      label: c.key,
+      apply: c.key + ">",
+      type: "text",
+      detail: c.detail || "citation"
+    }));
+    return options.length > 0 && { from: pos - m[1].length, options, validFor: LABEL };
+  }
+  function element2({ before, pos }) {
+    const m = /#(?:set|show)\s+([\w.]*)$/.exec(before);
+    return m && { from: pos - m[1].length, options: ELEMENT_OPTS, validFor: NAME };
+  }
+  function command2({ before, pos }) {
+    const m = /#([\w.]*)$/.exec(before);
+    return m && { from: pos - m[1].length, options: HASH, validFor: NAME };
+  }
+  function parameterValue({ before, pos }) {
+    const m = /([\w-]+)\s*:\s*([\w.-]*)$/.exec(before);
+    if (!m || !VALUES[m[1]]) return;
+    return {
+      from: pos - m[2].length,
+      options: values(VALUES[m[1]], m[1]),
+      validFor: /^[\w.-]*$/
+    };
+  }
+  var callAt = ({ state, pos }, typed) => enclosingCall(state.sliceDoc(Math.max(0, pos - 3e3), pos - typed.length));
+  function secondAlignment(at) {
+    const m = /\+\s*([\w-]*)$/.exec(at.before);
+    if (!m) return;
+    const fits = /\b(align|alignment)\s*:[^,()]*\+\s*[\w-]*$/.test(at.before) || ["align", "place"].includes(callAt(at, m[1]));
+    if (!fits) return;
+    return { from: at.pos - m[1].length, options: values(ALIGN, "alignment"), validFor: WORD };
+  }
+  function parameter(at) {
+    const m = /[(,]\s*([\w-]*)$/.exec(at.before);
+    if (!m) return;
+    const call2 = callAt(at, m[1]);
+    if (!call2) return;
+    const alignments = values(ALIGN, "alignment"), alignFirst = call2 === "align" || call2 === "place", options = alignFirst ? [...alignments] : [];
+    for (const p of PARAMS[call2] || [])
+      options.push({ label: p, apply: p + ": ", type: "property", detail: call2 + " parameter" });
+    if (m[1] || at.explicit) {
+      if (!alignFirst) options.push(...alignments);
+      options.push(
+        ...values(COLOURS, "colour"),
+        ...values(["auto", "none", "true", "false"], "value")
       );
-      if (m) {
-        const { files, assets } = names(), ok = PATH_KINDS[m[1]] || (() => true);
-        const list = (m[1] === "include" || m[1] === "import" ? files : files.concat(assets)).filter(
-          ok
-        );
-        return {
-          from: pos - m[2].length,
-          options: list.map((n) => ({ label: "/" + n, type: "file" })),
-          validFor: /^[\w .\/-]*$/
-        };
-      }
-      if ((before.match(/"/g) || []).length % 2 === 1) return null;
-      m = /@([\w:.-]*)$/.exec(before);
-      if (m) {
-        const n = names(), cs = n.cites || [];
-        const opts = cs.map((c) => ({ label: c.key, type: "text", detail: c.detail || "citation", boost: 2 })).concat(
-          (n.labels || []).filter((x) => !cs.some((c) => c.key === x)).map((x) => ({ label: x, type: "constant", detail: "label" }))
-        );
-        if (!opts.length) return null;
-        return { from: pos - m[1].length, options: opts, validFor: /^[\w:.-]*$/ };
-      }
-      m = /cite\(\s*<([\w:.-]*)$/.exec(before);
-      if (m) {
-        const n = names(), cs = n.cites || [];
-        if (!cs.length) return null;
-        return {
-          from: pos - m[1].length,
-          options: cs.map((c) => ({
-            label: c.key,
-            apply: c.key + ">",
-            type: "text",
-            detail: c.detail || "citation"
-          })),
-          validFor: /^[\w:.-]*$/
-        };
-      }
-      m = /#(?:set|show)\s+([\w.]*)$/.exec(before);
-      if (m) return { from: pos - m[1].length, options: ELEMENT_OPTS, validFor: /^[\w.]*$/ };
-      m = /#([\w.]*)$/.exec(before);
-      if (m) return { from: pos - m[1].length, options: HASH, validFor: /^[\w.]*$/ };
-      m = /([\w-]+)\s*:\s*([\w.-]*)$/.exec(before);
-      if (m && VALUES[m[1]])
-        return {
-          from: pos - m[2].length,
-          options: values(VALUES[m[1]], m[1]),
-          validFor: /^[\w.-]*$/
-        };
-      m = /\+\s*([\w-]*)$/.exec(before);
-      if (m) {
-        const call2 = enclosingCall(state.sliceDoc(Math.max(0, pos - 3e3), pos - m[1].length) + "");
-        if (/\b(align|alignment)\s*:[^,()]*\+\s*[\w-]*$/.test(before) || call2 === "align" || call2 === "place")
-          return {
-            from: pos - m[1].length,
-            options: values(ALIGN, "alignment"),
-            validFor: /^[\w-]*$/
-          };
-      }
-      m = /[(,]\s*([\w-]*)$/.exec(before);
-      if (m) {
-        const call2 = enclosingCall(state.sliceDoc(Math.max(0, pos - 3e3), pos - m[1].length) + ""), params2 = call2 && PARAMS[call2], typing = m[1].length > 0 || ctx.explicit;
-        let list = (params2 || []).map((p) => ({
-          label: p,
-          apply: p + ": ",
-          type: "property",
-          detail: call2 + " parameter"
-        }));
-        if (call2 === "align" || call2 === "place") list = values(ALIGN, "alignment").concat(list);
-        if (call2 && typing)
-          list = list.concat(call2 === "align" ? [] : values(ALIGN, "alignment")).concat(values(COLOURS, "colour")).concat(values(["auto", "none", "true", "false"], "value"));
-        if (list.length) return { from: pos - m[1].length, options: list, validFor: /^[\w-]*$/ };
-      }
-      if (ctx.explicit) {
-        const w = ctx.matchBefore(/[\w.]*/);
-        if (w) return { from: w.from, options: HASH, validFor: /^[\w.]*$/ };
+    }
+    return options.length ? { from: at.pos - m[1].length, options, validFor: WORD } : void 0;
+  }
+  function askedFor({ before, pos, explicit }) {
+    return explicit ? { from: pos - /[\w.]*$/.exec(before)[0].length, options: HASH, validFor: NAME } : void 0;
+  }
+  var SITUATIONS = [
+    filePath,
+    inString,
+    reference,
+    citation,
+    element2,
+    command2,
+    parameterValue,
+    secondAlignment,
+    parameter,
+    askedFor
+  ];
+  function typstSource(names) {
+    return ({ state, pos, explicit }) => {
+      const line = state.doc.lineAt(pos), at = { before: line.text.slice(0, pos - line.from), pos, state, explicit, names };
+      for (const look of SITUATIONS) {
+        const found = look(at);
+        if (found) return found;
+        if (found === false) return null;
       }
       return null;
     };
@@ -42042,25 +42063,24 @@ responsability responsibility|rythm rhythm|scedule schedule|sieze seize|similiar
 speach speech|strenght strength|supercede supersede|tendancy tendency|therefor therefore
 threshhold threshold|tounge tongue|unforseen unforeseen|unfortunatly unfortunately
 usefull useful|vaccuum vacuum|vegtable vegetable|vehical vehicle|visable visible
-wellcome welcome|wich which|withold withhold|dont don't|cant can't|wont won't|doesnt doesn't
+wellcome welcome|withold withhold|dont don't|cant can't|wont won't|doesnt doesn't
 isnt isn't|arent aren't|wasnt wasn't|werent weren't|didnt didn't|couldnt couldn't
 shouldnt shouldn't|wouldnt wouldn't|hasnt hasn't|havent haven't|hadnt hadn't|thats that's
-theres there's|youre you're|theyre they're|ive I've|ill_ I'll|i I|i'm I'm|i'll I'll|i've I've
+theres there's|youre you're|theyre they're|ive I've|i I|i'm I'm|i'll I'll|i've I've
 i'd I'd
 `;
   var DA = `
 paa p\xE5|saa s\xE5|naar n\xE5r|gaar g\xE5r|faar f\xE5r|baade b\xE5de|ogsaa ogs\xE5|saadan s\xE5dan|saadanne s\xE5danne
-vaere v\xE6re|vaerdi v\xE6rdi|vaerdier v\xE6rdier|forskellig forskellig|mulighed mulighed
-hvorfor hvorfor|eksemple eksempel|oevrige \xF8vrige|stoerre st\xF8rre|stoerrelse st\xF8rrelse
+vaere v\xE6re|vaerdi v\xE6rdi|vaerdier v\xE6rdier
+eksemple eksempel|oevrige \xF8vrige|stoerre st\xF8rre|stoerrelse st\xF8rrelse
 foerst f\xF8rst|maaske m\xE5ske|maade m\xE5de|maaneder m\xE5neder|aarsag \xE5rsag|aar \xE5r
-gennemsnitlig gennemsnitlig
 `;
   var mk = (s) => {
     const m = /* @__PURE__ */ new Map();
     for (const p of s.split(/[|\n]/)) {
       const [a, ...rest] = p.trim().split(" ");
       const b = rest.join(" ");
-      if (a && b && a !== b && !a.endsWith("_")) m.set(a, b);
+      if (a && b) m.set(a, b);
     }
     return m;
   };
@@ -42220,7 +42240,7 @@ gennemsnitlig gennemsnitlig
       if (pc && /[\\@#<\/.:]/.test(pc) && pc !== ".") continue;
       if (pc === "." && /\p{L}/u.test(text2[from2 - 2] || "")) continue;
       if (nc === "." && /\p{L}/u.test(text2[to + 1] || "")) continue;
-      if (nc === "(" || nc === "\u2019" && false) continue;
+      if (nc === "(") continue;
       if (!(allCaps && allCaps(from2)) && w[0] !== w[0].toLowerCase()) {
         let k = from2 - 1;
         while (k >= 0 && /[\s*_"'(\[=\-“„»«]/.test(text2[k])) k--;
@@ -42284,15 +42304,16 @@ gennemsnitlig gennemsnitlig
   }
   async function showMenu(view, hit, x, y, opts) {
     closeMenu();
-    const menu = document.createElement("div");
-    menu.className = "spmenu";
-    menu.setAttribute("role", "menu");
-    const item = (label, fn2, cls) => {
-      const b = document.createElement("button");
+    const el = (tag, cls, text2 = "") => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      e.textContent = text2;
+      return e;
+    };
+    const item = (label, fn2, cls = "") => {
+      const b = el("button", "spi" + cls, label);
       b.type = "button";
       b.setAttribute("role", "menuitem");
-      b.className = "spi" + (cls ? " " + cls : "");
-      b.textContent = label;
       b.onclick = () => {
         closeMenu();
         fn2();
@@ -42300,26 +42321,16 @@ gennemsnitlig gennemsnitlig
       };
       return b;
     };
-    const hd = document.createElement("div");
-    hd.className = "sph";
-    hd.textContent = hit.word;
-    menu.appendChild(hd);
-    const sg = document.createElement("div");
-    sg.className = "spl";
-    sg.textContent = "Looking for suggestions\u2026";
-    menu.appendChild(sg);
-    const foot = document.createElement("div");
-    foot.className = "spf";
-    foot.appendChild(
-      item("Add \u201C" + hit.word + "\u201D to my dictionary", () => spellAdd(view, hit.word, opts))
-    );
-    foot.appendChild(
+    const menu = el("div", "spmenu"), suggestions = el("div", "spl", "Looking for suggestions\u2026"), foot = el("div", "spf");
+    menu.setAttribute("role", "menu");
+    foot.append(
+      item("Add \u201C" + hit.word + "\u201D to my dictionary", () => spellAdd(view, hit.word, opts)),
       item("Ignore", () => {
         ignored.add(hit.word);
         view.dispatch({ effects: kick.of(null) });
       })
     );
-    menu.appendChild(foot);
+    menu.append(el("div", "sph", hit.word), suggestions, foot);
     document.body.appendChild(menu);
     const place = () => {
       const r = menu.getBoundingClientRect();
@@ -42327,62 +42338,70 @@ gennemsnitlig gennemsnitlig
       menu.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + "px";
     };
     place();
-    const off2 = () => {
-      document.removeEventListener("mousedown", away, true);
-      document.removeEventListener("keydown", key, true);
-      removeEventListener("scroll", closeMenu, true);
-      removeEventListener("resize", closeMenu);
-    };
-    const away = (e) => {
-      if (!menu.contains(e.target)) closeMenu();
-    }, key = (e) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        closeMenu();
-        view.focus();
-      }
-    };
-    menu._off = off2;
-    document.addEventListener("mousedown", away, true);
-    document.addEventListener("keydown", key, true);
-    addEventListener("scroll", closeMenu, true);
-    addEventListener("resize", closeMenu);
+    closeWhenDone(menu, view);
     let list = [];
     try {
       list = (await call({ t: "suggest", word: hit.word, lang: hit.lang })).list || [];
     } catch {
     }
     if (!menu.isConnected) return;
-    sg.textContent = "";
-    sg.className = "spl";
+    suggestions.textContent = "";
     if (!list.length) {
-      sg.textContent = "No suggestions";
-      sg.classList.add("none");
-    } else if (view.state.readOnly) {
-      sg.textContent = list.join(", ");
-    } else
-      for (const s of list)
-        sg.appendChild(
-          item(
-            s,
-            () => {
-              const cur2 = view.state.field(badField).list.find(
-                (r) => r.word === hit.word && r.from <= hit.from + 1 && r.to >= hit.to - 1
-              );
-              const f = cur2 ? cur2.from : hit.from, t2 = cur2 ? cur2.to : hit.to;
-              view.dispatch({
-                changes: { from: f, to: t2, insert: s },
-                selection: { anchor: f + s.length },
-                userEvent: "input.complete"
-              });
-              view.focus();
-            },
-            "spsug"
-          )
-        );
+      suggestions.textContent = "No suggestions";
+      suggestions.classList.add("none");
+    } else if (view.state.readOnly) suggestions.textContent = list.join(", ");
+    else
+      for (const word2 of list)
+        suggestions.append(item(word2, () => replaceWord(view, hit, word2), " spsug"));
     place();
     const first = menu.querySelector(".spsug") || menu.querySelector(".spi");
     if (first) first.focus();
+  }
+  function closeWhenDone(menu, view) {
+    const away = (e) => {
+      if (!menu.contains(e.target)) closeMenu();
+    }, key = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      closeMenu();
+      view.focus();
+    };
+    document.addEventListener("mousedown", away, true);
+    document.addEventListener("keydown", key, true);
+    addEventListener("scroll", closeMenu, true);
+    addEventListener("resize", closeMenu);
+    menu._off = () => {
+      document.removeEventListener("mousedown", away, true);
+      document.removeEventListener("keydown", key, true);
+      removeEventListener("scroll", closeMenu, true);
+      removeEventListener("resize", closeMenu);
+    };
+  }
+  function replaceWord(view, hit, word2) {
+    const { from: from2, to } = view.state.field(badField).list.find((r) => r.word === hit.word && r.from <= hit.from + 1 && r.to >= hit.to - 1) || hit;
+    view.dispatch({
+      changes: { from: from2, to, insert: word2 },
+      selection: { anchor: from2 + word2.length },
+      userEvent: "input.complete"
+    });
+  }
+  async function lookUp(lang, words, personal) {
+    if (!cache.has(lang)) cache.set(lang, /* @__PURE__ */ new Map());
+    const known = cache.get(lang), need = [...new Set(words)].filter((w) => !known.has(w) && !isPersonal(w, personal));
+    for (let i2 = 0; i2 < need.length; i2 += 1500) {
+      const some2 = need.slice(i2, i2 + 1500), bad = new Set((await call({ t: "check", lang, words: some2 })).bad);
+      for (const w of some2) known.set(w, bad.has(w));
+    }
+  }
+  var isPersonal = (word2, personal) => personal.has(word2) || personal.has(word2.toLowerCase());
+  function languagesIn(text2, base2) {
+    const changes = [];
+    for (const m of text2.matchAll(/#set\s+text\s*\([^)]*?\blang\s*:\s*"([^"]+)"/g))
+      changes.unshift({ pos: m.index, lang: dictFor(m[1]) || "" });
+    return (pos) => {
+      const last3 = changes.find((c) => c.pos <= pos);
+      return last3 ? last3.lang : base2;
+    };
   }
   function spellExt(opts) {
     const plugin = ViewPlugin.fromClass(
@@ -42405,85 +42424,43 @@ gennemsnitlig gennemsnitlig
           this.dead = true;
           clearTimeout(this.t);
         }
+        // underlines these words (and no others)
+        show(list) {
+          this.view.dispatch({ effects: setBad.of(list) });
+        }
         async run() {
-          const view = this.view;
+          const { view } = this;
           if (this.dead) return;
-          const clear = () => {
-            if (view.state.field(badField).list.length) view.dispatch({ effects: setBad.of([]) });
-          };
-          if (!opts.enabled()) {
-            clear();
+          const { doc: doc3 } = view.state;
+          if (!opts.enabled() || doc3.length > 3e5) {
+            if (view.state.field(badField).list.length) this.show([]);
             return;
           }
-          const doc3 = view.state.doc;
-          if (doc3.length > 3e5) {
-            clear();
-            return;
+          const text2 = doc3.toString(), base2 = langsFor(opts.lang && opts.lang(), text2).join("+"), langAt = languagesIn(text2, base2), personal = opts.personal ? opts.personal() : /* @__PURE__ */ new Set(), byLang = /* @__PURE__ */ new Map();
+          const isGerman = (pos) => langAt(pos).split("+").includes("de");
+          for (const t2 of tokens(text2, view.state.field(proseField).ranges, isGerman)) {
+            const lang = langAt(t2.from);
+            if (!lang) continue;
+            if (!byLang.has(lang)) byLang.set(lang, []);
+            byLang.get(lang).push({ ...t2, lang });
           }
-          const text2 = doc3.toString(), base2 = langsFor(opts.lang && opts.lang(), text2).join("+");
-          const marks2 = [];
-          {
-            const re = /#set\s+text\s*\([^)]*?\blang\s*:\s*"([^"]+)"/g;
-            let m;
-            while (m = re.exec(text2)) marks2.push({ pos: m.index, lang: dictFor(m[1]) || "" });
-          }
-          const langAt = (pos) => {
-            let l = base2;
-            for (const k of marks2) {
-              if (k.pos > pos) break;
-              l = k.lang;
-            }
-            return l;
-          };
-          if (!base2 && !marks2.length) {
-            clear();
-            return;
-          }
-          const toks = tokens(
-            text2,
-            view.state.field(proseField).ranges,
-            (pos) => langAt(pos).split("+").includes("de")
-          ), personal = opts.personal ? opts.personal() : /* @__PURE__ */ new Set();
-          const groups = /* @__PURE__ */ new Map();
-          for (const t2 of toks) {
-            if (t2.word.includes("-")) continue;
-            const l = langAt(t2.from);
-            if (!l) continue;
-            t2.lang = l;
-            if (!groups.has(l)) groups.set(l, []);
-            groups.get(l).push(t2);
-          }
-          const parts = [];
           try {
-            for (const [lang, list2] of groups) {
-              let c = cache.get(lang);
-              if (!c) {
-                c = /* @__PURE__ */ new Map();
-                cache.set(lang, c);
-              }
-              const need = [...new Set(list2.map((t2) => t2.word))].filter(
-                (w) => !c.has(w) && !personal.has(w) && !personal.has(w.toLowerCase())
+            for (const [lang, list] of byLang)
+              await lookUp(
+                lang,
+                list.map((t2) => t2.word),
+                personal
               );
-              for (let i2 = 0; i2 < need.length; i2 += 1500) {
-                const batch = need.slice(i2, i2 + 1500), r = await call({ t: "check", lang, words: batch }), bad = new Set(r.bad);
-                for (const w of batch) c.set(w, bad.has(w));
-              }
-              for (const t2 of list2) parts.push(t2);
-            }
           } catch (e) {
             if (opts.onError) opts.onError(String(e && e.message || e));
             return;
           }
           if (this.dead) return;
-          if (view.state.doc !== doc3) {
-            this.schedule(120);
-            return;
-          }
-          const list = parts.filter(
-            (t2) => cache.get(t2.lang).get(t2.word) && !ignored.has(t2.word) && !personal.has(t2.word) && !personal.has(t2.word.toLowerCase())
-          ).map((t2) => ({ from: t2.from, to: t2.to, word: t2.word, lang: t2.lang }));
-          view.dispatch({ effects: setBad.of(list) });
-          if (opts.onStatus) opts.onStatus(list.length, base2);
+          if (view.state.doc !== doc3) return this.schedule(120);
+          const isBad = (t2) => cache.get(t2.lang).get(t2.word) && !ignored.has(t2.word) && !isPersonal(t2.word, personal);
+          const bad = [...byLang.values()].flat().filter(isBad);
+          this.show(bad);
+          if (opts.onStatus) opts.onStatus(bad.length, base2);
         }
       }
     );
@@ -42506,7 +42483,7 @@ gennemsnitlig gennemsnitlig
   }
 
   // collab-entry.js
-  var LABEL = /^<[\w:.-]+>/;
+  var LABEL2 = /^<[\w:.-]+>/;
   var REF = /^@[\w:.-]*\w/;
   var typst = StreamLanguage.define({
     startState: () => ({ head: false, block: 0 }),
@@ -42525,7 +42502,7 @@ gennemsnitlig gennemsnitlig
         st.head = true;
         return "heading";
       }
-      if (s.match(LABEL)) return "labelName";
+      if (s.match(LABEL2)) return "labelName";
       if ((s.pos === 0 || !/\w/.test(s.string[s.pos - 1])) && s.match(REF)) return "labelName";
       if (st.head) {
         if (!s.match(/^[^<@]+/)) s.next();
@@ -42614,6 +42591,9 @@ gennemsnitlig gennemsnitlig
     ".cm-activeLine,.cm-activeLineGutter": { backgroundColor: "rgba(128,128,160,.12)" },
     "&.cm-focused": { outline: "none" },
     ".cm-cursor": { borderLeftColor: "var(--text)" },
+    // The editor asks for "size style" here. "style" makes the browser lay out the whole page again
+    // when the layer goes, as it does each time you open another file: slow next to a long preview.
+    ".cm-layer": { contain: "size !important" },
     // (the blinking: see cursorBlink)
     ".cm-cursorLayer": { animation: "none !important" },
     "&.cm-focused .cm-cursorLayer": { animation: "aau-blink 1.2s steps(1) infinite !important" },

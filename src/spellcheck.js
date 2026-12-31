@@ -55,7 +55,8 @@ export function dictFor(code) {
     return 'nb';
   if (c.startsWith('fr')) return 'fr';
   if (c.startsWith('es')) return 'es';
-  return null; // Swedish and others: no reliable dictionary, so no checking rather than false alarms
+  // Swedish and others: no reliable dictionary, so no checking rather than false alarms
+  return null;
 }
 const STOP = {
   en:
@@ -100,7 +101,8 @@ const STOPSETS = Object.fromEntries(
 // there is no usable dictionary.
 export function guessLangs(text) {
   const r = guessLangs0(text);
-  return r.includes('en') && !r.includes('en-gb') ? [...r, 'en-gb'] : r; // English with no region set: both US and UK spellings are fine
+  // English with no region set: both US and UK spellings are fine
+  return r.includes('en') && !r.includes('en-gb') ? [...r, 'en-gb'] : r;
 }
 function guessLangs0(text) {
   const words = (
@@ -125,7 +127,8 @@ function guessLangs0(text) {
     .filter(Boolean);
 }
 export function langsFor(explicit, text) {
-  if (explicit) return [dictFor(explicit)].filter(Boolean); // a language the document or the settings name always wins
+  // a language the document or the settings name always wins
+  if (explicit) return [dictFor(explicit)].filter(Boolean);
   return guessLangs(text);
 }
 
@@ -150,7 +153,7 @@ function tokens(text, ranges, allCaps) {
     if (pc && /[\\@#<\/.:]/.test(pc) && pc !== '.') continue;
     if (pc === '.' && /\p{L}/u.test(text[from - 2] || '')) continue;
     if (nc === '.' && /\p{L}/u.test(text[to + 1] || '')) continue; // file.name, a.b
-    if (nc === '(' || (nc === '’' && false)) continue;
+    if (nc === '(') continue; // a call
     if (!(allCaps && allCaps(from)) && w[0] !== w[0].toLowerCase()) {
       // names: only check at the start of a sentence (German capitalises every noun, so there they
       // are all checked)
@@ -219,17 +222,19 @@ function closeMenu() {
     m.remove();
   }
 }
+// The menu on a misspelled word (`hit`, from badField): suggestions, and adding or ignoring it.
 async function showMenu(view, hit, x, y, opts) {
   closeMenu();
-  const menu = document.createElement('div');
-  menu.className = 'spmenu';
-  menu.setAttribute('role', 'menu');
-  const item = (label, fn, cls) => {
-    const b = document.createElement('button');
+  const el = (tag, cls, text = '') => {
+    const e = document.createElement(tag);
+    e.className = cls;
+    e.textContent = text;
+    return e;
+  };
+  const item = (label, fn, cls = '') => {
+    const b = el('button', 'spi' + cls, label);
     b.type = 'button';
     b.setAttribute('role', 'menuitem');
-    b.className = 'spi' + (cls ? ' ' + cls : '');
-    b.textContent = label;
     b.onclick = () => {
       closeMenu();
       fn();
@@ -237,26 +242,18 @@ async function showMenu(view, hit, x, y, opts) {
     };
     return b;
   };
-  const hd = document.createElement('div');
-  hd.className = 'sph';
-  hd.textContent = hit.word;
-  menu.appendChild(hd);
-  const sg = document.createElement('div');
-  sg.className = 'spl';
-  sg.textContent = 'Looking for suggestions…';
-  menu.appendChild(sg);
-  const foot = document.createElement('div');
-  foot.className = 'spf';
-  foot.appendChild(
+  const menu = el('div', 'spmenu'),
+    suggestions = el('div', 'spl', 'Looking for suggestions…'),
+    foot = el('div', 'spf');
+  menu.setAttribute('role', 'menu');
+  foot.append(
     item('Add “' + hit.word + '” to my dictionary', () => spellAdd(view, hit.word, opts)),
-  );
-  foot.appendChild(
     item('Ignore', () => {
       ignored.add(hit.word);
       view.dispatch({ effects: kick.of(null) });
     }),
   );
-  menu.appendChild(foot);
+  menu.append(el('div', 'sph', hit.word), suggestions, foot);
   document.body.appendChild(menu);
   const place = () => {
     const r = menu.getBoundingClientRect();
@@ -264,65 +261,83 @@ async function showMenu(view, hit, x, y, opts) {
     menu.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + 'px';
   };
   place();
-  const off = () => {
-    document.removeEventListener('mousedown', away, true);
-    document.removeEventListener('keydown', key, true);
-    removeEventListener('scroll', closeMenu, true);
-    removeEventListener('resize', closeMenu);
-  };
-  const away = (e) => {
-      if (!menu.contains(e.target)) closeMenu();
-    },
-    key = (e) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        closeMenu();
-        view.focus();
-      }
-    };
-  menu._off = off;
-  document.addEventListener('mousedown', away, true);
-  document.addEventListener('keydown', key, true);
-  addEventListener('scroll', closeMenu, true);
-  addEventListener('resize', closeMenu);
+  closeWhenDone(menu, view);
+
   let list = [];
   try {
     list = (await call({ t: 'suggest', word: hit.word, lang: hit.lang })).list || [];
   } catch {}
   if (!menu.isConnected) return;
-  sg.textContent = '';
-  sg.className = 'spl';
+  suggestions.textContent = '';
   if (!list.length) {
-    sg.textContent = 'No suggestions';
-    sg.classList.add('none');
-  } else if (view.state.readOnly) {
-    sg.textContent = list.join(', ');
-  } else
-    for (const s of list)
-      sg.appendChild(
-        item(
-          s,
-          () => {
-            const cur = view.state
-              .field(badField)
-              .list.find(
-                (r) => r.word === hit.word && r.from <= hit.from + 1 && r.to >= hit.to - 1,
-              );
-            const f = cur ? cur.from : hit.from,
-              t = cur ? cur.to : hit.to;
-            view.dispatch({
-              changes: { from: f, to: t, insert: s },
-              selection: { anchor: f + s.length },
-              userEvent: 'input.complete',
-            });
-            view.focus();
-          },
-          'spsug',
-        ),
-      );
+    suggestions.textContent = 'No suggestions';
+    suggestions.classList.add('none');
+  } else if (view.state.readOnly) suggestions.textContent = list.join(', ');
+  else
+    for (const word of list)
+      suggestions.append(item(word, () => replaceWord(view, hit, word), ' spsug'));
   place();
   const first = menu.querySelector('.spsug') || menu.querySelector('.spi');
   if (first) first.focus();
+}
+// closes the menu with Escape, a click beside it, or when the page moves
+function closeWhenDone(menu, view) {
+  const away = (e) => {
+      if (!menu.contains(e.target)) closeMenu();
+    },
+    key = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      closeMenu();
+      view.focus();
+    };
+  document.addEventListener('mousedown', away, true);
+  document.addEventListener('keydown', key, true);
+  addEventListener('scroll', closeMenu, true);
+  addEventListener('resize', closeMenu);
+  menu._off = () => {
+    document.removeEventListener('mousedown', away, true);
+    document.removeEventListener('keydown', key, true);
+    removeEventListener('scroll', closeMenu, true);
+    removeEventListener('resize', closeMenu);
+  };
+}
+function replaceWord(view, hit, word) {
+  // it can have moved a little while the menu was open
+  const { from, to } =
+    view.state
+      .field(badField)
+      .list.find((r) => r.word === hit.word && r.from <= hit.from + 1 && r.to >= hit.to - 1) || hit;
+  view.dispatch({
+    changes: { from, to, insert: word },
+    selection: { anchor: from + word.length },
+    userEvent: 'input.complete',
+  });
+}
+
+// Asks the worker about the words of one language it has not been asked about before. The answers
+// are kept in `cache`.
+async function lookUp(lang, words, personal) {
+  if (!cache.has(lang)) cache.set(lang, new Map());
+  const known = cache.get(lang),
+    need = [...new Set(words)].filter((w) => !known.has(w) && !isPersonal(w, personal));
+  for (let i = 0; i < need.length; i += 1500) {
+    const some = need.slice(i, i + 1500),
+      bad = new Set((await call({ t: 'check', lang, words: some })).bad);
+    for (const w of some) known.set(w, bad.has(w));
+  }
+}
+const isPersonal = (word, personal) => personal.has(word) || personal.has(word.toLowerCase());
+// #set text(lang: "xx") changes the language from that point on, so a stretch in another language
+// is checked with its own dictionary. → pos => the dictionaries there ("en+en-gb"), '' for none
+function languagesIn(text, base) {
+  const changes = []; // the last one first
+  for (const m of text.matchAll(/#set\s+text\s*\([^)]*?\blang\s*:\s*"([^"]+)"/g))
+    changes.unshift({ pos: m.index, lang: dictFor(m[1]) || '' });
+  return (pos) => {
+    const last = changes.find((c) => c.pos <= pos);
+    return last ? last.lang : base;
+  };
 }
 
 export function spellExt(opts) {
@@ -346,95 +361,48 @@ export function spellExt(opts) {
         this.dead = true;
         clearTimeout(this.t);
       }
+      // underlines these words (and no others)
+      show(list) {
+        this.view.dispatch({ effects: setBad.of(list) });
+      }
       async run() {
-        const view = this.view;
+        const { view } = this;
         if (this.dead) return;
-        const clear = () => {
-          if (view.state.field(badField).list.length) view.dispatch({ effects: setBad.of([]) });
-        };
-        if (!opts.enabled()) {
-          clear();
-          return;
-        }
-        const doc = view.state.doc;
-        if (doc.length > 300000) {
-          clear();
+        const { doc } = view.state;
+        if (!opts.enabled() || doc.length > 300000) {
+          if (view.state.field(badField).list.length) this.show([]);
           return;
         }
         const text = doc.toString(),
-          base = langsFor(opts.lang && opts.lang(), text).join('+');
-        // #set text(lang: "xx") changes the language from that point on, so a stretch in another
-        // language is checked with its own dictionary
-        const marks = [];
-        {
-          const re = /#set\s+text\s*\([^)]*?\blang\s*:\s*"([^"]+)"/g;
-          let m;
-          while ((m = re.exec(text))) marks.push({ pos: m.index, lang: dictFor(m[1]) || '' });
+          base = langsFor(opts.lang && opts.lang(), text).join('+'),
+          langAt = languagesIn(text, base),
+          personal = opts.personal ? opts.personal() : new Set(),
+          byLang = new Map(); // language → its words, as [{ from, to, word, lang }]
+        const isGerman = (pos) => langAt(pos).split('+').includes('de');
+        for (const t of tokens(text, view.state.field(proseField).ranges, isGerman)) {
+          const lang = langAt(t.from);
+          if (!lang) continue;
+          if (!byLang.has(lang)) byLang.set(lang, []);
+          byLang.get(lang).push({ ...t, lang });
         }
-        const langAt = (pos) => {
-          let l = base;
-          for (const k of marks) {
-            if (k.pos > pos) break;
-            l = k.lang;
-          }
-          return l;
-        };
-        if (!base && !marks.length) {
-          clear();
-          return;
-        }
-        const toks = tokens(text, view.state.field(proseField).ranges, (pos) =>
-            langAt(pos).split('+').includes('de'),
-          ),
-          personal = opts.personal ? opts.personal() : new Set();
-        const groups = new Map();
-        for (const t of toks) {
-          if (t.word.includes('-')) continue;
-          const l = langAt(t.from);
-          if (!l) continue;
-          t.lang = l;
-          if (!groups.has(l)) groups.set(l, []);
-          groups.get(l).push(t);
-        }
-        const parts = [];
         try {
-          for (const [lang, list] of groups) {
-            let c = cache.get(lang);
-            if (!c) {
-              c = new Map();
-              cache.set(lang, c);
-            }
-            const need = [...new Set(list.map((t) => t.word))].filter(
-              (w) => !c.has(w) && !personal.has(w) && !personal.has(w.toLowerCase()),
+          for (const [lang, list] of byLang)
+            await lookUp(
+              lang,
+              list.map((t) => t.word),
+              personal,
             );
-            for (let i = 0; i < need.length; i += 1500) {
-              const batch = need.slice(i, i + 1500),
-                r = await call({ t: 'check', lang, words: batch }),
-                bad = new Set(r.bad);
-              for (const w of batch) c.set(w, bad.has(w));
-            }
-            for (const t of list) parts.push(t);
-          }
         } catch (e) {
           if (opts.onError) opts.onError(String((e && e.message) || e));
           return;
         }
         if (this.dead) return;
-        if (view.state.doc !== doc) {
-          this.schedule(120);
-          return;
-        }
-        const list = parts
-          .filter(
-            (t) =>
-              cache.get(t.lang).get(t.word) &&
-              !ignored.has(t.word) &&
-              !personal.has(t.word) &&
-              !personal.has(t.word.toLowerCase()),
-          )
-          .map((t) => ({ from: t.from, to: t.to, word: t.word, lang: t.lang }));
-        view.dispatch({ effects: setBad.of(list) });
-        if (opts.onStatus) opts.onStatus(list.length, base);
+        if (view.state.doc !== doc) return this.schedule(120); // it changed while we waited
+        const isBad = (t) =>
+          cache.get(t.lang).get(t.word) && !ignored.has(t.word) && !isPersonal(t.word, personal);
+        const bad = [...byLang.values()].flat().filter(isBad);
+        this.show(bad);
+        if (opts.onStatus) opts.onStatus(bad.length, base);
       }
     },
   );

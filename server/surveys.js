@@ -254,7 +254,8 @@ function svPublic(req, res, token, j) {
       return send(res, 429, {
         error: 'Too many answers were sent just now. Try again in a little while.',
       });
-    if (j.w) return send(res, 200, { ok: true }); // hidden field that only a bot fills in: act as if it worked
+    // hidden field that only a bot fills in: act as if it worked
+    if (j.w) return send(res, 200, { ok: true });
     if (!os.open) return send(res, 403, { error: os.why, closed: true });
     if (def.sv.login) {
       if (!me)

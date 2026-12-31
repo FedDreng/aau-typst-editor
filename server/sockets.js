@@ -89,7 +89,6 @@ server.on('upgrade', (req, sock, head) => {
   const m = /^\/ws\/([A-Za-z0-9]{4,16})$/.exec(u.pathname);
   if (!m) return bail(404, 'Not Found');
   if (!originOk(req)) return bail(403, 'Forbidden');
-  if (limited('wsc:' + clientIp(req), 300, 60000)) return bail(429, 'Too Many Requests');
   // the login token travels in the WebSocket "subprotocol" header (never in the address, so it does
   // not end up in logs)
   const protos = String(req.headers['sec-websocket-protocol'] || '')
@@ -97,6 +96,10 @@ server.on('upgrade', (req, sock, head) => {
     .map((x) => x.trim())
     .filter(Boolean);
   const me = protos[0] === 'aau.v1' && protos[1] ? userOf(protos[1]) : null;
+  // Counted per person: a whole campus can share one address, and after a restart everybody comes
+  // back at the same time.
+  if (limited('wsc:' + (me ? me.email : clientIp(req)), 300, 60000))
+    return bail(429, 'Too Many Requests');
   if (!me) return bail(401, 'Unauthorized');
   let d, edit;
   try {

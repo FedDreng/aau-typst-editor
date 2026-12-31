@@ -6,34 +6,64 @@
 const spStatuses = ['', 'Idea', 'Draft', 'Revising', 'Done'];
 const spStatusOpts = spStatuses.map((x) => ({ v: x, t: x || 'None' }));
 const spReEsc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const spViewHtml = () => `<div class="spbar">
-    <span class="spvn" id="spvn"></span>
-    <span class="spsep sp-w"></span>
-    <button type="button" class="spelb" id="spel" data-sp="type" title="What the current paragraph is (Ctrl/Cmd+Shift+E)" aria-haspopup="menu"><span id="spelt">Action</span>${wsIc('sel', 14)}</button>
-    <span class="spsep sp-w"></span>
-    <button class="spib" data-sp="b" title="Bold (Ctrl/Cmd+B)" aria-label="Bold">${wsIc('bold', 18)}</button>
-    <button class="spib" data-sp="i" title="Italic (Ctrl/Cmd+I)" aria-label="Italic">${wsIc('ital', 18)}</button>
-    <button class="spib" data-sp="u" title="Underline (Ctrl/Cmd+U)" aria-label="Underline">${wsIc('undl', 18)}</button>
-    <button class="spib" id="sphl" data-sp="hl" title="Highlight (Ctrl/Cmd+Shift+H)" aria-label="Highlight" aria-haspopup="menu">${wsIc('mark', 18)}</button>
-    <span class="spsep sp-w"></span>
-    <button class="spib txt" data-sp="scene" title="Start a new scene after this one">${wsIc('sceneadd', 18)}<span>Scene</span></button>
-    <button class="spib txt" data-sp="dual" title="Dual dialogue: show this speech side by side with the one before it">${wsIc('dual', 18)}<span>Dual</span></button>
-    <span class="spgrow"></span>
-    <button class="spib" data-sp="info" title="Summary, status and number of this scene" aria-label="Scene info">${wsIc('info', 18)}</button>
-    <span class="spsep"></span>
-    <button class="spib" data-sp="undo" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">${wsIc('undo', 18)}</button>
-    <button class="spib" data-sp="redo" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">${wsIc('redo', 18)}</button>
-    <span class="spsep"></span>
-    <button class="spib" data-sp="raw" title="See and edit the .final file as text" aria-label="Text view">${wsIc('code', 18)}</button>
-  </div>
-  <div class="spmain">
-    <div class="spstage"><div class="spscroll" id="spscroll"><div class="spsheet"><div id="spdoc" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Screenplay"></div></div></div>
-      <div class="sppanel" id="sppanel" hidden></div><aside class="spinsp" id="spinsp" hidden></aside><div class="spsugbox" id="spsug" hidden></div></div></div>
+function spViewHtml() {
+  // a button of the bar; `label` is what a screen reader says
+  const button = (act, icon, label, title, more = '') =>
+      `<button class="spib" data-sp="${act}" title="${title}" aria-label="${label}"${more}>` +
+      `${wsIc(icon, 18)}</button>`,
+    // one with a word next to the icon
+    named = (act, icon, name, title) =>
+      `<button class="spib txt" data-sp="${act}" title="${title}">` +
+      `${wsIc(icon, 18)}<span>${name}</span></button>`;
+  const sep = '<span class="spsep"></span>',
+    wideSep = '<span class="spsep sp-w"></span>', // (not on a narrow screen)
+    space = '<span class="spgrow"></span>';
+  const bar =
+    `<span class="spvn" id="spvn"></span>${wideSep}` +
+    `<button type="button" class="spelb" id="spel" data-sp="type" ` +
+    `title="What the current paragraph is (Ctrl/Cmd+Shift+E)" aria-haspopup="menu">` +
+    `<span id="spelt">Action</span>${wsIc('sel', 14)}</button>${wideSep}` +
+    button('b', 'bold', 'Bold', 'Bold (Ctrl/Cmd+B)') +
+    button('i', 'ital', 'Italic', 'Italic (Ctrl/Cmd+I)') +
+    button('u', 'undl', 'Underline', 'Underline (Ctrl/Cmd+U)') +
+    button(
+      'hl',
+      'mark',
+      'Highlight',
+      'Highlight (Ctrl/Cmd+Shift+H)',
+      ' id="sphl" aria-haspopup="menu"',
+    ) +
+    wideSep +
+    named('scene', 'sceneadd', 'Scene', 'Start a new scene after this one') +
+    named(
+      'dual',
+      'dual',
+      'Dual',
+      'Dual dialogue: show this speech side by side with the one before it',
+    ) +
+    space +
+    button('info', 'info', 'Scene info', 'Summary, status and number of this scene') +
+    sep +
+    button('undo', 'undo', 'Undo', 'Undo (Ctrl/Cmd+Z)') +
+    button('redo', 'redo', 'Redo', 'Redo (Ctrl/Cmd+Shift+Z)') +
+    sep +
+    button('raw', 'code', 'Text view', 'See and edit the .final file as text');
+  return `<div class="spbar">${bar}</div>
+  <div class="spmain"><div class="spstage">
+    <div class="spscroll" id="spscroll"><div class="spsheet">
+      <div id="spdoc" contenteditable="true" spellcheck="true" role="textbox"
+        aria-multiline="true" aria-label="Screenplay"></div>
+    </div></div>
+    <div class="sppanel" id="sppanel" hidden></div>
+    <aside class="spinsp" id="spinsp" hidden></aside>
+    <div class="spsugbox" id="spsug" hidden></div>
+  </div></div>
   <div class="spstat">
-    <span id="spstat"></span>
-    <span class="spgrow"></span>
-    <span class="sphint">Enter: next element · Tab: change element · Shift+Enter: line break · Ctrl/Cmd+Shift+E: element list</span>
+    <span id="spstat"></span>${space}
+    <span class="sphint">Enter: next element · Tab: change element · Shift+Enter: line break ·
+      Ctrl/Cmd+Shift+E: element list</span>
   </div>`;
+}
 // Puts the writing view on the page, the first time a screenplay is opened.
 function spBuild() {
   const v = spEl('spv');

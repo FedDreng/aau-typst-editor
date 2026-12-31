@@ -72,7 +72,8 @@ async function newCred(pw) {
 }
 const DUMMY_SALT = crypto.randomBytes(16).toString('hex');
 async function checkPw(u, pw) {
-  const k = await kdf(pw, u ? u.salt : DUMMY_SALT, u ? u.kv : 2); // same work whether or not the account exists
+  // same work whether or not the account exists
+  const k = await kdf(pw, u ? u.salt : DUMMY_SALT, u ? u.kv : 2);
   if (!u) return false;
   const h = Buffer.from(u.hash, 'hex');
   return h.length === k.length && crypto.timingSafeEqual(h, k);

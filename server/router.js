@@ -59,86 +59,76 @@ const { trashRoute } = require('./api/trash.js');
 const { versionsRoute } = require('./api/versions.js');
 const { assetRoute } = require('./api/files.js');
 
+// The files of the page that have one fixed address (all but index.html, which needs more work:
+// serveHtml). The browser asks each time whether they changed.
+const PAGE_FILES = {
+  '/survey.js': 'page/survey/survey.js',
+  '/survey.css': 'page/survey/survey.css',
+  '/docs.js': 'page/docs/docs.js',
+  '/docs.css': 'page/docs/docs.css',
+  '/docs/features.md': 'FEATURES.md',
+  '/docs/guide.md': 'GUIDE.md',
+  '/docs/hosting.md': 'DEPLOY.md',
+  '/spell-worker.js': 'spell-worker.js',
+  '/typst-worker.js': 'page/typst-worker.js',
+  '/app.webmanifest': 'page/app.webmanifest',
+};
+const DAY = 'public, max-age=86400',
+  WEEK = 'public, max-age=604800';
+// Folders of files that hardly ever change: which names they have, and how long a browser may keep
+// one without asking again.
+const FILE_FOLDERS = [
+  { names: /^\/dict\/([a-z]{2}(?:-[a-z]{2})?\.(?:aff|dic))$/, folder: 'dict', keep: WEEK },
+  { names: /^\/typst\/([\w.-]+\.wasm)$/, folder: 'typst', keep: IMMUTABLE },
+  { names: /^\/fonts\/typst\/([\w.-]+\.(?:ttf|otf))$/, folder: 'fonts/typst', keep: IMMUTABLE },
+  { names: /^\/fonts\/([\w.-]+\.(?:ttf|otf))$/, folder: 'fonts', keep: WEEK },
+  { names: /^\/pkg\/([\w.+-]+\.tar\.gz)$/, folder: 'pkg', keep: DAY },
+  { names: /^\/icons\/([\w.-]+\.(?:png|ico|svg))$/, folder: 'icons', keep: WEEK },
+];
+// Answers everything that is not /api: the page itself, its files, and a few small texts.
 function serveStatic(req, res, p, u) {
-  if (p === '/healthz') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end(req.method === 'HEAD' ? undefined : '{"ok":true}');
-  }
-  if (p === '/robots.txt') {
-    // Bots may read only the front page and the icons, so apps like Slack and X can show a link
-    // preview (see page/index.html). Search engines still leave the site out of their results,
-    // because every page says noindex (the X-Robots-Tag header in static.js).
-    res.writeHead(200, { 'Content-Type': MIME['.txt'], 'Cache-Control': 'public, max-age=86400' });
-    return res.end(
-      req.method === 'HEAD' ? undefined : 'User-agent: *\nAllow: /$\nAllow: /icons/\nDisallow: /\n',
-    );
-  }
+  const text = (type, cache, body) => {
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  };
+  const file = (name, cache) => sendStaticFile(req, res, path.join(APP_DIR, name), cache);
+
+  if (p === '/healthz') return text('application/json', 'no-store', '{"ok":true}');
+  // Bots may read only the front page and the icons, so apps like Slack and X can show a link
+  // preview (see page/index.html). Search engines still leave the site out of their results,
+  // because every page says noindex (the X-Robots-Tag header in static.js).
+  if (p === '/robots.txt')
+    return text(MIME['.txt'], DAY, 'User-agent: *\nAllow: /$\nAllow: /icons/\nDisallow: /\n');
+
   if (p === '/' || p === '/index.html' || /^\/aau-typst-editor(-v\d+)?\.html$/.test(p))
     return serveHtml(req, res);
-  let m, file, cc;
-  if ((m = /^\/cal\/([A-Za-z0-9_-]{20,64})\.ics$/.exec(p))) return serveCal(req, res, m[1]);
-  if ((m = /^\/s\/([A-Za-z0-9_-]{16,64})$/.exec(p))) return serveSurveyPage(req, res);
-  if (p === '/docs' || p === '/docs/' || p === '/docs/guide' || p === '/docs/hosting')
-    return serveHelpPage(req, res);
-  if (p === '/survey.js' || p === '/survey.css') {
-    file = path.join(APP_DIR, 'page', 'survey', p.slice(1));
-    cc = 'no-cache';
-  } else if (p === '/docs.js' || p === '/docs.css') {
-    file = path.join(APP_DIR, 'page', 'docs', p.slice(1));
-    cc = 'no-cache';
-  } else if (p === '/docs/features.md' || p === '/docs/guide.md' || p === '/docs/hosting.md') {
-    file = path.join(
-      APP_DIR,
-      {
-        '/docs/features.md': 'FEATURES.md',
-        '/docs/guide.md': 'GUIDE.md',
-        '/docs/hosting.md': 'DEPLOY.md',
-      }[p],
-    );
-    cc = 'no-cache';
-  } else if (p === '/spell-worker.js') {
-    file = path.join(APP_DIR, 'spell-worker.js');
-    cc = 'no-cache';
-  } else if (p === '/app.webmanifest') {
-    file = path.join(APP_DIR, 'page', 'app.webmanifest');
-    cc = 'no-cache';
-  } else if (p === '/typst-worker.js') {
-    file = path.join(APP_DIR, 'page', 'typst-worker.js');
-    cc = 'no-cache';
-  } else if ((m = /^\/dict\/([a-z]{2}(?:-[a-z]{2})?\.(?:aff|dic))$/.exec(p))) {
-    file = path.join(APP_DIR, 'dict', m[1]);
-    cc = 'public, max-age=604800';
-  } else if (p === '/collab.js' || p === '/typst-all-in-one.js') {
-    file = path.join(APP_DIR, p.slice(1));
+  if (/^\/docs(\/|\/guide|\/hosting)?$/.test(p)) return serveHelpPage(req, res);
+  if (/^\/s\/[A-Za-z0-9_-]{16,64}$/.test(p)) return serveSurveyPage(req, res);
+  const calendar = /^\/cal\/([A-Za-z0-9_-]{20,64})\.ics$/.exec(p);
+  if (calendar) return serveCal(req, res, calendar[1]);
+
+  if (Object.hasOwn(PAGE_FILES, p)) return file(PAGE_FILES[p], 'no-cache');
+  if (p === '/favicon.ico') return file('icons/favicon.ico', WEEK);
+  // the two big ones: kept for good when the page asks for this exact version of them
+  if (p === '/collab.js' || p === '/typst-all-in-one.js') {
     const v = u.searchParams.get('v');
-    cc = v && v === fileVer(file) ? IMMUTABLE : 'no-cache';
-  } else if ((m = /^\/typst\/([\w.-]+\.wasm)$/.exec(p))) {
-    file = path.join(APP_DIR, 'typst', m[1]);
-    cc = IMMUTABLE;
-  } else if ((m = /^\/fonts\/typst\/([\w.-]+\.(?:ttf|otf))$/.exec(p))) {
-    file = path.join(APP_DIR, 'fonts', 'typst', m[1]);
-    cc = IMMUTABLE;
-  } else if ((m = /^\/fonts\/([\w.-]+\.(?:ttf|otf))$/.exec(p))) {
-    file = path.join(APP_DIR, 'fonts', m[1]);
-    cc = 'public, max-age=604800';
-  } else if ((m = /^\/pkg\/([\w.+-]+\.tar\.gz)$/.exec(p))) {
-    file = path.join(APP_DIR, 'pkg', m[1]);
-    cc = 'public, max-age=86400';
-    if (!fs.existsSync(file)) return servePkg(req, res, m[1]);
-  } else if ((m = /^\/icons\/([\w.-]+\.(?:png|ico|svg))$/.exec(p))) {
-    file = path.join(APP_DIR, 'icons', m[1]);
-    cc = 'public, max-age=604800';
+    return file(p.slice(1), v && v === fileVer(path.join(APP_DIR, p)) ? IMMUTABLE : 'no-cache');
+  }
+  for (const { names, folder, keep } of FILE_FOLDERS) {
+    const m = names.exec(p);
+    if (!m) continue;
+    const name = m[1];
+    // a package that did not come with the editor
+    if (folder === 'pkg' && !fs.existsSync(path.join(APP_DIR, 'pkg', name)))
+      return servePkg(req, res, name);
     // other sites may show the link-preview picture (some chat apps load it straight into their
     // page)
-    if (m[1] === 'link-preview.png') res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-  } else if (p === '/favicon.ico') {
-    file = path.join(APP_DIR, 'icons', 'favicon.ico');
-    cc = 'public, max-age=604800';
-  } else {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('Not found');
+    if (p === '/icons/link-preview.png')
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    return file(path.join(folder, name), keep);
   }
-  return sendStaticFile(req, res, file, cc);
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  return res.end('Not found');
 }
 // ---- request bodies: each kind of request has its own size limit
 const BODY_LIMIT = {
@@ -291,7 +281,8 @@ async function route(req, res, p, raw) {
     }
     if (!j || typeof j !== 'object' || Array.isArray(j)) j = {};
   }
-  const ctx = { req, res, p, raw, parts, kind, key, m, j, isAsset, rawBody }; // what every handler below gets
+  // what every handler below gets
+  const ctx = { req, res, p, raw, parts, kind, key, m, j, isAsset, rawBody };
   if (kind === 'github' && key === 'callback' && m === 'GET') return ghCallback(req, res);
   if (kind === 's' && key && parts[4] === 'consent' && m === 'GET')
     return svConsentPublic(req, res, key);

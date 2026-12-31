@@ -82,7 +82,7 @@ test('the calendar has everything planned, and the numbers count your own tasks'
   let a;
   for (let i = 0; i < 50; i++) {
     a = await anna('GET', 'home?day=' + DAY);
-    if (a.n.done && a.plan.some((x) => x.title === 'until midnight')) break;
+    if (a.plan.some((x) => x.title === 'until midnight')) break;
     await new Promise((r) => setTimeout(r, 40));
   }
   assert.deepEqual(
@@ -90,7 +90,7 @@ test('the calendar has everything planned, and the numbers count your own tasks'
     ['past', 'late', 'today', 'hand in', 'trip', 'until midnight', 'too far away'],
   );
   assert.deepEqual([a.plan[4].end, a.plan[5].end], ['2026-03-22', '2026-03-24']);
-  assert.deepEqual(a.n, { open: 1, late: 1, week: 0, done: 1, comments: 0 });
+  assert.deepEqual(a.n, { open: 1, late: 1, week: 0, comments: 0 });
   const b = await bo('GET', 'home?day=' + DAY);
   assert.deepEqual([b.n.open, b.n.late, b.n.week], [2, 1, 1]);
 });

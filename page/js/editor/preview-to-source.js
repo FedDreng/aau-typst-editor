@@ -114,7 +114,8 @@ function pvLocateByText(B, kind) {
   const srcs = [...files.entries()]
     .filter(([n]) => /\.typ$/i.test(n))
     .map(([name, t]) => ({ name, ...normSrc(t.toString()) }));
-  const pos = new Map(); // the same words at the same spot on several pages: a running header or footer, not content
+  // the same words at the same spot on several pages: a running header or footer, not content
+  const pos = new Map();
   all.forEach((t, i) => {
     const pg = t.closest('svg.pg'),
       r = t.getBoundingClientRect(),
@@ -154,7 +155,8 @@ function pvLocateByText(B, kind) {
     nr = find(ni);
   const end = (r) => r.s.map[Math.min(r.s.map.length - 1, r.i + r.len - 1)] + 1,
     start = (r) => r.s.map[r.i];
-  if (pr && nr && pr.s.name === nr.s.name && end(pr) > start(nr)) pr = null; // the two anchors disagree: trust the one after
+  // the two anchors disagree: trust the one after
+  if (pr && nr && pr.s.name === nr.s.name && end(pr) > start(nr)) pr = null;
   if (!pr) pi = -1;
   if (!nr) ni = -1;
   const txt = (n) => files.get(n).toString(),
@@ -177,7 +179,8 @@ function pvLocateByText(B, kind) {
     return null;
   }
   const list = [];
-  for (const n of pvFileOrder()) list.push(...pvConstructs(kind, n, txt(n), 0, Infinity)); // no text nearby at all: count from the top
+  // no text nearby at all: count from the top
+  for (const n of pvFileOrder()) list.push(...pvConstructs(kind, n, txt(n), 0, Infinity));
   const g = pvBlocks(kind).indexOf(B);
   return g >= 0 && g < list.length ? list[g] : null;
 }
@@ -287,7 +290,8 @@ $('view').addEventListener(
 );
 $('view').addEventListener('click', (e) => {
   if (!proj || !files || e.button !== 0 || e.detail > 1) return;
-  if (pvDown && Math.hypot(e.clientX - pvDown[0], e.clientY - pvDown[1]) > 5) return; // a drag, not a click
+  // a drag, not a click
+  if (pvDown && Math.hypot(e.clientX - pvDown[0], e.clientY - pvDown[1]) > 5) return;
   if (String(getSelection() || '').trim()) return;
   const t = e.target;
   if (!t.closest || t.closest('a') || t.closest('.typst-text')) return;

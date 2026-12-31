@@ -225,45 +225,64 @@ const save = () => {
   metaDirty = true;
   schedule();
 };
+// Writes everything that changed. If it is already doing that, the promise is for the next round,
+// so whoever waits for it always has their own changes on the disk.
+let flushing = null,
+  flushNext = null;
 function flush() {
+  if (flushing) {
+    flushNext ||= flushing.then(() => {
+      flushNext = null;
+      return flush();
+    });
+    return flushNext;
+  }
   clearTimeout(timer);
   clearTimeout(maxTimer);
   maxTimer = null;
-  const jobs = [];
-  for (const [id, r] of rooms)
-    if (r.dirty && db.docs[id]) {
-      r.dirty = false;
-      const buf = Buffer.from(Y.encodeStateAsUpdate(r.doc));
-      if (Date.now() - (r.anAt || 0) > 6e4) {
-        r.anAt = Date.now();
-        analyse(db.docs[id], r.doc);
-      }
-      if (buf.length > DOC_LIMIT && !r.frozen) {
-        r.frozen = true;
-        logErr(
-          'project ' + id,
-          'content is over ' + DOC_LIMIT / 1e6 + ' MB, so further edits to it are refused',
-        );
-      }
-      jobs.push(
-        writeAtomic(docFile(id), buf).catch((e) => {
-          r.dirty = true;
-          logErr('saving project ' + id, e);
-          setTimeout(schedule, 3000);
-        }),
+  flushing = writeChanges().finally(() => (flushing = null));
+  return flushing;
+}
+async function writeChanges() {
+  const data = metaDirty && writeData();
+  // One project at a time: with many people writing in many projects, preparing them all at once
+  // would hold everybody up for a moment, and take memory for all of them together.
+  for (const [id, r] of [...rooms])
+    if (r.dirty && db.docs[id] && rooms.get(id) === r) await writeProject(id, r);
+  await data;
+  if (metaDirty) await writeData(); // (writeProject can find a new language or package)
+}
+async function writeData() {
+  metaDirty = false;
+  try {
+    await writeAtomic(DATA_FILE, JSON.stringify(db));
+  } catch (e) {
+    metaDirty = true;
+    logErr('saving data.json', e);
+    setTimeout(save, 3000);
+  }
+}
+async function writeProject(id, r) {
+  r.dirty = false;
+  try {
+    const buf = Buffer.from(Y.encodeStateAsUpdate(r.doc));
+    if (Date.now() - (r.anAt || 0) > 6e4) {
+      r.anAt = Date.now();
+      analyse(db.docs[id], r.doc);
+    }
+    if (buf.length > DOC_LIMIT && !r.frozen) {
+      r.frozen = true;
+      logErr(
+        'project ' + id,
+        'content is over ' + DOC_LIMIT / 1e6 + ' MB, so further edits to it are refused',
       );
     }
-  if (metaDirty) {
-    metaDirty = false;
-    jobs.push(
-      writeAtomic(DATA_FILE, JSON.stringify(db)).catch((e) => {
-        metaDirty = true;
-        logErr('saving data.json', e);
-        setTimeout(save, 3000);
-      }),
-    );
+    await writeAtomic(docFile(id), buf);
+  } catch (e) {
+    r.dirty = true;
+    logErr('saving project ' + id, e);
+    setTimeout(schedule, 3000);
   }
-  return Promise.all(jobs);
 }
 
 module.exports = {

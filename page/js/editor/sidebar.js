@@ -592,16 +592,16 @@ function renderChrome() {
   for (const b of ['cbtn', 'sbtn']) $(b).style.display = proj.canComment ? 'inline-flex' : 'none';
   toolVis();
 }
-// Draws the panel again. Not while you type in a field of it, unless `force`.
+// Draws the panel again. Not while you type in a field of it, unless `force`. → whether it did
 function render(force) {
   updateGitBtn();
   const a = document.activeElement,
     inside = a && body.contains(a),
     keep = inside && a.id ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
-  if (!force && inside && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !a.readOnly) return;
+  if (!force && inside && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !a.readOnly) return false;
   if (!me) {
     body.innerHTML = '';
-    return;
+    return true;
   }
   let tab = null;
   if (proj) {
@@ -625,6 +625,7 @@ function render(force) {
     } catch {}
   }
   if (tab && tab.after && sideTab !== 'script') tab.after();
+  return true;
 }
 async function loadLists() {
   if (me && mode === 'dash') await loadDash(true);

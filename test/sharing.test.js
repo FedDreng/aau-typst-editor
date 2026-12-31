@@ -3,6 +3,7 @@
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 
+const WS = require('../vendor/libs.js').ws;
 const { openProject, startServer, until } = require('./helper.js');
 
 let srv, anna, bo, stranger, d, all;
@@ -299,5 +300,23 @@ test('reading counts in your own Wrapped, and teammates do not see it', async ()
   assert.ok(await until(async () => (await total()).chars === 5));
   t = await total();
   assert.ok(t.minutes <= 3 && t.minutes - t.reading === 1);
+  p.close();
+});
+
+test('tabs that are not signed in never use up the connections of others on the network', async () => {
+  const d = await anna('POST', 'doc', { title: 'Campus' }),
+    // (what an old tab does all day: it keeps trying to connect with a login that has ended)
+    tryOld = () =>
+      new Promise((res) => {
+        const ws = new WS(`ws://127.0.0.1:${srv.port}/ws/${d.code}`, ['aau.v1', 'ended']);
+        ws.on('unexpected-response', (_, r) => (r.resume(), ws.terminate(), res(r.statusCode)));
+        ws.on('error', () => {});
+      });
+  const seen = new Set();
+  for (let i = 0; i < 31; i++)
+    for (const s of await Promise.all(Array.from({ length: 10 }, tryOld))) seen.add(s);
+  assert.deepEqual([...seen], [401, 429]); // refused, and in the end without even looking
+  const p = await openProject(srv, d.code, anna.token);
+  assert.ok(p.doc.getMap('files').has('main.typ'));
   p.close();
 });

@@ -332,7 +332,8 @@ const cropAvatar = (file) =>
 // the original
 async function cropProjectImages(fl) {
   const keep = fl.filter((f) => f._dir !== undefined);
-  fl = fl.filter((f) => f._dir === undefined); // pictures that came inside a folder are part of its structure: they go in as they are
+  // pictures that came inside a folder are part of its structure: they go in as they are
+  fl = fl.filter((f) => f._dir === undefined);
   const res = [];
   const many = fl.filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name) && f.size <= 12e6).length;
   if (many > 1) {

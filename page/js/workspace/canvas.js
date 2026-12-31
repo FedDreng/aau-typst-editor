@@ -3,6 +3,8 @@
  * tasks, in the spirit of JSON Canvas. Boards inside boards, connections, groups
  * and columns, panning and zooming, the overview map, other people's pointers,
  * copy and paste, and JSON Canvas import and export.
+ * Parts that stand on their own have files next to this one: canvas-look.js (kinds,
+ * colours and the toolbar of a card), canvas-lines.js, canvas-map.js and canvas-files.js.
  */
 
 Object.assign(WSI, {
@@ -27,7 +29,6 @@ Object.assign(WSI, {
 let cvWantBoard = null;
 const WCV = (function () {
   const SNAP = 8,
-    HUES = { 1: 4, 2: 28, 3: 46, 4: 145, 5: 188, 6: 275 },
     KEYC = () => 'aau:ws:cv:' + ((proj && proj.id) || '') + (cur ? ':' + cur : '');
   let host = null,
     vp = null,
@@ -101,67 +102,11 @@ const WCV = (function () {
   try {
     showMini = localStorage.getItem('aau:ws:cvmini') !== '0';
   } catch {}
-  const isImg = (n) => !wsIsProjRef(n) && IMG_RE.test(n || '') && !(files && files.has(n));
-  const kindOf = (c) =>
-    c.type === 'text'
-      ? c.style === 'plain'
-        ? 'plain'
-        : c.style === 'card'
-          ? 'card'
-          : 'note'
-      : c.type === 'file'
-        ? isImg(c.file)
-          ? 'img'
-          : 'doc'
-        : c.type === 'link'
-          ? 'link'
-          : c.type === 'item'
-            ? 'item'
-            : c.type === 'board'
-              ? 'board'
-              : c.type === 'todo'
-                ? 'todo'
-                : c.type === 'char'
-                  ? 'char'
-                  : 'group';
-  const hexHue = (h) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(h || '');
-    if (!m) return null;
-    const n = parseInt(m[1], 16),
-      r = (n >> 16) / 255,
-      g = ((n >> 8) & 255) / 255,
-      b = (n & 255) / 255,
-      mx = Math.max(r, g, b),
-      mn = Math.min(r, g, b),
-      d = mx - mn;
-    if (!d) return -1;
-    let x = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    x *= 60;
-    return Math.round(x < 0 ? x + 360 : x);
-  };
-  const hueOf = (col) =>
-    col == null || col === '' ? null : HUES[col] != null ? HUES[col] : hexHue(col);
-  const toneOf = (col) => {
-    const h = hueOf(col);
-    return h == null ? '' : wsTone(h);
-  };
   const snap = (v) => Math.round(v / SNAP) * SNAP;
   const nextZ = () => {
     let m = 0;
     for (const c of WSD.cards()) if (c.type !== 'group' && (c.z | 0) > m) m = c.z | 0;
     return m + 1;
-  };
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const urlOk = (u) => {
-    u = String(u || '').trim();
-    if (!u) return null;
-    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
-    try {
-      const x = new URL(u);
-      return /^https?:$/.test(x.protocol) ? x.href : null;
-    } catch {
-      return null;
-    }
   };
   const toWorld = (cx, cy) => {
     const r = vp.getBoundingClientRect();
@@ -262,7 +207,7 @@ const WCV = (function () {
       if (o && isFinite(o.x) && isFinite(o.y) && isFinite(o.z)) {
         V.x = o.x;
         V.y = o.y;
-        V.z = clamp(o.z, 0.1, 3);
+        V.z = cvClamp(o.z, 0.1, 3);
         return true;
       }
     } catch {}
@@ -270,7 +215,7 @@ const WCV = (function () {
   }
   function zoomAt(cx, cy, f) {
     const r = vp.getBoundingClientRect(),
-      z2 = clamp(V.z * f, 0.1, 3);
+      z2 = cvClamp(V.z * f, 0.1, 3);
     if (z2 === V.z) return;
     const px = cx - r.left,
       py = cy - r.top;
@@ -290,7 +235,7 @@ const WCV = (function () {
       return;
     }
     const pad = 70,
-      z = clamp(
+      z = cvClamp(
         Math.min((s.w - pad * 2) / Math.max(bb.w, 1), (s.h - pad * 2) / Math.max(bb.h, 1)),
         0.15,
         1.2,
@@ -312,7 +257,7 @@ const WCV = (function () {
     const r = rectOf(id);
     if (!r || !vp) return;
     const s = vpSize();
-    V.z = clamp(Math.max(V.z, 0.8), 0.1, 1.4);
+    V.z = cvClamp(Math.max(V.z, 0.8), 0.1, 1.4);
     V.x = s.w / 2 - (r.x + r.w / 2) * V.z;
     V.y = s.h / 2 - (r.y + r.h / 2) * V.z;
     world.style.transition = 'transform .3s ease';
@@ -619,7 +564,7 @@ const WCV = (function () {
         `</small>This picture is no longer in the project</span>`
       );
     if (k === 'link') {
-      const u = urlOk(c.url) || '';
+      const u = cvUrl(c.url) || '';
       return (
         `<div class="cv-lk"><i>${wsIc('link', 18)}</i><span class="cv-lh"><b>` +
         `${esc(c.text || hostOf(u) || 'Link')}</b><small>${esc(hostOf(u))}` +
@@ -668,10 +613,10 @@ const WCV = (function () {
           ? ks
               .slice(0, 9)
               .map((x) => {
-                const kk = kindOf(x);
+                const kk = cvKind(x);
                 return (
                   `<i class="cv-bc k-${kk}"` +
-                  (x.color && hueOf(x.color) != null ? ` style="--bh:${hueOf(x.color)}"` : '') +
+                  (x.color && cvHue(x.color) != null ? ` style="--bh:${cvHue(x.color)}"` : '') +
                   `></i>`
                 );
               })
@@ -718,12 +663,12 @@ const WCV = (function () {
     if (k === 'board')
       return (
         `left:${c.x || 0}px;top:${c.y || 0}px;width:${BW}px;height:${BH}` +
-        `px;z-index:${(c.z | 0) % 2000000000};${toneOf(c.color)}`
+        `px;z-index:${(c.z | 0) % 2000000000};${cvTone(c.color)}`
       );
     return (
       `left:${c.x || 0}px;top:${c.y || 0}px;width:${w}px;` +
       (k === 'img' || k === 'group' ? 'height' : 'min-height') +
-      `:${h}px;z-index:${(c.z | 0) % 2000000000};${toneOf(c.color)}`
+      `:${h}px;z-index:${(c.z | 0) % 2000000000};${cvTone(c.color)}`
     );
   }
   async function loadImg(el, c) {
@@ -797,7 +742,7 @@ const WCV = (function () {
       ids = new Set();
     for (const c of cards) {
       ids.add(c.id);
-      const k = kindOf(c);
+      const k = cvKind(c);
       let el = els.get(c.id);
       if (!el) {
         el = document.createElement('div');
@@ -867,50 +812,6 @@ const WCV = (function () {
       });
   };
   /* ---- connections ---- */
-  function anchorOf(r, side) {
-    switch (side) {
-      case 'top':
-        return { x: r.x + r.w / 2, y: r.y, nx: 0, ny: -1 };
-      case 'bottom':
-        return { x: r.x + r.w / 2, y: r.y + r.h, nx: 0, ny: 1 };
-      case 'left':
-        return { x: r.x, y: r.y + r.h / 2, nx: -1, ny: 0 };
-      default:
-        return { x: r.x + r.w, y: r.y + r.h / 2, nx: 1, ny: 0 };
-    }
-  }
-  const NRM = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
-  function sidesFor(a, b, fs, ts) {
-    const [af, at] = autoSides(a, b),
-      dx = b.x + b.w / 2 - (a.x + a.w / 2),
-      dy = b.y + b.h / 2 - (a.y + a.h / 2);
-    const f = fs && NRM[fs] && NRM[fs][0] * dx + NRM[fs][1] * dy > 0 ? fs : af,
-      t = ts && NRM[ts] && -NRM[ts][0] * dx - NRM[ts][1] * dy > 0 ? ts : at;
-    return [f, t];
-  }
-  function autoSides(a, b) {
-    const dx = b.x + b.w / 2 - (a.x + a.w / 2),
-      dy = b.y + b.h / 2 - (a.y + a.h / 2);
-    if (Math.abs(dx) / ((a.w + b.w) / 2) > Math.abs(dy) / ((a.h + b.h) / 2))
-      return dx >= 0 ? ['right', 'left'] : ['left', 'right'];
-    return dy >= 0 ? ['bottom', 'top'] : ['top', 'bottom'];
-  }
-  function curve(A, B) {
-    const d = Math.hypot(B.x - A.x, B.y - A.y),
-      o = clamp(d * 0.4, 36, 170);
-    const c1 = { x: A.x + A.nx * o, y: A.y + A.ny * o },
-      c2 = { x: B.x + B.nx * o, y: B.y + B.ny * o };
-    return {
-      c1,
-      c2,
-      d: `M${A.x} ${A.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${B.x} ${B.y}`,
-      mid: { x: (A.x + 3 * c1.x + 3 * c2.x + B.x) / 8, y: (A.y + 3 * c1.y + 3 * c2.y + B.y) / 8 },
-    };
-  }
-  const headEl = (P) =>
-    `<path class="cv-ar" d="M0 0L-12 -5.5L-12 5.5z" style="transform:translate(${P.x}px,${P.y}px) rotate(` +
-    Math.round((Math.atan2(-P.ny, -P.nx) * 1800) / Math.PI) / 10 +
-    `deg) scale(var(--ak))"/>`;
   function edges() {
     if (!eSvg) return;
     let h = '',
@@ -920,18 +821,18 @@ const WCV = (function () {
       const a = rectOf(e.fromNode),
         b = rectOf(e.toNode);
       if (!a || !b) continue;
-      const [fs, ts] = sidesFor(a, b, e.fromSide, e.toSide),
-        A = anchorOf(a, fs),
-        B = anchorOf(b, ts),
-        cv = curve(A, B);
-      const col = hueOf(e.color),
+      const [fs, ts] = cvSides(a, b, e.fromSide, e.toSide),
+        A = cvAnchor(a, fs),
+        B = cvAnchor(b, ts),
+        cv = cvCurve(A, B);
+      const col = cvHue(e.color),
         stroke = col == null ? '' : `style="--ec:hsl(${col < 0 ? 210 : col} 55% 46%)"`,
         on = selE === e.id;
       h +=
         `<g class="cv-e${on ? ' sel' : ''}${col != null ? ' col' : ''}" data-id="${esc(e.id)}" ` +
         `${stroke}><path class="cv-eh" d="${cv.d}"/><path class="cv-ep" d="${cv.d}"/>` +
-        `${e.toEnd !== 'none' ? headEl(B) : ''}` +
-        `${e.fromEnd === 'arrow' ? headEl(A) : ''}</g>`;
+        `${e.toEnd !== 'none' ? cvArrow(B) : ''}` +
+        `${e.fromEnd === 'arrow' ? cvArrow(A) : ''}</g>`;
       if (e.label || on)
         lab +=
           `<div class="cv-el${on ? ' sel' : ''}${e.label ? '' : ' empty'}" data-id="${esc(e.id)}" style="left:${cv.mid.x}` +
@@ -948,18 +849,18 @@ const WCV = (function () {
         if (connect.target) {
           const tr = rectOf(connect.target);
           if (tr) {
-            const [f, t] = sidesFor(a, tr, connect.side, connect.ts);
-            A = anchorOf(a, f);
-            const an = anchorOf(tr, t);
+            const [f, t] = cvSides(a, tr, connect.side, connect.ts);
+            A = cvAnchor(a, f);
+            const an = cvAnchor(tr, t);
             P = { x: an.x, y: an.y };
             tn = an;
           }
         }
-        if (!A) A = anchorOf(a, connect.side || 'right');
+        if (!A) A = cvAnchor(a, connect.side || 'right');
         tn = tn || { nx: -A.nx, ny: -A.ny };
         eSvg.insertAdjacentHTML(
           'beforeend',
-          `<path class="cv-tmp" d="${curve(A, { x: P.x, y: P.y, nx: tn.nx, ny: tn.ny }).d}"/>`,
+          `<path class="cv-tmp" d="${cvCurve(A, { x: P.x, y: P.y, nx: tn.nx, ny: tn.ny }).d}"/>`,
         );
       }
     }
@@ -1006,120 +907,11 @@ const WCV = (function () {
     edges();
   }
   /* ---- the toolbar that floats over a selection ---- */
-  const SW = ['1', '2', '3', '4', '5', '6'];
-  const swatch = (cur, a) =>
-    `<span class="cv-sw">` +
-    SW.map(
-      (k) =>
-        `<button type="button" class="ws-swb ws-tone${cur === k ? ' on' : ''}" style="${wsTone(HUES[k])}" data-a="${a}` +
-        `" data-v="${k}" aria-label="Colour ${k}"></button>`,
-    ).join('') +
-    `<button type="button" class="ws-swb none${!cur ? ' on' : ''}" data-a="${a}` +
-    `" data-v="" aria-label="No colour" title="No colour"></button></span>`;
-  function ctxHtml() {
-    if (!WS.canEdit()) return '';
-    if (selE) {
-      const e = WSD.edge(selE);
-      if (!e) return '';
-      return (
-        colorBtn(e.color, 'ecolor') +
-        `<i class="cv-sep"></i><button type="button" class="cv-b` +
-        (e.toEnd === 'none' && e.fromEnd !== 'arrow' ? ' on' : '') +
-        `" data-a="earrow" data-v="none" title="Line">${wsIc('minus', 16)}` +
-        `</button><button type="button" class="cv-b` +
-        (e.toEnd !== 'none' && e.fromEnd !== 'arrow' ? ' on' : '') +
-        `" data-a="earrow" data-v="to" title="Arrow">${wsIc('arrow', 16)}` +
-        `</button><button type="button" class="cv-b` +
-        (e.fromEnd === 'arrow' && e.toEnd !== 'none' ? ' on' : '') +
-        `" data-a="earrow" data-v="both" title="Arrow at both ends">` +
-        `${wsIc('dep', 16)}</button><i class="cv-sep"></i>` +
-        `<button type="button" class="cv-b" data-a="elabel" title="Label">` +
-        `${wsIc('text', 16)}</button>` +
-        `<button type="button" class="cv-b dg" data-a="edel" title="Delete">` +
-        `${wsIc('trash', 16)}</button>`
-      );
-    }
-    const ids = [...sel].filter((id) => WSD.card(id));
-    if (!ids.length || editId) return '';
-    const cs = ids.map((id) => WSD.card(id)),
-      one = cs.length === 1 ? cs[0] : null,
-      k = one ? kindOf(one) : '',
-      allCol = cs.every((c) => c.type !== 'item' && c.type !== 'link' && c.type !== 'file');
-    let h = '';
-    if (one && (k === 'note' || k === 'card' || k === 'plain'))
-      h +=
-        `<span class="ws-seg sm">` +
-        `<button type="button" data-a="style" data-v="sticky" class="${k === 'note' ? 'on' : ''}">Note</button>` +
-        `<button type="button" data-a="style" data-v="card" class="${k === 'card' ? 'on' : ''}">Card</button>` +
-        `<button type="button" data-a="style" data-v="plain" class="${k === 'plain' ? 'on' : ''}">Text</button>` +
-        `</span>` +
-        `<button type="button" class="cv-b" data-a="fs" title="Text size">Aa</button>` +
-        `<i class="cv-sep"></i>`;
-    if (allCol) h += colorBtn(one ? one.color : '', 'color') + '<i class="cv-sep"></i>';
-    if (one && k === 'link')
-      h +=
-        `<button type="button" class="cv-b" data-a="editlink" title="Edit link">` +
-        `${wsIc('edit', 16)}</button>` +
-        `<button type="button" class="cv-b" data-a="openlink" title="Open the link">` +
-        `${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
-    if (one && (k === 'doc' || k === 'img'))
-      h +=
-        `<button type="button" class="cv-b" data-a="open" title="Open">` +
-        `${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
-    if (one && k === 'item')
-      h +=
-        `<button type="button" class="cv-b" data-a="openitem" title="Open the task">` +
-        `${wsIc('open', 16)}</button><i class="cv-sep"></i>`;
-    if (one && k === 'board')
-      h +=
-        `<button type="button" class="cv-b" data-a="open" title="Open the board">` +
-        `${wsIc('open', 16)}</button>` +
-        `<button type="button" class="cv-b" data-a="editlabel" title="Rename">` +
-        `${wsIc('edit', 16)}</button><i class="cv-sep"></i>`;
-    if (one && k === 'group')
-      h +=
-        `<button type="button" class="cv-b" data-a="editlabel" title="Rename">` +
-        `${wsIc('edit', 16)}</button>` +
-        (one.col
-          ? `<button type="button" class="cv-b" data-a="coltasks" title="Add tasks to the column">` +
-            `${wsIc('task', 16)}</button>`
-          : '') +
-        `<i class="cv-sep"></i>`;
-    if (one && (k === 'note' || k === 'card' || k === 'plain'))
-      h +=
-        `<button type="button" class="cv-b" data-a="edit" title="Edit text (Enter)">` +
-        `${wsIc('edit', 16)}</button>`;
-    if (one && k === 'char')
-      h +=
-        `<button type="button" class="cv-b" data-a="edit" title="Edit the details (Enter)">` +
-        `${wsIc('edit', 16)}</button>` +
-        `<button type="button" class="cv-b" data-a="open" title="Open the script">` +
-        `${wsIc('open', 16)}</button>`;
-    if (one && k === 'todo')
-      h +=
-        `<button type="button" class="cv-b" data-a="edit" title="Add an item (Enter)">` +
-        `${wsIc('plus', 16)}</button>`;
-    if (ids.length > 1)
-      h +=
-        `<button type="button" class="cv-b" data-a="group" title="Put these in a group (${wsKbd('Ctrl')}+G)">` +
-        `${wsIc('group', 16)}</button>`;
-    h +=
-      `<button type="button" class="cv-b" data-a="cmore" title="More: copy, connect, order…" ` +
-      `aria-label="More">${wsIc('more', 16)}</button>` +
-      `<button type="button" class="cv-b dg" data-a="del" title="Delete">` +
-      `${wsIc('trash', 16)}</button>`;
-    return h;
-  }
-  // One button for the colour, which opens the choices. `a`: 'color' (cards) or 'ecolor' (a line)
-  const colorBtn = (cur, a) =>
-    `<button type="button" class="cv-b" data-a="palette" data-v="${a}" title="Colour" ` +
-    `aria-label="Colour"><i class="cv-cd ws-tone${cur ? '' : ' none'}" style="${toneOf(cur)}">` +
-    `</i></button>`;
   function openPalette(btn, a) {
     const node = document.createElement('div'),
       c = a === 'ecolor' ? WSD.edge(selE) : sel.size === 1 ? WSD.card([...sel][0]) : null;
     node.className = 'cv-pal';
-    node.innerHTML = swatch((c && c.color) || '', a);
+    node.innerHTML = cvSwatches((c && c.color) || '', a);
     node.addEventListener('click', (e) => {
       const b = e.target.closest('[data-v]');
       if (!b) return;
@@ -1134,6 +926,16 @@ const WCV = (function () {
     wsFloat(btn, node, { minW: 10 });
   }
   let ctxSig = '';
+  // the buttons for what is selected: a line, or cards
+  function ctxHtml() {
+    if (!WS.canEdit()) return '';
+    if (selE) {
+      const line = WSD.edge(selE);
+      return line ? cvLineTools(line) : '';
+    }
+    const cards = [...sel].map((id) => WSD.card(id)).filter(Boolean);
+    return cards.length && !editId ? cvCardTools(cards) : '';
+  }
   function placeCtx() {
     if (!ctxEl) return;
     const html = ctxHtml();
@@ -1173,12 +975,12 @@ const WCV = (function () {
       h = ctxEl.offsetHeight;
     let top = s.y - h - 14;
     if (top < 8) top = Math.min(sz.h - h - 8, toScreen(0, bb.y + bb.h).y + 14);
-    ctxEl.style.left = clamp(s.x - w / 2, 8, Math.max(8, sz.w - w - 8)) + 'px';
+    ctxEl.style.left = cvClamp(s.x - w / 2, 8, Math.max(8, sz.w - w - 8)) + 'px';
     ctxEl.style.top = Math.max(8, top) + 'px';
   }
   /* ---- editing ---- */
   function openCard(c) {
-    const k = kindOf(c);
+    const k = cvKind(c);
     if (k === 'board') {
       setBoard(c.id);
       return;
@@ -1192,7 +994,7 @@ const WCV = (function () {
       if (c.file) WS.openFile(c.file);
     } else if (k === 'item') WS.openItem(c.ref);
     else if (k === 'link') {
-      const u = urlOk(c.url);
+      const u = cvUrl(c.url);
       if (u) window.open(u, '_blank', 'noopener,noreferrer');
     }
   }
@@ -1201,7 +1003,7 @@ const WCV = (function () {
     if (!c) return;
     const u = await askText('Link', { value: c.url || '', placeholder: 'https://…', ok: 'Next' });
     if (!u) return;
-    const url = urlOk(u);
+    const url = cvUrl(u);
     if (!url) {
       toast('That does not look like a web link');
       return;
@@ -1237,7 +1039,7 @@ const WCV = (function () {
     const c = WSD.card(id),
       el = els.get(id);
     if (!c || !el || !WS.canEdit()) return;
-    const k = kindOf(c);
+    const k = cvKind(c);
     if (k === 'todo') return typeIn({ cid: id, rid: at || WTD.ADD, pos: null }, isNew);
     if (k === 'char') return editChar(id);
     if (k === 'group') return editLabel(id);
@@ -1379,7 +1181,7 @@ const WCV = (function () {
       else {
         const p = {};
         if (v !== (c.text || '')) p.text = v;
-        if (h > (c.height || 0) + 1 && kindOf(c) !== 'img') p.height = h;
+        if (h > (c.height || 0) + 1 && cvKind(c) !== 'img') p.height = h;
         if (Object.keys(p).length) WSD.setCard(id, p);
       }
     }
@@ -1569,7 +1371,7 @@ const WCV = (function () {
         yy += r.h + COLG;
         continue;
       }
-      const k = kindOf(m.c),
+      const k = cvKind(m.c),
         isB = k === 'board',
         cw = isB ? BW : w - 2 * COLP,
         cx = x + COLP, // boards sit at the left edge like the other cards
@@ -1656,7 +1458,7 @@ const WCV = (function () {
   async function newLink(pos) {
     const u = await askText('Add a link', { placeholder: 'https://…', ok: 'Add' });
     if (!u) return;
-    const url = urlOk(u);
+    const url = cvUrl(u);
     if (!url) {
       toast('That does not look like a web link');
       return;
@@ -2234,7 +2036,7 @@ const WCV = (function () {
       r = rectOf(id),
       c = WSD.card(id);
     if (!r || !c || !WS.canEdit()) return;
-    const k = kindOf(c);
+    const k = cvKind(c);
     drag = {
       kind: 'resize',
       h: hd,
@@ -2286,7 +2088,7 @@ const WCV = (function () {
     if (
       editId &&
       !t.closest('.cv-ta') &&
-      !(onCard && onCard.dataset.id === editId && kindOf(WSD.card(editId)) === 'todo')
+      !(onCard && onCard.dataset.id === editId && cvKind(WSD.card(editId)) === 'todo')
     )
       commitEdit();
     if (t.closest('.cv-ctx,.cv-tools,.cv-zoom,.cv-mini,.cv-empty button')) return;
@@ -2591,7 +2393,7 @@ const WCV = (function () {
         ny = (p.y - (r.y + r.h / 2)) / r.h;
       if (Math.abs(nx) > Math.abs(ny)) connect.ts = nx > 0 ? 'right' : 'left';
       else connect.ts = ny > 0 ? 'bottom' : 'top';
-      connect.tn = anchorOf(r, connect.ts);
+      connect.tn = cvAnchor(r, connect.ts);
       connect.cur = { x: connect.tn.x, y: connect.tn.y };
     }
     later();
@@ -2606,7 +2408,7 @@ const WCV = (function () {
     if (!dup) {
       const a = rectOf(from),
         b = rectOf(toId),
-        sd = sides && a && b ? sidesFor(a, b, sides.fromSide, sides.toSide) : null;
+        sd = sides && a && b ? cvSides(a, b, sides.fromSide, sides.toSide) : null;
       const id = WSD.addEdge(
         Object.assign(
           { fromNode: from, toNode: toId },
@@ -2736,7 +2538,7 @@ const WCV = (function () {
       sel = new Set([id]);
       selE = null;
       paintSel();
-      if (c && (kindOf(c) === 'link' || kindOf(c) === 'board')) {
+      if (c && (cvKind(c) === 'link' || cvKind(c) === 'board')) {
         openCard(c);
         return;
       }
@@ -2908,7 +2710,7 @@ const WCV = (function () {
   const atPt = (x, y) => ({ left: x, right: x, top: y, bottom: y, width: 0 });
   // The menu of card `c` when only that one is selected: what you can do with its kind of card.
   function kindMenu(c, can) {
-    const k = kindOf(c),
+    const k = cvKind(c),
       L = [];
     if (can && (k === 'note' || k === 'card' || k === 'plain'))
       L.push(
@@ -3016,7 +2818,7 @@ const WCV = (function () {
       items = [
         ...own,
         ...(own.length ? [{ sep: 1 }] : []),
-        ...selectionMenu(can, multi, !multi && kindOf(c) === 'group'),
+        ...selectionMenu(can, multi, !multi && cvKind(c) === 'group'),
       ];
     const v = await wsMenu(atPt(x, y), items, { w: 240 });
     if (!v) return;
@@ -3136,30 +2938,33 @@ const WCV = (function () {
       null,
     );
   }
+  let pasteN = 0; // how often the same cards were pasted without a place
   /* ---- clipboard: cards copied here paste back as cards; plain text and pictures from elsewhere
      become notes and pictures ---- */
   const charText = (c) => {
     const i = charInfo(c);
     return [i.nm || c.name, i.rec && i.rec.desc, i.rec && i.rec.notes].filter(Boolean).join('\n\n');
   };
-  const textOf = (c) =>
-    c.type === 'board'
-      ? c.label || ''
-      : c.type === 'text'
-        ? c.text || ''
-        : c.type === 'link'
-          ? c.url || ''
-          : c.type === 'file'
-            ? c.file || ''
-            : c.type === 'group'
-              ? c.label || ''
-              : c.type === 'item'
-                ? (WSD.item(c.ref) || {}).title || ''
-                : c.type === 'todo'
-                  ? WTD.md(c)
-                  : c.type === 'char'
-                    ? charText(c)
-                    : '';
+  const textOf = (c) => {
+    switch (c.type) {
+      case 'text':
+        return c.text || '';
+      case 'link':
+        return c.url || '';
+      case 'file':
+        return c.file || '';
+      case 'board':
+      case 'group':
+        return c.label || '';
+      case 'item':
+        return (WSD.item(c.ref) || {}).title || '';
+      case 'todo':
+        return WTD.md(c);
+      case 'char':
+        return charText(c);
+    }
+    return '';
+  };
   function copySel() {
     const ids = descend(withContents([...sel].filter((id) => WSD.card(id))));
     if (!ids.size) return null;
@@ -3221,24 +3026,11 @@ const WCV = (function () {
   }
   function pasteClip(pos) {
     if (!clip || !WS.canEdit()) return false;
-    const bb = (() => {
-      let a = 1e12,
-        b = 1e12;
-      for (const c of clip.cards) {
-        a = Math.min(a, c.x || 0);
-        b = Math.min(b, c.y || 0);
-      }
-      return { x: a, y: b };
-    })();
     let dx, dy;
     if (pos) {
-      dx = pos.x - bb.x;
-      dy = pos.y - bb.y;
-    } else {
-      pasteN++;
-      dx = 24 * pasteN;
-      dy = 24 * pasteN;
-    }
+      dx = pos.x - Math.min(...clip.cards.map((c) => c.x || 0));
+      dy = pos.y - Math.min(...clip.cards.map((c) => c.y || 0));
+    } else dx = dy = 24 * ++pasteN; // a bit further each time, so it does not cover the last one
     const out = insertClones(clip.cards, clip.edges, dx, dy);
     if (out.length) {
       sel = new Set(out);
@@ -3248,7 +3040,6 @@ const WCV = (function () {
     }
     return true;
   }
-  let pasteN = 0;
   const canvasLive = (e) =>
     host &&
     host.isConnected &&
@@ -3293,7 +3084,7 @@ const WCV = (function () {
     const t = txt.trim();
     if (!t) return;
     e.preventDefault();
-    const u = /\s/.test(t) ? null : urlOk(t);
+    const u = /\s/.test(t) ? null : cvUrl(t);
     if (u) {
       const p = here || viewCenter();
       add({ type: 'link', url: u, x: snap(p.x - 140), y: snap(p.y - 30), width: 280, height: 64 });
@@ -3330,78 +3121,15 @@ const WCV = (function () {
   /* ---- the overview map ---- */
   function drawMini() {
     if (!mini || mini.hidden || !showMini) return;
-    const cv = mini.querySelector('canvas'),
-      W = cv.clientWidth,
-      H = cv.clientHeight;
-    if (!W || !H) return;
-    const dpr = window.devicePixelRatio || 1;
-    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
-    }
-    const g = cv.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
     const s = vpSize(),
-      vw = { x: -V.x / V.z, y: -V.y / V.z, w: s.w / V.z, h: s.h / V.z },
-      all = CARDS()
-        .map((c) => ({ c, r: rectOf(c.id) }))
-        .filter((o) => o.r);
-    let x0 = vw.x,
-      y0 = vw.y,
-      x1 = vw.x + vw.w,
-      y1 = vw.y + vw.h;
-    for (const { r } of all) {
-      x0 = Math.min(x0, r.x);
-      y0 = Math.min(y0, r.y);
-      x1 = Math.max(x1, r.x + r.w);
-      y1 = Math.max(y1, r.y + r.h);
-    }
-    const pad = Math.max(x1 - x0, y1 - y0) * 0.04 + 10;
-    x0 -= pad;
-    y0 -= pad;
-    x1 += pad;
-    y1 += pad;
-    const sc = Math.min(W / (x1 - x0), H / (y1 - y0)),
-      ox = (W - (x1 - x0) * sc) / 2 - x0 * sc,
-      oy = (H - (y1 - y0) * sc) / 2 - y0 * sc;
-    mini._m = { sc, ox, oy };
-    const cs = getComputedStyle(mini),
-      fg = cs.color,
-      ac = cs.getPropertyValue('--accent').trim() || '#2563eb';
-    for (const { c, r } of all) {
-      const h = hueOf(c.color),
-        k = kindOf(c);
-      g.fillStyle = h == null ? fg : `hsl(${h < 0 ? 215 : h} 60% 55%)`;
-      g.globalAlpha = k === 'group' ? 0.12 : 0.55;
-      g.fillRect(r.x * sc + ox, r.y * sc + oy, Math.max(1.5, r.w * sc), Math.max(1.5, r.h * sc));
-      if (k === 'group') {
-        g.globalAlpha = 0.4;
-        g.strokeStyle = g.fillStyle;
-        g.lineWidth = 1;
-        g.strokeRect(
-          r.x * sc + ox + 0.5,
-          r.y * sc + oy + 0.5,
-          Math.max(1, r.w * sc - 1),
-          Math.max(1, r.h * sc - 1),
-        );
-      }
-    }
-    g.globalAlpha = 1;
-    g.strokeStyle = ac;
-    g.lineWidth = 1.5;
-    g.fillStyle = ac;
-    g.globalAlpha = 0.1;
-    g.fillRect(vw.x * sc + ox, vw.y * sc + oy, vw.w * sc, vw.h * sc);
-    g.globalAlpha = 1;
-    g.strokeRect(vw.x * sc + ox, vw.y * sc + oy, vw.w * sc, vw.h * sc);
-    for (const [cid, cu] of cursors) {
-      if (!cu.p) continue;
-      g.fillStyle = cu.color;
-      g.beginPath();
-      g.arc(cu.p.x * sc + ox, cu.p.y * sc + oy, 2.6, 0, 6.3);
-      g.fill();
-    }
+      scale = cvDrawMap(mini, {
+        view: { x: -V.x / V.z, y: -V.y / V.z, w: s.w / V.z, h: s.h / V.z },
+        cards: CARDS()
+          .map((c) => ({ c, r: rectOf(c.id) }))
+          .filter((o) => o.r),
+        pointers: [...cursors.values()],
+      });
+    if (scale) mini._m = scale;
   }
   function miniMove(e) {
     const m = mini && mini._m;
@@ -3504,44 +3232,11 @@ const WCV = (function () {
     if (document.hidden) hideMyCursor();
   });
   /* ---- JSON Canvas: export and import (https://jsoncanvas.org) ---- */
-  // What a card is in the file. The kinds JSON Canvas does not know become text. → null: left out
-  function nodeOf(c) {
-    const text = (t) => ({ type: 'text', text: t });
-    switch (c.type) {
-      case 'text':
-        return { ...text(c.text || ''), ...(c.style ? { style: c.style } : {}) };
-      case 'link':
-        return { type: 'link', url: c.url || '', ...(c.text ? { label: c.text } : {}) };
-      case 'file':
-        if (wsIsProjRef(c.file)) return text(`**${wsProjParts(c.file).title}** (project)`);
-        return { type: 'file', file: c.file || '' };
-      case 'group':
-        return { type: 'group', label: c.label || '' };
-      case 'todo':
-        return text(WTD.md(c));
-      case 'char': {
-        const [name, ...more] = charText(c).split('\n');
-        return text([`**${name}** (character)`, ...more].join('\n'));
-      }
-      case 'board':
-        return text(`**${c.label || 'Board'}** (board, ${kids(c.id).length} cards)`);
-      case 'item': {
-        const it = WSD.item(c.ref);
-        if (!it) return text('(deleted item)');
-        return text(
-          `**${it.title || 'Untitled'}**` +
-            (it.due ? `\n\nDue ${it.due}` : '') +
-            (it.k === 'ev' && it.start ? `\n\n${String(it.start).replace('T', ' ')}` : ''),
-        );
-      }
-    }
-    return null;
-  }
   function exportCanvas() {
     const nodes = [];
     for (const c of CARDS()) {
       const r = rectOf(c.id),
-        n = nodeOf(c);
+        n = cvNodeOf(c, { charText, kids });
       if (!n) continue;
       nodes.push({
         id: c.id,
@@ -3556,12 +3251,7 @@ const WCV = (function () {
     const ids = new Set(nodes.map((n) => n.id)),
       edges = WSD.edges()
         .filter((e) => ids.has(e.fromNode) && ids.has(e.toNode))
-        .map((e) => {
-          const o = { id: e.id, fromNode: e.fromNode, toNode: e.toNode };
-          for (const k of ['fromSide', 'toSide', 'fromEnd', 'toEnd', 'color', 'label'])
-            if (e[k]) o[k] = e[k];
-          return o;
-        });
+        .map(cvEdgeOf);
     const name = String((proj && proj.title) || 'canvas')
       .replace(/[^\p{L}\p{N} ._-]+/gu, '')
       .trim()
@@ -3576,94 +3266,32 @@ const WCV = (function () {
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     toast('Exported ' + nodes.length + ' cards');
   }
-  // The file can come from any program, so nothing in it is trusted: numbers are kept within
-  // limits, and texts and lists have a longest length.
-  const numIn = (v, d, a, b) => (typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d),
-    posIn = (v) => numIn(v, 0, -1e6, 1e6),
-    colorIn = (v) =>
-      typeof v === 'string' && (/^[1-6]$/.test(v) || /^#[0-9a-f]{6}$/i.test(v)) ? v : null;
-  // the cards of the file, or null (after saying why)
-  async function readCanvasFile(file) {
-    let o = null;
-    try {
-      o = JSON.parse(await file.text());
-    } catch {}
-    if (!o || !Array.isArray(o.nodes)) {
-      toast('That is not a valid JSON Canvas file');
-      return null;
-    }
-    const nodes = o.nodes
-      .filter(
-        (n) =>
-          n &&
-          typeof n === 'object' &&
-          typeof n.id === 'string' &&
-          ['text', 'file', 'link', 'group'].includes(n.type),
-      )
-      .slice(0, 1500);
-    if (!nodes.length) {
-      toast('Nothing to import in that file');
-      return null;
-    }
-    return { nodes, edges: (Array.isArray(o.edges) ? o.edges : []).slice(0, 3000) };
-  }
-  // what a card of the file has here; null: a link that is not allowed
-  function cardIn(n) {
-    if (n.type === 'text')
-      return {
-        type: 'text',
-        text: String(n.text || '').slice(0, 20000),
-        style: ['sticky', 'card', 'plain'].includes(n.style) ? n.style : 'card',
-      };
-    if (n.type === 'group') return { type: 'group', label: String(n.label || '').slice(0, 80) };
-    if (n.type === 'link') {
-      const url = urlOk(n.url);
-      if (!url) return null;
-      return { type: 'link', url, ...(n.label ? { text: String(n.label).slice(0, 120) } : {}) };
-    }
-    const name = String(n.file || '');
-    if ((files && files.has(name)) || (assets && assets.has(name)))
-      return { type: 'file', file: name };
-    // a file this project does not have: only its name
-    return { type: 'text', style: 'card', text: name ? '`' + name.slice(0, 200) + '`' : '(file)' };
-  }
-  // `ids`: the id in the file → the id here
-  function edgeIn(e, ids) {
-    const f = { fromNode: ids.get(e.fromNode), toNode: ids.get(e.toNode) },
-      color = colorIn(e.color);
-    for (const k of ['fromSide', 'toSide'])
-      if (['top', 'right', 'bottom', 'left'].includes(e[k])) f[k] = e[k];
-    for (const k of ['fromEnd', 'toEnd']) if (['none', 'arrow'].includes(e[k])) f[k] = e[k];
-    if (color) f.color = color;
-    if (typeof e.label === 'string' && e.label) f.label = e.label.slice(0, 60);
-    return f;
-  }
   async function importCanvas(file) {
     if (!file || !WS.canEdit()) return;
     if (file.size > 3e6) {
       toast('That file is too large for a canvas');
       return;
     }
-    const got = await readCanvasFile(file);
+    const got = await cvReadFile(file);
     if (!got) return;
     // to the right of what is here already
     const have = CARDS().length ? bboxOf(CARDS().map((c) => c.id)) : null,
-      dx = have ? have.x + have.w + 80 - Math.min(...got.nodes.map((n) => posIn(n.x))) : 0,
-      dy = have ? have.y - Math.min(...got.nodes.map((n) => posIn(n.y))) : 0,
+      dx = have ? have.x + have.w + 80 - Math.min(...got.nodes.map((n) => cvPosIn(n.x))) : 0,
+      dy = have ? have.y - Math.min(...got.nodes.map((n) => cvPosIn(n.y))) : 0,
       ids = new Map(),
       added = [];
     let z = nextZ();
     WSD.batch(() => {
       for (const n of got.nodes) {
         const layer = n.type === 'group' ? 0 : z++, // groups lie under the cards
-          own = cardIn(n),
-          color = colorIn(n.color);
+          own = cvCardIn(n),
+          color = cvColorIn(n.color);
         if (!own) continue;
         const id = WSD.addCard({
-          x: snap(posIn(n.x) + dx),
-          y: snap(posIn(n.y) + dy),
-          width: numIn(n.width, 240, 24, 6000),
-          height: numIn(n.height, 120, 24, 6000),
+          x: snap(cvPosIn(n.x) + dx),
+          y: snap(cvPosIn(n.y) + dy),
+          width: cvNumIn(n.width, 240, 24, 6000),
+          height: cvNumIn(n.height, 120, 24, 6000),
           z: layer,
           ...(color ? { color } : {}),
           ...own,
@@ -3674,7 +3302,7 @@ const WCV = (function () {
         added.push(id);
       }
       for (const e of got.edges)
-        if (e && ids.has(e.fromNode) && ids.has(e.toNode)) WSD.addEdge(edgeIn(e, ids));
+        if (e && ids.has(e.fromNode) && ids.has(e.toNode)) WSD.addEdge(cvEdgeIn(e, ids));
     });
     sel = new Set(added);
     sync();
@@ -4017,7 +3645,7 @@ const WCV = (function () {
     if (name && wsIsProjRef(name)) return newDocCard(name, p);
     if (name && (files.has(name) || assets.has(name)))
       return picture ? newImgCard(name, p) : newDocCard(name, p);
-    const url = urlOk((dt.getData('text/uri-list') || '').split('\n')[0]);
+    const url = cvUrl((dt.getData('text/uri-list') || '').split('\n')[0]);
     if (url)
       add({
         type: 'link',

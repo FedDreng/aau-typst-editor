@@ -69,66 +69,71 @@ async function loadComments() {
   applyMarks();
   renderComments();
 }
+// a small button with only an icon
+const cmtButton = (act, ids, title, icon) =>
+  `<button class="ib" data-act="${act}" ${ids} title="${title}">${icon}</button>`;
+function replyHtml(c, r) {
+  const ids = `data-id="${c.id}" data-rid="${r.id}"`;
+  return (
+    `<div class="cmr">${avatarHtml(r, 22)}<div class="cmw">` +
+    `<b>${esc(r.name)}</b> <small>${fmtT(r.time)}</small>` +
+    `<div class="cmt">${atHtml(r)}</div></div>` +
+    (r.canDelete ? cmtButton('crdel', ids, 'Delete reply', IC.x) : '') +
+    `</div>`
+  );
+}
+// one comment or suggested edit, with its replies
+function commentHtml(c) {
+  const id = `data-id="${c.id}"`;
+  let buttons = '';
+  if (c.canResolve && !c.sug)
+    buttons += c.resolved
+      ? cmtButton('cresolve', id, 'Reopen', IC.undo)
+      : cmtButton('cresolve', id, 'Mark as resolved', IC.check);
+  if (c.canDelete)
+    buttons += cmtButton('cdel', id, c.sug ? 'Delete suggestion' : 'Delete comment', IC.x);
+  return (
+    `<div class="cm${c.id === activeCid ? ' on' : ''}" data-cid="${c.id}">` +
+    `<div class="cmh" data-act="cgo" ${id}>${avatarHtml(c, 26)}` +
+    `<div class="cmw"><b>${esc(c.name)}</b><small>${fmtT(c.time)} · ${esc(c.file)}</small></div>` +
+    `<span class="cmx">${buttons}</span></div>` +
+    (c.sug
+      ? sugHtml(c)
+      : `<blockquote class="cmq" data-act="cgo" ${id}>${esc(c.quote)}</blockquote>` +
+        `<div class="cmt">${atHtml(c)}</div>`) +
+    c.replies.map((r) => replyHtml(c, r)).join('') +
+    `<div class="cmrep"><textarea rows="1" data-draft="${c.id}" placeholder="Reply…">` +
+    `${esc(drafts[c.id] || '')}</textarea><button data-act="creply" ${id}>Reply</button>` +
+    `</div></div>`
+  );
+}
+// the Comments tab of the panel
 function commentsHtml() {
   const open = comments.filter((c) => !c.resolved),
     done = comments.filter((c) => c.resolved),
     list = (cfilter === 'open' ? open : done)
       .slice()
       .sort((a, b) => a.file.localeCompare(b.file) || a.time - b.time);
-  let h =
+  const filter = (value, name, n) =>
+    `<button data-cf="${value}" class="${cfilter === value ? 'on' : ''}">${name} ${n}</button>`;
+  const none =
+    cfilter === 'open'
+      ? '<p class="hint">No open comments. Select some text in the editor and press ' +
+        'the comment icon (or Ctrl/Cmd+Shift+L) to leave one, or the pencil (or ' +
+        'Ctrl/Cmd+Shift+X) to suggest a change.</p>'
+      : '<p class="hint">Nothing resolved yet.</p>';
+  return (
     `<div class="fh"><h3>Comments</h3><span class="fbtns">` +
-    `<button class="ib" data-act="addcomment" title="Comment on the selected text (Ctrl/Cmd+Shift+L)" ` +
+    `<button class="ib" data-act="addcomment" ` +
+    `title="Comment on the selected text (Ctrl/Cmd+Shift+L)" ` +
     `aria-label="Add comment">${IC.cmtplus}</button>` +
-    `<button class="ib" data-act="addsug" title="Suggest a change to the selected text ` +
-    `(Ctrl/Cmd+Shift+X)" aria-label="Suggest a change">${IC.suggest}</button></span></div>` +
-    `<div class="seg sm"><button data-cf="open" class="${cfilter === 'open' ? 'on' : ''}">Open ` +
-    `${open.length}</button><button data-cf="done" class="${cfilter === 'done' ? 'on' : ''}">Resolved ` +
-    `${done.length}</button></div>`;
-  if (!list.length)
-    h +=
-      cfilter === 'open'
-        ? '<p class="hint">No open comments. Select some text in the editor and press ' +
-          'the comment icon (or Ctrl/Cmd+Shift+L) to leave one, or the pencil (or ' +
-          'Ctrl/Cmd+Shift+X) to suggest a change.</p>'
-        : '<p class="hint">Nothing resolved yet.</p>';
-  h += list
-    .map(
-      (c) =>
-        `<div class="cm${c.id === activeCid ? ' on' : ''}" data-cid="${c.id}">
-    <div class="cmh" data-act="cgo" data-id="${c.id}">${avatarHtml(c, 26)}<div class="cmw"><b>${esc(c.name)}</b><small>${fmtT(c.time)} · ${esc(c.file)}</small></div><span class="cmx">` +
-        (c.canResolve && !c.sug
-          ? `<button class="ib" data-act="cresolve" data-id="${c.id}" title="` +
-            (c.resolved ? 'Reopen' : 'Mark as resolved') +
-            `">${c.resolved ? IC.undo : IC.check}</button>`
-          : '') +
-        (c.canDelete
-          ? `<button class="ib" data-act="cdel" data-id="${c.id}" title="${c.sug ? 'Delete suggestion' : 'Delete comment'}">${IC.x}</button>`
-          : '') +
-        `</span></div>
-    ` +
-        (c.sug
-          ? sugHtml(c)
-          : `<blockquote class="cmq" data-act="cgo" data-id="${c.id}">${esc(c.quote)}` +
-            `</blockquote><div class="cmt">${atHtml(c)}</div>`) +
-        c.replies
-          .map(
-            (r) =>
-              `<div class="cmr">${avatarHtml(r, 22)}<div class="cmw"><b>${esc(r.name)}` +
-              `</b> <small>${fmtT(r.time)}</small><div class="cmt">${atHtml(r)}</div>` +
-              `</div>` +
-              (r.canDelete
-                ? `<button class="ib" data-act="crdel" data-id="${c.id}" data-rid="${r.id}" title="Delete reply">` +
-                  `${IC.x}</button>`
-                : '') +
-              '</div>',
-          )
-          .join('') +
-        `<div class="cmrep"><textarea rows="1" data-draft="${c.id}" placeholder="Reply…">` +
-        `${esc(drafts[c.id] || '')}</textarea><button data-act="creply" data-id="${c.id}">Reply</button>` +
-        `</div></div>`,
-    )
-    .join('');
-  return h;
+    `<button class="ib" data-act="addsug" ` +
+    `title="Suggest a change to the selected text (Ctrl/Cmd+Shift+X)" ` +
+    `aria-label="Suggest a change">${IC.suggest}</button></span></div>` +
+    `<div class="seg sm">${filter('open', 'Open', open.length)}` +
+    `${filter('done', 'Resolved', done.length)}</div>` +
+    (list.map(commentHtml).join('') || none)
+  );
 }
 function renderComments() {
   if (sideTab !== 'comments') return;

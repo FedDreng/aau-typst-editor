@@ -8,6 +8,22 @@ const fmtI = (n) => Number(n || 0).toLocaleString();
 const countText = (src) => WSLIB.countText(src);
 let wcLast = null,
   wcT;
+// The counts of all .typ files together. Each file's are kept until its text changes, so while you
+// write in one, the rest of a long report is not counted again and again.
+const fileCounts = new WeakMap(); // a file's shared text -> { src, c: its counts }
+function countProject() {
+  const sum = { words: 0, chars: 0, nospace: 0 };
+  files.forEach((t, n) => {
+    if (!/\.typ$/i.test(n)) return;
+    const src = t.toString();
+    let k = fileCounts.get(t);
+    if (!k || k.src !== src) fileCounts.set(t, (k = { src, c: countText(src) }));
+    // (the end of a file is a space, as between two words)
+    if (sum.chars && k.c.chars) sum.chars++;
+    for (const x in sum) sum[x] += k.c[x];
+  });
+  return sum;
+}
 const wcSoon = () => {
   clearTimeout(wcT);
   wcT = setTimeout(updateCounts, 350);
@@ -86,6 +102,8 @@ function mainPagesOf(code) {
     return null;
   }
 }
+const usesAauTemplate = () =>
+  [...files].some(([n, t]) => /\.typ$/i.test(n) && t.toString().includes('<body-start>'));
 function updateCounts() {
   try {
     applySpell();
@@ -97,18 +115,14 @@ function updateCounts() {
     wcLast = null;
     return;
   }
-  let all = '';
-  files.forEach((t, n) => {
-    if (/\.typ$/i.test(n)) all += t.toString() + '\n';
-  });
-  const c = countText(all),
+  const c = countProject(),
     pgs = document.querySelectorAll('#view svg.pg'),
     // while a long preview is still being built, its pages are not counted (0)
     pg = supLimited() || pgs.length === lastPageCount ? pgs.length : 0;
   // report pages, only for the AAU template (it marks where the main text starts), and only
   // when the preview shows the whole report
   const rp =
-    pg && all.includes('<body-start>') && previewName() === mainName() && !supLimited()
+    pg && usesAauTemplate() && previewName() === mainName() && !supLimited()
       ? reportPages(pgs)
       : 0;
   let sel = null;

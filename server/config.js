@@ -37,11 +37,13 @@ const APP_DIR = path.join(__dirname, '..');
 // everything people make is kept in DATA_DIR (by default the install folder itself); DEPLOY.md
 // lists what is in it
 const DATA_DIR = process.env.DATA_DIR || APP_DIR;
-const DATA_FILE = path.join(DATA_DIR, 'data.json'); // accounts, teams, the project list, comments, chat
+// accounts, teams, the project list, comments, chat
+const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads'); // files uploaded to projects
 const THUMBS_DIR = path.join(DATA_DIR, 'thumbs'); // project thumbnails for the dashboard
 const AVATARS_DIR = path.join(DATA_DIR, 'avatars'); // profile and team pictures
-const DOCS_DIR = path.join(DATA_DIR, 'docs'); // the live text of each project (one .ystate file each)
+// the live text of each project (one .ystate file each)
+const DOCS_DIR = path.join(DATA_DIR, 'docs');
 const BACKUPS_DIR = path.join(DATA_DIR, 'backups'); // the daily copies of data.json and docs/
 const SURVEYS_DIR = path.join(DATA_DIR, 'surveys'); // survey answers, one file per survey
 for (const x of [UPLOADS_DIR, THUMBS_DIR, AVATARS_DIR, DOCS_DIR, BACKUPS_DIR, SURVEYS_DIR])

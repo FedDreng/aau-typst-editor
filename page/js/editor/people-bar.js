@@ -148,7 +148,17 @@ function renderUsers() {
     if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
   });
   peopleTipRefresh();
-  render(false);
+  drawFileDots();
+}
+// The dots in the file list say who is in which file. renderUsers runs each time anybody moves
+// their cursor, so the panel is only drawn again when somebody came, left or went to another file.
+let fileDotsNow = '';
+function drawFileDots() {
+  const now = [...provider.awareness.getStates().values()]
+    .filter((s) => s.user)
+    .map((s) => [s.user.name, s.user.color, s.file].join('\n'))
+    .join('\n\n');
+  if (now !== fileDotsNow && render(false)) fileDotsNow = now;
 }
 
 /* the card: one element for the whole page, placed under the picture it is about */

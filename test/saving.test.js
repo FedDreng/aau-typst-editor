@@ -197,3 +197,18 @@ test('an older version can be put back', async () => {
   assert.ok(!text(b).includes('Oh no.'));
   b.close();
 });
+
+test('writing in many projects at once: all of it is on the disk after a restart', async () => {
+  const all = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => make('Busy ' + n))),
+    open6 = await Promise.all(all.map((d) => open(d)));
+  // (more keeps coming while the first is being saved)
+  for (let i = 0; i < 40; i++) {
+    for (const p of open6) main(p).insert(0, i + ' ');
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  const last = await open(all[5], bo);
+  assert.ok(await has(last, '39 38 37 '));
+  await srv.restart();
+  for (const d of all) assert.ok(onDisk(d).startsWith('39 38 37 36 '), d.title);
+  open6.concat(last).forEach((p) => p.close());
+});
