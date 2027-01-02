@@ -30,7 +30,8 @@ async function cropImage(
       c.innerHTML =
         `<b>${esc(title)}</b><div class="cstage">` +
         `<img alt="Picture to crop" draggable="false">` +
-        `<div class="cbox" tabindex="0" role="group" aria-label="Crop area, move with the arrow keys">` +
+        `<div class="cbox" tabindex="0" role="group" ` +
+        `aria-label="Crop area, move with the arrow keys">` +
         hs.map((h) => `<i class="ch ${h}" data-h="${h}"></i>`).join('') +
         `</div></div>` +
         `<div class="cinfo"><span class="cdim">` +

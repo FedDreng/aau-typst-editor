@@ -93,7 +93,6 @@ async function qnToCanvas(anchor, id) {
       Object.assign(lkTopSpot(L), {
         type: 'text',
         style: 'sticky',
-        color: '3',
         text: n.t,
         width: 220,
         height: 140,
@@ -119,7 +118,8 @@ const qnWhen = (at) => {
 // one note in the computer's tab
 const qnItem = (n) =>
   `<div class="qni"><button type="button" class="qnx" data-q="open" data-id="${esc(n.id)}" ` +
-  `title="Open the note">${qnText(n.t)}</button><div class="qnb"><small>${esc(qnWhen(n.at))}</small>` +
+  `title="Open the note">${qnText(n.t)}</button><div class="qnb">` +
+  `<small>${esc(qnWhen(n.at))}</small>` +
   `<button type="button" data-q="canvas1" data-id="${esc(n.id)}">` +
   `${wsIc('board', 15)} Put on a canvas…</button>` +
   `<button type="button" data-q="del" data-id="${esc(n.id)}" title="Delete" ` +
@@ -228,7 +228,8 @@ function qnTabHtml() {
   return (
     `<h3>Quick notes</h3>` +
     `<p class="dhint">Notes you wrote down quickly (on your phone the site opens on them). ` +
-    `They are in no project: click one to change it, and put it on a canvas when you know where it belongs.</p>` +
+    `They are in no project: click one to change it, and put it on a canvas when you know where ` +
+    `it belongs.</p>` +
     `<div class="qnadd"><textarea id="qnt2" rows="2" placeholder="Write a note…" ` +
     `aria-label="New note"></textarea><button class="primary" data-q="save2">Save</button></div>` +
     (!qnL || !qnL.synced

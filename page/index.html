@@ -35,6 +35,7 @@
 /* include css/preview-and-tiles.css */
 /* include css/panels-and-wrapped.css */
 /* include css/workspace.css */
+/* include css/side-bars.css */
 /* include css/standup.css */
 /* include css/tasks.css */
 /* include css/calendar.css */
@@ -69,7 +70,7 @@ try {
 </script>
 <noscript><p style="font:16px system-ui,sans-serif;padding:2rem;max-width:34rem">AAU Typst Editor needs JavaScript. Please turn it on in your browser and reload the page.</p></noscript>
 <div id="auth"><div class="card">
-  <div class="logo" style="font-size:20px"><img class="lg" alt="" style="width:34px;height:34px;border-radius:8px">AAU <span>Typst Editor</span></div>
+  <div class="logo" style="font-size:20px"><img class="lg" src="./icons/favicon-64.png" alt="" style="width:34px;height:34px;border-radius:8px">AAU <span>Typst Editor</span></div>
   <p id="atitle" style="color:var(--muted)">Log in with your school email</p>
   <input id="aname" placeholder="Your name (shown to collaborators)" hidden>
   <input id="acode" placeholder="6-digit code from your email" inputmode="numeric" autocomplete="one-time-code" maxlength="6" hidden>
@@ -84,21 +85,24 @@ try {
   <button id="aprivacy" class="alt">What do we store about you?</button>
 </div></div>
 <div id="unaff">Unofficial student project - not affiliated with Aalborg University (AAU) or Typst</div>
+<!-- What belongs to an open project starts hidden (setMode shows it): the header is on the screen before
+     the script has loaded. -->
 <header>
-  <div class="logo"><img class="lg" alt=""><span class="lt">AAU <span>Typst Editor</span></span></div>
-  <span class="vsep" id="hsep"></span>
-  <button id="back" title="Back to all projects"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg><span>Projects</span></button>
+  <button id="sidebtn" title="Side bar" aria-label="Side bar"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
+  <div class="logo"><img class="lg" src="./icons/favicon-64.png" alt=""><span class="lt">AAU <span>Typst Editor</span></span></div>
+  <span class="vsep" id="hsep" style="display:none"></span>
+  <button id="back" style="display:none" title="Back to all projects"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg><span>Projects</span></button>
   <span id="htitle"></span>
   <div class="sp"></div><nav id="wstabs" role="tablist" aria-label="Workspace views"></nav><div class="sp"></div>
   <div id="users"></div>
-  <button id="share" class="primary">Share</button>
+  <button id="share" class="primary" style="display:none">Share</button>
   <div id="gitwrap" class="gitgrp" style="display:none" role="group" aria-label="GitHub">
     <span class="gi" aria-hidden="true"></span>
     <span class="gsep"></span>
     <button id="gitpush" aria-label="Push to GitHub"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
     <button id="gitpull" aria-label="Pull from GitHub"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
   </div>
-  <div id="dlwrap"><button id="dl" class="primary" title="Download" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg><span>Download</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div id="dlwrap" style="display:none"><button id="dl" class="primary" title="Download" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg><span>Download</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
     <div id="dlmenu" hidden>
       <button data-dl="pdf">PDF document</button>
       <button data-dl="pdfa" title="Archive format (PDF/A-2b) that some schools ask for">PDF/A (archive)</button>
@@ -111,7 +115,7 @@ try {
   <input type="file" id="avin" accept="image/*" hidden>
 </header>
 <nav id="wstabs2" role="tablist" aria-label="Workspace views"></nav>
-<div id="dash" hidden><aside id="dside"></aside><section id="dmain"></section></div>
+<div id="dash" hidden><aside id="dside" aria-label="Your teams"></aside><section id="dmain"></section></div>
 <main id="ed" hidden>
   <aside id="side"><nav id="rail">
     <button data-tab="files" title="Files" class="on"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></button>
@@ -164,7 +168,7 @@ try {
     <pre id="err"></pre>
     <div id="hist" hidden></div>
   </section>
-  <div id="wsroot" hidden><aside id="wside" aria-label="Workspace"></aside><section id="wsmain" tabindex="-1" aria-label="Workspace view"></section></div>
+  <div id="wsroot" hidden><aside id="wsside" aria-label="Side bar"></aside><div class="grip" id="wsgrip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the side bar" aria-valuemin="0" aria-valuemax="420" title="Drag to resize"></div><button type="button" id="wsopen" title="Show the side bar" aria-label="Show the side bar"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button><section id="wsmain" tabindex="-1" aria-label="Workspace view"></section></div>
 </main>
 <div id="toast"></div>
 <button id="mvtoggle" class="primary">Preview</button>
@@ -200,6 +204,7 @@ try {
 // include js/workspace/linked.js
 // include js/workspace/quick-notes.js
 // include js/workspace/ui.js
+// include js/workspace/date-fields.js
 // include js/workspace/shell.js
 // include js/workspace/palette.js
 // include js/workspace/standup.js
@@ -217,6 +222,10 @@ try {
 // include js/workspace/canvas-lines.js
 // include js/workspace/canvas-map.js
 // include js/workspace/canvas-files.js
+// include js/workspace/canvas-draw.js
+// include js/workspace/canvas-picture.js
+// include js/workspace/canvas-characters.js
+// include js/workspace/canvas-projects.js
 // include js/workspace/canvas.js
 // include js/app/drop-folders.js
 // include js/surveys/svlib.js
@@ -226,6 +235,7 @@ try {
 // include js/surveys/survey-data.js
 // include js/workspace/stats.js
 // include js/workspace/sources.js
+// include js/workspace/side-bars.js
 // include js/screenplay/finallib.js
 // include js/screenplay/setup.js
 // include js/screenplay/editor.js

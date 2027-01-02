@@ -1,0 +1,388 @@
+/*
+ * The side bars of the workspace (js/workspace/side-bars.js): every tab has its own.
+ * Also the edge you drag, the arrow that brings a hidden one back, and how it
+ * slides over the page on a narrow window.
+ */
+
+#wsside {
+  width: var(--sbw, 236px);
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  padding: 10px 10px 12px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+#wsside > * {
+  flex: none;
+}
+#wsside h3 {
+  margin: 16px 8px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+#wsside .sb-t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- a row ---------- */
+.sb-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 32px;
+  margin: 0 0 1px;
+  padding: 5px 8px 5px calc(8px + var(--deep, 0) * 14px);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.sb-row:hover {
+  background: var(--wst);
+  border: 0;
+}
+.sb-row.on {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-weight: 600;
+}
+.sb-row > .wsi {
+  flex: none;
+  color: var(--muted);
+}
+.sb-row.on > .wsi {
+  color: inherit;
+}
+/* (the things in front of the names take as much room as an icon, so the names line up) */
+.sb-row > .ws-dot,
+.sb-ms {
+  flex: none;
+  margin: 0 3.5px;
+}
+.sb-row small {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.sb-row small:empty {
+  display: none;
+}
+.sb-row small.late {
+  color: var(--err);
+}
+.sb-row[draggable="true"] {
+  cursor: grab;
+}
+/* at the bottom, also when there is not much above it */
+.sb-end {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.sb-first {
+  margin-top: 8px;
+}
+
+/* ---------- the team, at the top of every one ---------- */
+.sb-team {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.sb-team:hover {
+  border-color: var(--accent);
+}
+.sb-team > .wsi {
+  flex: none;
+  color: var(--muted);
+}
+
+/* ---------- Canvas: a board looks like its tile ---------- */
+.sb-board {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--cs);
+  border-radius: 5px;
+  background: var(--cb);
+}
+
+/* ---------- Tasks: how this week goes ---------- */
+.sb-week {
+  margin: 2px 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sb-week span {
+  display: block;
+  height: 6px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  background: var(--wst);
+  overflow: hidden;
+}
+.sb-week i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: hsl(145 55% 45%);
+}
+
+/* ---------- Timeline: milestones, and tasks that wait for a date ---------- */
+.sb-ms {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: hsl(275 65% 60%);
+  transform: rotate(45deg);
+}
+.sb-loose [data-ref] {
+  margin-bottom: 4px;
+  border: 1px dashed color-mix(in srgb, var(--text) 26%, transparent);
+}
+.sb-loose [data-ref]:hover {
+  border: 1px dashed var(--accent);
+}
+.tl-gh2 {
+  overflow: hidden;
+  padding: 0 6px;
+  box-sizing: border-box;
+  font-size: 11.5px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.tl-bar.found {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Calendar: a small month ---------- */
+.sb-mh {
+  display: flex;
+  align-items: center;
+  margin: 12px 0 4px 8px;
+  font-size: 13.5px;
+}
+.sb-mh b {
+  flex: 1;
+}
+.sb-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px 0;
+  max-width: 300px;
+  text-align: center;
+}
+.sb-month span {
+  padding: 3px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.sb-day {
+  position: relative;
+  height: 28px;
+  margin: 0;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.sb-day:hover {
+  background: var(--wst);
+  border: 0;
+}
+.sb-day.out {
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+.sb-day.in {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.sb-day.now {
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--accent-t);
+  font-weight: 650;
+}
+.sb-day i {
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cs);
+}
+.sb-day.now i {
+  background: currentColor;
+}
+
+/* ---------- Stats: the days that are left ---------- */
+.sb-left {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 10px 0 0;
+  padding: 11px 13px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+button.sb-left {
+  cursor: pointer;
+}
+button.sb-left:hover {
+  border-color: var(--accent);
+}
+.sb-left b {
+  display: block;
+  font-size: 22px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+.sb-left.late b {
+  color: var(--err);
+}
+.sb-left small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- hidden, and the arrow that brings it back ---------- */
+#wsopen {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(50% - 26px);
+  z-index: 7;
+  width: 18px;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+}
+#wsopen:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+#wsopen svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#wsgrip:focus-visible {
+  outline: none;
+}
+#wsgrip:focus-visible::after {
+  left: 3px;
+  width: 3px;
+  background: var(--accent);
+}
+@media (min-width: 901px) {
+  #wsroot.side-shut #wsside {
+    display: none;
+  }
+  #wsroot.side-shut #wsopen {
+    display: inline-flex;
+  }
+}
+
+/* ---------- on a narrow window it lies over the page, when you ask for it ---------- */
+@media (max-width: 900px) {
+  #wsgrip {
+    display: none;
+  }
+  #wsside {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 7;
+    width: min(290px, 84vw);
+    box-shadow: var(--wsh2);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s;
+  }
+  #wsroot.side-open #wsside {
+    transform: none;
+    visibility: visible;
+  }
+}
+/* its button in the header, for then */
+#sidebtn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 0 0 -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  body.wsHome #sidebtn {
+    display: inline-flex;
+  }
+}
+#sidebtn:hover {
+  background: var(--wst);
+  color: var(--text);
+}
+#sidebtn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}

@@ -1,5 +1,5 @@
 /*
- * The dashboard's side bar, and the editor's helpers: bookmarks, word counts,
+ * The side bar with your teams, and the editor's helpers: bookmarks, word counts,
  * the table editor, the BibTeX helper, favourites, the main-document switch,
  * poke pop-ups, the spelling menu, the page's own drop-downs, and cropping
  * pictures.
@@ -703,6 +703,7 @@
 }
 header .logo {
   cursor: pointer;
+  min-height: 36px; /* as high as your picture, which comes later: the header does not grow then */
   border-radius: 8px;
 }
 header .logo:hover .lt span {

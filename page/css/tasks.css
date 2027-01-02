@@ -343,6 +343,53 @@
   cursor: pointer;
   text-align: left;
 }
+.ws-prw {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+/* a day or a time (js/workspace/date-fields.js) */
+.ws-when {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.ws-when.time {
+  flex: 0 0 66px;
+}
+.ws-when .ws-pb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ws-when .ws-pb.none {
+  color: var(--muted);
+}
+.ws-cal {
+  padding: 2px 6px 4px;
+}
+.ws-cal .sb-mh {
+  margin-top: 4px;
+}
+.ws-cal .sb-day.today {
+  color: var(--accent);
+  font-weight: 700;
+}
+.ws-calf {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.ws-times {
+  width: 130px;
+}
+.ws-times .ws-ms {
+  min-width: 0;
+}
+.ws-times .ws-ml {
+  position: relative; /* (the times are measured from its top) */
+  max-height: 240px;
+}
 .ws-pb:hover {
   border-color: var(--accent);
 }
@@ -371,8 +418,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ws-pv input[type="date"],
-.ws-pv input[type="time"],
 .ws-pv input[type="text"] {
   height: 30px;
   min-width: 0;
@@ -385,9 +430,6 @@
   font-size: 13px;
   padding: 0 8px;
   color-scheme: inherit;
-}
-.ws-pv input[type="time"] {
-  flex: 0 0 96px;
 }
 .ws-pv input:focus {
   outline: none;

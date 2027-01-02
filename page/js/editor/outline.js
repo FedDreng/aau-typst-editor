@@ -14,7 +14,8 @@ function renderOutline() {
       st.pop();
     }
     h +=
-      `<div class="tr l${x.lvl}" tabindex="0" role="button" data-ol="${i}" title="${esc(x.text)}">` +
+      `<div class="tr l${x.lvl}" tabindex="0" role="button" data-ol="${i}" ` +
+      `title="${esc(x.text)}">` +
       `<span class="nm">${esc(x.text)}</span></div><div class="kids">`;
     st.push(x.lvl);
   });

@@ -183,7 +183,8 @@ const askComment = (quote) =>
     c.innerHTML =
       `<b>Add comment</b><blockquote class="cmq">${esc(quote.slice(0, 240))}` +
       `</blockquote><textarea rows="4" data-at placeholder="Write your comment…">` +
-      `</textarea><p class="mm">Type @ to mention someone. Press Ctrl+Enter to post.</p><div class="row">` +
+      `</textarea><p class="mm">Type @ to mention someone. Press Ctrl+Enter to post.</p>` +
+      `<div class="row">` +
       `<button data-r="x">Cancel</button>` +
       `<button class="primary" data-r="ok">Comment</button></div>`;
     const t = c.querySelector('textarea');

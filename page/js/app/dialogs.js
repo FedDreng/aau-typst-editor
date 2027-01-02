@@ -80,8 +80,8 @@ const askText = (
     c.innerHTML =
       `<b>${esc(title)}</b>` +
       (label ? `<p class="mm">${esc(label)}</p>` : '') +
-      `<input type="${secret ? 'password' : 'text'}" value="${esc(value)}" placeholder="${esc(placeholder)}` +
-      `" autocomplete="off" spellcheck="false"><div class="row">` +
+      `<input type="${secret ? 'password' : 'text'}" value="${esc(value)}" ` +
+      `placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"><div class="row">` +
       `<button data-r="x">Cancel</button>` +
       (alt ? `<button data-r="alt">${esc(alt)}</button>` : '') +
       `<button class="primary" data-r="ok">${esc(ok)}</button></div>`;
@@ -109,7 +109,8 @@ const askConfirm = async (title, message, { ok = 'OK', danger = false } = {}) =>
   (await modal((c, done) => {
     c.innerHTML =
       `<b>${esc(title)}</b><p class="mm">${esc(message)}</p><div class="row">` +
-      `<button data-r="x">Cancel</button><button class="${danger ? 'danger' : 'primary'}" data-r="ok">` +
+      `<button data-r="x">Cancel</button><button class="${danger ? 'danger' : 'primary'}" ` +
+      `data-r="ok">` +
       `${esc(ok)}</button></div>`;
     const b = c.querySelector('[data-r=ok]');
     b.focus();
@@ -123,8 +124,9 @@ const askType = (title, message, word, { ok = 'Delete', danger = true } = {}) =>
     c.innerHTML =
       `<b>${esc(title)}</b><p class="mm">${esc(message)}</p>` +
       `<p class="mm">Type <b class="tword"></b> to confirm.</p>` +
-      `<input type="text" id="tyc" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Confirm ` +
-      `by typing the name"><div class="row"><button data-r="x">Cancel</button>` +
+      `<input type="text" id="tyc" autocomplete="off" autocapitalize="off" spellcheck="false" ` +
+      `aria-label="Confirm by typing the name"><div class="row">` +
+      `<button data-r="x">Cancel</button>` +
       `<button class="${danger ? 'danger' : 'primary'}" data-r="ok" disabled>` +
       `${esc(ok)}</button></div>`;
     c.querySelector('.tword').textContent = word;
@@ -149,7 +151,8 @@ const askType = (title, message, word, { ok = 'Delete', danger = true } = {}) =>
 const askChoice = (title, message, options) =>
   modal((c, done) => {
     c.innerHTML =
-      `<b>${esc(title)}</b>${message ? `<p class="mm">${esc(message)}</p>` : ''}<div class="choices">` +
+      `<b>${esc(title)}</b>${message ? `<p class="mm">${esc(message)}</p>` : ''}` +
+      `<div class="choices">` +
       options
         .map(
           (o, i) =>

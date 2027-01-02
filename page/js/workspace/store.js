@@ -178,7 +178,6 @@ async function wsPeopleLoad() {
   }
   if (WS.on) {
     WS.changed({ people: 1 });
-    if (typeof wsRenderSide === 'function') wsRenderSide();
   }
 }
 function wsPeopleList() {
@@ -686,25 +685,6 @@ const WSD = (function () {
         ),
         cards: [...S.cards.values()].filter((c) => c.type === 'file' && c.file === name),
       };
-    },
-    upcoming(n) {
-      const t = WD.today(),
-        out = [];
-      for (const e of WSL.occurrences([...S.items.values()], WD.add(t, -60), WD.add(t, 45))) {
-        const it = e.item;
-        if (e.done || it.done) continue;
-        const end = WD.day(e.e);
-        if (e.k === 'ev' ? end < t : end < t && e.k === 'task') {
-          if (e.k === 'task') out.push({ ...e, late: true });
-          continue;
-        }
-        if (e.k === 'ms' && end < t) continue;
-        out.push(e);
-      }
-      out.sort(
-        (a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || (a.s < b.s ? -1 : a.s > b.s ? 1 : 0),
-      );
-      return out.slice(0, n || 8);
     },
   };
 })();

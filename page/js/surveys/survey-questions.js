@@ -44,7 +44,8 @@ function svPreview(q) {
     return (
       '<div class="sv-ph">Number' +
       (q.nmin != null || q.nmax != null
-        ? ` <small>${q.nmin != null ? esc(q.nmin) : ''} to ${q.nmax != null ? esc(q.nmax) : ''}</small>`
+        ? ` <small>${q.nmin != null ? esc(q.nmin) : ''} to ` +
+          `${q.nmax != null ? esc(q.nmax) : ''}</small>`
         : '') +
       '</div>'
     );
@@ -104,10 +105,11 @@ function svPickSettings(rec) {
       .map(
         (o, j) =>
           `<div class="sv-opt"><span class="sv-mark ${t}"></span>` +
-          `<input type="text" data-oi="${j}" data-k="o:${eid}:${j}" value="${esc(o)}" placeholder="Option ${j + 1}` +
-          `" maxlength="${SVL.LIM.optLen}" aria-label="Option ${j + 1}">` +
-          `<button type="button" class="wsbtn gh sq" data-a="odel" data-i="${j}` +
-          `" title="Remove option" aria-label="Remove option">${wsIc('x', 14)}` +
+          `<input type="text" data-oi="${j}" data-k="o:${eid}:${j}" value="${esc(o)}" ` +
+          `placeholder="Option ${j + 1}" maxlength="${SVL.LIM.optLen}" ` +
+          `aria-label="Option ${j + 1}">` +
+          `<button type="button" class="wsbtn gh sq" data-a="odel" ` +
+          `data-i="${j}" title="Remove option" aria-label="Remove option">${wsIc('x', 14)}` +
           `</button></div>`,
       )
       .join('') +
@@ -115,7 +117,8 @@ function svPickSettings(rec) {
       ? `<div class="sv-opt oth"><span class="sv-mark ${t}"></span>` +
         `<span class="sv-oth">Other <small>(people type their own answer)</small>` +
         `</span>` +
-        `<button type="button" class="wsbtn gh sq" data-a="othoff" title="Remove Other" aria-label="Remove Other">` +
+        `<button type="button" class="wsbtn gh sq" data-a="othoff" title="Remove Other" ` +
+        `aria-label="Remove Other">` +
         `${wsIc('x', 14)}</button></div>`
       : '') +
     `<div class="sv-opt add"><span class="sv-mark ${t}"></span>` +
@@ -129,8 +132,9 @@ function svPickSettings(rec) {
     `<input type="checkbox" data-f="shuffle"${rec.shuffle ? ' checked' : ''}` +
     `> Shuffle the order for each person</label>` +
     (t === 'multi'
-      ? `<label class="sv-num">Most choices allowed <input type="number" min="1" max="${SVL.LIM.opts}` +
-        `" data-f="maxsel" data-k="m:${eid}" value="${rec.maxsel > 0 ? +rec.maxsel : ''}" placeholder="any">` +
+      ? `<label class="sv-num">Most choices allowed <input type="number" min="1" ` +
+        `max="${SVL.LIM.opts}" data-f="maxsel" data-k="m:${eid}" ` +
+        `value="${rec.maxsel > 0 ? +rec.maxsel : ''}" placeholder="any">` +
         `</label>`
       : '') +
     `</div>`
@@ -151,11 +155,11 @@ function svScaleSettings(rec) {
       .join('') +
     `</select></label></div>` +
     `<div class="sv-row two">` +
-    `<label class="sv-num full">Lowest means <input type="text" data-f="lmin" data-k="a:${eid}" value="` +
-    `${esc(rec.lmin || '')}" placeholder="for example: Strongly disagree" maxlength="60">` +
+    `<label class="sv-num full">Lowest means <input type="text" data-f="lmin" data-k="a:${eid}" ` +
+    `value="${esc(rec.lmin || '')}" placeholder="for example: Strongly disagree" maxlength="60">` +
     `</label>` +
-    `<label class="sv-num full">Highest means <input type="text" data-f="lmax" data-k="b:${eid}" value="` +
-    `${esc(rec.lmax || '')}" placeholder="for example: Strongly agree" maxlength="60">` +
+    `<label class="sv-num full">Highest means <input type="text" data-f="lmax" data-k="b:${eid}" ` +
+    `value="${esc(rec.lmax || '')}" placeholder="for example: Strongly agree" maxlength="60">` +
     `</label></div>`
   );
 }
@@ -163,11 +167,11 @@ function svNumberSettings(rec) {
   const eid = esc(rec.id);
   return (
     `<div class="sv-row">` +
-    `<label class="sv-num">Smallest <input type="number" step="any" data-f="nmin" data-k="n:${eid}" value="` +
-    `${rec.nmin != null ? esc(rec.nmin) : ''}" placeholder="no limit">` +
+    `<label class="sv-num">Smallest <input type="number" step="any" data-f="nmin" ` +
+    `data-k="n:${eid}" value="${rec.nmin != null ? esc(rec.nmin) : ''}" placeholder="no limit">` +
     `</label>` +
-    `<label class="sv-num">Largest <input type="number" step="any" data-f="nmax" data-k="x:${eid}" value="` +
-    `${rec.nmax != null ? esc(rec.nmax) : ''}" placeholder="no limit">` +
+    `<label class="sv-num">Largest <input type="number" step="any" data-f="nmax" ` +
+    `data-k="x:${eid}" value="${rec.nmax != null ? esc(rec.nmax) : ''}" placeholder="no limit">` +
     `</label><label class="sv-sw"><input type="checkbox" data-f="int"` +
     `${rec.int ? ' checked' : ''}> Whole numbers only</label></div>`
   );
@@ -182,19 +186,23 @@ function svQuestionFoot(rec, i, total, keys) {
     (t !== 'section'
       ? `<label class="sv-sw"><input type="checkbox" data-f="req"` +
         `${rec.req ? ' checked' : ''}> Required</label>` +
-        `<label class="sv-key" title="The name you use for this question in your Typst report">Name ` +
-        `in report <input type="text" data-f="key" data-k="kk:${eid}" value="${esc(rec.key || '')}" placeholder="` +
-        `${esc(eff)}" maxlength="40" spellcheck="false" autocomplete="off">` +
+        `<label class="sv-key" ` +
+        `title="The name you use for this question in your Typst report">Name ` +
+        `in report <input type="text" data-f="key" data-k="kk:${eid}" ` +
+        `value="${esc(rec.key || '')}" ` +
+        `placeholder="${esc(eff)}" maxlength="40" spellcheck="false" autocomplete="off">` +
         `</label>`
       : '') +
     `<span class="sp"></span>` +
     `<button type="button" class="wsbtn gh sq" data-a="qup" title="Move up" aria-label="Move up"` +
     `${i === 0 ? ' disabled' : ''}>${wsIc('up', 16)}</button>` +
-    `<button type="button" class="wsbtn gh sq" data-a="qdown" title="Move down" aria-label="Move down"` +
+    `<button type="button" class="wsbtn gh sq" data-a="qdown" title="Move down" ` +
+    `aria-label="Move down"` +
     `${i === total - 1 ? ' disabled' : ''}>${wsIc('chev', 16)}</button>` +
-    `<button type="button" class="wsbtn gh sq" data-a="qdup" title="Duplicate question" aria-label="Duplicate ` +
-    `question">${wsIc('copy', 16)}</button>` +
-    `<button type="button" class="wsbtn gh sq dg" data-a="qdel" title="Delete question" aria-label="Delete question">` +
+    `<button type="button" class="wsbtn gh sq" data-a="qdup" title="Duplicate question" ` +
+    `aria-label="Duplicate question">${wsIc('copy', 16)}</button>` +
+    `<button type="button" class="wsbtn gh sq dg" data-a="qdel" title="Delete question" ` +
+    `aria-label="Delete question">` +
     `${wsIc('trash', 16)}</button></div>`
   );
 }
@@ -211,13 +219,15 @@ function svQuestionCard(rec, q, { i, total, num, keys, open }) {
   return (
     `<div class="sv-q on${t === 'section' ? ' sec' : ''}" data-qid="${eid}">` +
     `<div class="sv-qh">${svGrip()}` +
-    `<input type="text" class="sv-qt" data-f="title" data-k="t:${eid}" value="${esc(rec.title || '')}" placeholder="` +
-    `${t === 'section' ? 'Heading' : 'Question'}" maxlength="${SVL.LIM.title}" aria-label="` +
-    `${t === 'section' ? 'Heading' : 'Question'}">` +
+    `<input type="text" class="sv-qt" data-f="title" data-k="t:${eid}" ` +
+    `value="${esc(rec.title || '')}" ` +
+    `placeholder="${t === 'section' ? 'Heading' : 'Question'}" maxlength="${SVL.LIM.title}" ` +
+    `aria-label="${t === 'section' ? 'Heading' : 'Question'}">` +
     `<button type="button" class="wsbtn sv-ty" data-a="qtype">` +
     `${wsIc(SV_ICONS[t], 15)}<span>${esc(SVL.TYPE_NAMES[t])}</span>${wsIc('chev', 14)}</button>` +
     `</div>` +
-    `<input type="text" class="sv-qd" data-f="desc" data-k="d:${eid}" value="${esc(rec.desc || '')}" placeholder="` +
+    `<input type="text" class="sv-qd" data-f="desc" data-k="d:${eid}" ` +
+    `value="${esc(rec.desc || '')}" placeholder="` +
     (t === 'section' ? 'Text under the heading (optional)' : 'Help text (optional)') +
     `" maxlength="${SVL.LIM.desc}" aria-label="Help text">${settings}` +
     `${svQuestionFoot(rec, i, total, keys)}</div>`
@@ -239,10 +249,12 @@ function svQuestionsHtml(sid, openId) {
   const quick = ['choice', 'multi', 'short', 'long', 'scale'];
   return (
     `<div class="sv-card sv-top">` +
-    `<input type="text" class="sv-big" data-sf="title" data-k="sv:title" value="${esc(sv.title || '')}` +
-    `" placeholder="Survey title" maxlength="${SVL.LIM.svTitle}" aria-label="Survey title">` +
-    `<textarea class="sv-intro" data-sf="desc" data-k="sv:desc" rows="2" placeholder="Say who is ` +
-    `asking and why. This text is shown above the questions." maxlength="${SVL.LIM.svDesc}" aria-label="Description">` +
+    `<input type="text" class="sv-big" data-sf="title" data-k="sv:title" ` +
+    `value="${esc(sv.title || '')}" placeholder="Survey title" maxlength="${SVL.LIM.svTitle}" ` +
+    `aria-label="Survey title">` +
+    `<textarea class="sv-intro" data-sf="desc" data-k="sv:desc" rows="2" ` +
+    `placeholder="Say who is asking and why. This text is shown above the questions." ` +
+    `maxlength="${SVL.LIM.svDesc}" aria-label="Description">` +
     `${esc(sv.desc || '')}</textarea></div>` +
     `<div class="sv-qs" data-qs>` +
     (cards || '<p class="sv-none">No questions yet. Add the first one below.</p>') +

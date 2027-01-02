@@ -444,7 +444,13 @@
   gap: 4px;
   margin: 10px 0;
 }
-.st-f > span {
+.st-day {
+  margin-top: -4px;
+}
+.st-day[hidden] {
+  display: none;
+}
+.st-f > span:first-child:not(.ws-when) {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);

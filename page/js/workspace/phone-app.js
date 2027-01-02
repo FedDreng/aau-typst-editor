@@ -255,7 +255,8 @@ function paPaint() {
         .join('')
     : all.length
       ? `<div class="paempty"><p>No notes with that in them.</p></div>`
-      : `<div class="paempty"><b>No notes yet</b><p>Write one below. On a computer your notes are ` +
+      : `<div class="paempty"><b>No notes yet</b>` +
+        `<p>Write one below. On a computer your notes are ` +
         `in Quick notes, on the Projects page.</p></div>`;
 }
 qnRedraw.add(paPaint);
@@ -350,7 +351,8 @@ function paStatsPaint() {
 function paStatsHtml(F, items) {
   const { pages, fmt1, fmtN, nice, hm } = WST.fmt,
     bar = (x, cls = '') =>
-      `<i class="pabarl ${cls}"><i style="width:${Math.round(Math.max(0, Math.min(1, x)) * 100)}%">` +
+      `<i class="pabarl ${cls}">` +
+      `<i style="width:${Math.round(Math.max(0, Math.min(1, x)) * 100)}%">` +
       `</i></i>`,
     card = (name, big, sub, more = '', cls = '') =>
       `<section class="pacard ${cls}"><h2>${name}</h2><b>${big}</b><p>${sub}</p>${more}</section>`;

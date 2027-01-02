@@ -1,8 +1,7 @@
 /*
  * The stand-up slideshow: the full-screen slides, the progress bar, the number
  * tiles, the columns of tasks and their chips, each person's timer, and the bar
- * of dots and buttons at the bottom. Also the "Start the stand-up" button near
- * the top of the workspace side bar.
+ * of dots and buttons at the bottom.
  */
 
 /* stand-up slideshow */
@@ -457,40 +456,4 @@ body.su-on #toast {
   .su-c {
     max-width: 40%;
   }
-}
-.ws-standup {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin: 0 0 4px;
-  padding: 7px 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ws-standup:hover {
-  background: color-mix(in srgb, var(--accent) 13%, var(--panel));
-}
-.ws-standup:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.ws-standi {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent);
-  color: var(--accent-t);
-}
-.ws-standi .wsi {
-  fill: currentColor;
 }

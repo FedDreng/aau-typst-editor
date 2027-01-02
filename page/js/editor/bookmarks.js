@@ -151,12 +151,14 @@ function bmHtml() {
       .sort((x, y) => x.l - y.l)
       .forEach(({ b, l }) => {
         h +=
-          `<div class="bmi" tabindex="0" role="button" data-bmgo="${b.id}" title="${esc(b.text || '')}">` +
+          `<div class="bmi" tabindex="0" role="button" data-bmgo="${b.id}" ` +
+          `title="${esc(b.text || '')}">` +
           `<span class="bml">${l}</span><span class="bmt">` +
           `${esc(b.label || b.text || '(empty line)')}</span>` +
           `<button class="bmx" data-bmren="${b.id}" title="Rename" aria-label="Rename bookmark">` +
           `<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>` +
-          `</button><button class="bmx" data-bmdel="${b.id}" title="Remove" aria-label="Remove bookmark">` +
+          `</button><button class="bmx" data-bmdel="${b.id}" title="Remove" ` +
+          `aria-label="Remove bookmark">` +
           `<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` +
           `</div>`;
       });

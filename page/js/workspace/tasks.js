@@ -89,9 +89,10 @@ const WTK = (function () {
         : `<div class="kb-title"><span class="kb-name">` +
           `${esc(it.title || '(untitled)')}</span></div>`;
     return (
-      `<article class="kb-card${it.done ? ' done' : ''}" tabindex="0" data-id="${esc(it.id)}` +
-      `" role="button" aria-label="${esc(it.title || 'Untitled')}">` +
-      `<div class="kb-trow"><button type="button" class="kb-chk${it.done ? ' on' : ''}" data-a="check" aria-label="` +
+      `<article class="kb-card${it.done ? ' done' : ''}" tabindex="0" ` +
+      `data-id="${esc(it.id)}" role="button" aria-label="${esc(it.title || 'Untitled')}">` +
+      `<div class="kb-trow"><button type="button" class="kb-chk${it.done ? ' on' : ''}" ` +
+      `data-a="check" aria-label="` +
       (it.done ? 'Mark as not done' : 'Mark as done') +
       `" title="${it.done ? 'Completed' : 'Mark complete'}">` +
       `${wsIc('check', 12)}</button>${name}` +
@@ -143,7 +144,8 @@ const WTK = (function () {
               list = shown.filter((t, i) => i < first || (ren && ren.id === t.id));
           }
           return (
-            `<section class="kb-col ws-tone" style="${wsTone(col.h)}" data-col="${esc(col.id)}" aria-label="${esc(col.n)}">` +
+            `<section class="kb-col ws-tone" style="${wsTone(col.h)}" data-col="${esc(col.id)}" ` +
+            `aria-label="${esc(col.n)}">` +
             `<div class="kb-ch"><span class="kb-cn" title="${esc(col.n)}">${esc(col.n)}</span>` +
             (col.dn
               ? `<i class="kb-dn" title="Tasks here count as done">${wsIc('check', 14)}</i>`
@@ -152,7 +154,8 @@ const WTK = (function () {
             (shown.length !== ts.length ? '/' + ts.length : '') +
             `</span>` +
             (can
-              ? `<button type="button" class="ws-ib" data-a="colmenu" aria-label="Column options">` +
+              ? `<button type="button" class="ws-ib" data-a="colmenu" ` +
+                `aria-label="Column options">` +
                 `${wsIc('more', 16)}</button>`
               : '') +
             `</div>` +
@@ -178,7 +181,8 @@ const WTK = (function () {
         })
         .join('') +
       (can
-        ? `<button type="button" class="kb-newcol" data-a="newcol">${wsIc('plus', 16)}Add column</button>`
+        ? `<button type="button" class="kb-newcol" ` +
+          `data-a="newcol">${wsIc('plus', 16)}Add column</button>`
         : '')
     );
   }
@@ -246,16 +250,17 @@ const WTK = (function () {
     const can = WS.canEdit();
     h.innerHTML =
       `<div class="ws-bar">` +
-      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">` +
-      `${wsIc('menu')}</button><h2>Tasks</h2><span class="ws-search">` +
+      `<h2>Tasks</h2><span class="ws-search">` +
       `${wsIc('search', 15)}` +
-      `<input type="search" data-a="q" placeholder="Search tasks" value="${esc(WS.filter.q)}` +
-      `" aria-label="Search tasks"></span>` +
+      `<input type="search" data-a="q" placeholder="Search tasks" ` +
+      `value="${esc(WS.filter.q)}" aria-label="Search tasks"></span>` +
       `<button type="button" class="wsbtn" data-a="mine" title="Show only your tasks" hidden>` +
       `${wsIc('user', 15)}Mine</button>` +
       `<button type="button" class="wsbtn" data-a="filter">` +
       `${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button>` +
       `<span class="sp"></span>` +
+      `<button type="button" class="wsbtn" data-a="standup" ` +
+      `title="Start the stand-up: today's tasks as slides">${wsIc('play', 15)}Stand-up</button>` +
       (can
         ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}` +
           `New task</button>`
@@ -734,8 +739,9 @@ const WTK = (function () {
             tags
               .map(
                 (t) =>
-                  `<button type="button" class="ws-pill ws-tone${f.tags.includes(t.id) ? ' on' : ''}" style="${wsTone(t.h)}` +
-                  `" data-t="${esc(t.id)}">${esc(t.n)}</button>`,
+                  `<button type="button" ` +
+                  `class="ws-pill ws-tone${f.tags.includes(t.id) ? ' on' : ''}" ` +
+                  `style="${wsTone(t.h)}" data-t="${esc(t.id)}">${esc(t.n)}</button>`,
               )
               .join('') +
             `</div></div>`
@@ -745,7 +751,8 @@ const WTK = (function () {
             ppl
               .map(
                 (p) =>
-                  `<button type="button" class="ws-pill${f.who.includes(p.email) ? ' on' : ''}" data-w="${esc(p.email)}">` +
+                  `<button type="button" class="ws-pill${f.who.includes(p.email) ? ' on' : ''}" ` +
+                  `data-w="${esc(p.email)}">` +
                   `${esc(p.name.split(' ')[0])}` +
                   (p.email === (me && me.email) ? ' (you)' : '') +
                   `</button>`,
@@ -756,10 +763,12 @@ const WTK = (function () {
         `<div><label>Priority</label><div class="row">${WS_PRI.slice(1)
           .map(
             ([n, l]) =>
-              `<button type="button" class="ws-pill${f.pri.includes(+n) ? ' on' : ''}" data-p="${n}">${l}</button>`,
+              `<button type="button" class="ws-pill${f.pri.includes(+n) ? ' on' : ''}" ` +
+              `data-p="${n}">${l}</button>`,
           )
           .join('')}</div></div>` +
-        `<label class="ws-ck2" style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px;font-weight:500">` +
+        `<label class="ws-ck2" ` +
+        `style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px;font-weight:500">` +
         `<input type="checkbox" data-h ${f.hideDone ? 'checked' : ''}` +
         `> Hide completed</label>` +
         `<div class="row" style="justify-content:space-between">` +
@@ -831,8 +840,8 @@ const WTK = (function () {
     if (!host || WS.tab !== 'tasks' || !host.contains(e.target)) return;
     const b = e.target.closest('[data-a]'),
       card = e.target.closest('.kb-card');
-    if (b && b.dataset.a === 'side') {
-      $('wsroot').classList.toggle('side-open');
+    if (b && b.dataset.a === 'standup') {
+      WSU.open();
       return;
     }
     if (b && b.dataset.a === 'filter') {

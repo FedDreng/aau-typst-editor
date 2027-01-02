@@ -240,7 +240,10 @@ function chatSeenOthers() {
 }
 function chatHtml() {
   if (proj && !proj.canComment)
-    return '<div class="fh"><h3>Chat</h3></div><p class="hint">Chat is not available with the view-only link.</p>';
+    return (
+      '<div class="fh"><h3>Chat</h3></div>' +
+      '<p class="hint">Chat is not available with the view-only link.</p>'
+    );
   return (
     `<div class="fh"><h3>Chat</h3></div><div id="chlist" class="chl"></div>` +
     `<div class="cmrep">` +
@@ -341,7 +344,8 @@ async function bindPkgs() {
     ? pkgList
         .map(
           (p) =>
-            `<button class="item nm pk" data-pk="${esc(p.name)}:${esc(p.version)}" style="display:block;width:100%">` +
+            `<button class="item nm pk" data-pk="${esc(p.name)}:${esc(p.version)}" ` +
+            `style="display:block;width:100%">` +
             `<b>${esc(p.name)}</b> <small>${esc(p.version)}</small></button>`,
         )
         .join('')

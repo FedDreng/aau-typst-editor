@@ -111,8 +111,9 @@ function spEntTools(kind, sorts) {
   const cur = spEntSort[kind];
   return (
     `<div class="sptools"><label class="spsearch">${wsIc('search', 15)}` +
-    `<input type="search" data-q="1" value="${esc(spEntQ)}` +
-    `" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off">` +
+    `<input type="search" data-q="1" ` +
+    `value="${esc(spEntQ)}" placeholder="Filter by name" aria-label="Filter by name" ` +
+    `autocomplete="off">` +
     `</label><div class="spseg" role="group" aria-label="Sort">` +
     sorts
       .map(
@@ -666,7 +667,7 @@ async function spLinkBoard(anchor) {
             label: title.slice(0, 80),
             color: '6',
             width: 84,
-            height: 124,
+            height: 96,
             z: Date.now() % 1e9,
           }),
         )
@@ -1008,7 +1009,7 @@ async function spToCanvas(name) {
     y = top.length ? Math.min(...top.map((c) => c.y || 0)) : 0,
     m = new Y.Map();
   const f = { type: 'char', proj: proj.code, file, rid: rec.id, name, x: Math.round(x / 8) * 8, y };
-  Object.assign(f, { width: 260, height: 150, z: Date.now() % 1e9 });
+  Object.assign(f, { width: 320, height: 176, z: Date.now() % 1e9 });
   L.doc.transact(() => {
     for (const k in f) m.set(k, f[k]);
     cards.set(wsId(), m);

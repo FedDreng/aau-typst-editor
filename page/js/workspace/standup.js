@@ -146,7 +146,8 @@ const WSU = (function () {
       ? `<span class="su-ck">${wsIc('check', 13)}</span>`
       : `<i class="ws-dot ws-tone" style="${wsTone(h == null ? -1 : h)}"></i>`;
     return (
-      `<button type="button" class="su-t${it.done ? ' dn' : ''}" data-id="${esc(it.id)}" title="Open">` +
+      `<button type="button" class="su-t${it.done ? ' dn' : ''}" data-id="${esc(it.id)}" ` +
+      `title="Open">` +
       `${mark}<span class="su-tt">${esc(it.title || '(untitled)')}</span>` +
       `${ch.join('')}${av}</button>`
     );
@@ -382,8 +383,8 @@ const WSU = (function () {
     o.querySelector('.su-dots').innerHTML = list
       .map(
         (x, i) =>
-          `<button type="button" class="su-dot${i === at ? ' on' : ''}" data-go="${i}" title="${esc(x.label)}` +
-          `" aria-label="Slide ${i + 1}: ${esc(x.label)}"` +
+          `<button type="button" class="su-dot${i === at ? ' on' : ''}" data-go="${i}" ` +
+          `title="${esc(x.label)}" aria-label="Slide ${i + 1}: ${esc(x.label)}"` +
           `${i === at ? ' aria-current="step"' : ''}></button>`,
       )
       .join('');
@@ -501,11 +502,13 @@ const WSU = (function () {
       `<span class="su-time" title="Time so far">${wsIc('clock', 14)}` +
       `<span data-total>0:00</span></span>` +
       `<div class="su-dots"></div><span class="su-pos" aria-live="polite"></span>` +
-      `<button type="button" class="su-btn ic" data-a="prev" title="Previous (←)" aria-label="Previous">` +
+      `<button type="button" class="su-btn ic" data-a="prev" title="Previous (←)" ` +
+      `aria-label="Previous">` +
       `${wsIc('left', 18)}</button>` +
       `<button type="button" class="su-btn pri" data-a="next" title="Next (→ or Space)">` +
       `<span class="lbl">Next</span>${wsIc('right', 16)}</button>` +
-      `<button type="button" class="su-btn ic" data-a="fs" title="Full screen (F)" aria-label="Full screen">` +
+      `<button type="button" class="su-btn ic" data-a="fs" title="Full screen (F)" ` +
+      `aria-label="Full screen">` +
       `${wsIc('fit', 17)}</button>` +
       `<button type="button" class="su-btn ic" data-a="x" title="Close (Esc)" aria-label="Close">` +
       `${wsIc('x', 17)}</button></div>`;

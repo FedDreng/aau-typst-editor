@@ -100,8 +100,9 @@ function svReportHtml(sv, qs) {
         `</code></div><div class="sv-sna">` +
         `<button type="button" class="wsbtn" data-a="snip" data-q="${esc(q.id)}" data-i="0"` +
         `${first ? '' : ' disabled'}>${wsIc('copy2', 15)}Copy</button>` +
-        `<button type="button" class="wsbtn gh sq" data-a="snipmenu" data-q="${esc(q.id)}` +
-        `" aria-label="More ways to show this question" title="More ways to show this question"` +
+        `<button type="button" class="wsbtn gh sq" data-a="snipmenu" ` +
+        `data-q="${esc(q.id)}" aria-label="More ways to show this question" ` +
+        `title="More ways to show this question"` +
         `${s.length > 1 ? '' : ' disabled'}>${wsIc('chev', 14)}</button></div>` +
         `</div>`
       );
@@ -131,8 +132,9 @@ function svReportHtml(sv, qs) {
     `.questions</code> and <code>${esc(m)}` +
     `.responses</code> hold all the data.</p></div>` +
     `<div class="sv-card"><h4>Data file</h4>` +
-    `<label class="sv-lab">File name<input type="text" data-sf="slug" data-k="s:slug" value="${esc(sv.slug || '')}` +
-    `" placeholder="${esc(SVL.slug(sv.title, 30) || 'survey')}" maxlength="40" spellcheck="false" autocomplete="off">` +
+    `<label class="sv-lab">File name<input type="text" data-sf="slug" data-k="s:slug" ` +
+    `value="${esc(sv.slug || '')}" placeholder="${esc(SVL.slug(sv.title, 30) || 'survey')}" ` +
+    `maxlength="40" spellcheck="false" autocomplete="off">` +
     `<small>Used for <code>survey-NAME.typ</code>. Changing it creates a new ` +
     `file the next time you reload.</small></label>` +
     `<label class="sv-opt2"><input type="checkbox" data-sf="raw"` +

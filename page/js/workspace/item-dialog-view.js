@@ -98,7 +98,7 @@ function wsTaskFields(it, { has, plus, adds }) {
     `aria-label="Assign people">` +
     `${wsIc('plus', 15)}</button></div></div>` +
     `<div class="ws-pr"><label>Due</label><div class="ws-pv">` +
-    `<input type="date" data-f="due" value="${esc(it.due || '')}">` +
+    wsDayField('due', it.due, { label: 'Due', empty: 'No date' }) +
     (it.due
       ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="due" ` +
         `aria-label="Clear due date">` +
@@ -107,7 +107,7 @@ function wsTaskFields(it, { has, plus, adds }) {
     `</div></div>` +
     (starts
       ? `<div class="ws-pr"><label>Start</label><div class="ws-pv">` +
-        `<input type="date" data-f="start" value="${esc(it.start || '')}">` +
+        wsDayField('start', it.start, { label: 'Start', empty: 'No date' }) +
         (it.start
           ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="start" ` +
             `aria-label="Clear start date">` +
@@ -150,8 +150,7 @@ function wsTaskFields(it, { has, plus, adds }) {
 function wsMilestoneFields(it) {
   return (
     `<div class="ws-pr"><label>Date</label><div class="ws-pv">` +
-    `<input type="date" data-f="due" value="${esc(it.due || '')}"></div>` +
-    `</div>` +
+    `${wsDayField('due', it.due, { label: 'Date' })}</div></div>` +
     `<div class="ws-pr"><label>Status</label><div class="ws-pv">` +
     `<label class="ws-ck2"><input type="checkbox" data-f="msdone" ` +
     `${it.done ? 'checked' : ''}> Reached</label></div></div>` +
@@ -164,6 +163,12 @@ function wsEventFields(it) {
     ad = it.allday || st.length <= 10,
     rr = it.rr || {},
     wd = rr.d && rr.d.length ? rr.d : [WD.dow(WD.day(st) || WD.today())];
+  // a day and a time next to each other, under their name: there they both fit
+  const when = (name, day, time, v, usual) =>
+    `<div class="ws-pr ws-prw"><label>${name}</label><div class="ws-pv">` +
+    wsDayField(day, WD.day(v), { label: name + ', day' }) +
+    (ad ? '' : wsTimeField(time, WD.time(v) || usual, { label: name + ', time' })) +
+    `</div></div>`;
   return (
     `<div class="ws-pr"><label>Type</label>` +
     `<button type="button" class="ws-pb ws-tone" style="${wsTone(wsEvHue(it))}" data-a="ek">` +
@@ -173,18 +178,8 @@ function wsEventFields(it) {
     `<div class="ws-pr"><label>All day</label><div class="ws-pv">` +
     `<label class="ws-ck2"><input type="checkbox" data-f="allday" ` +
     `${ad ? 'checked' : ''}> All-day event</label></div></div>` +
-    `<div class="ws-pr"><label>Starts</label><div class="ws-pv">` +
-    `<input type="date" data-f="sd" value="${esc(WD.day(st))}">` +
-    (ad
-      ? ''
-      : `<input type="time" step="900" data-f="st" value="${esc(WD.time(st) || '09:00')}">`) +
-    `</div></div>` +
-    `<div class="ws-pr"><label>Ends</label><div class="ws-pv">` +
-    `<input type="date" data-f="ed" value="${esc(WD.day(en))}">` +
-    (ad
-      ? ''
-      : `<input type="time" step="900" data-f="et" value="${esc(WD.time(en) || '10:00')}">`) +
-    `</div></div>` +
+    when('Starts', 'sd', 'st', st, '09:00') +
+    when('Ends', 'ed', 'et', en, '10:00') +
     `<div class="ws-pr"><label>Repeat</label>` +
     `<button type="button" class="ws-pb" data-a="rep">${wsIc('repeat', 15)}` +
     esc((WS_REP.find((x) => x[0] === (rr.f || '')) || WS_REP[0])[1]) +
@@ -200,7 +195,7 @@ function wsEventFields(it) {
       : '') +
     (rr.f
       ? `<div class="ws-pr"><label>Until</label><div class="ws-pv">` +
-        `<input type="date" data-f="until" value="${esc(rr.u || '')}">` +
+        wsDayField('until', rr.u, { label: 'Until', empty: 'Forever' }) +
         (rr.u
           ? `<button type="button" class="wsbtn gh sq" data-a="clear" data-f="until" ` +
             `aria-label="Repeat forever">` +

@@ -95,8 +95,9 @@ function wsMenuItemHtml(it, i, hl) {
   if (it.sep) return '<hr>';
   if (it.hdr) return `<div class="ws-mh">${esc(it.t)}</div>`;
   return (
-    `<button type="button" role="menuitem" class="ws-mi${it.on ? ' on' : ''}` +
-    `${it.danger ? ' dg' : ''}${hl ? ' hl' : ''}" data-i="${i}"${it.disabled ? ' disabled' : ''}>` +
+    `<button type="button" role="menuitem" ` +
+    `class="ws-mi${it.on ? ' on' : ''}${it.danger ? ' dg' : ''}${hl ? ' hl' : ''}" ` +
+    `data-i="${i}"${it.disabled ? ' disabled' : ''}>` +
     (it.dot != null ? `<i class="ws-dot ws-tone" style="${wsTone(it.dot)}"></i>` : '') +
     `${it.lead || (it.ic ? wsIc(it.ic) : '')}<span class="ws-mt">${esc(it.t)}` +
     `${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span>` +

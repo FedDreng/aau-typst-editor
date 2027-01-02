@@ -88,7 +88,8 @@ const homeInvites = () =>
       (i) =>
         `<div class="hm-inv"><span><b>${esc(i.by)}</b> invited you to join ` +
         `<b>${esc(i.teamName)}</b></span>` +
-        `<button type="button" class="primary" data-d="acceptinv" data-i="${i.id}">Accept</button>` +
+        `<button type="button" class="primary" data-d="acceptinv" ` +
+        `data-i="${i.id}">Accept</button>` +
         `<button type="button" data-d="declineinv" data-i="${i.id}">Decline</button></div>`,
     )
     .join('');

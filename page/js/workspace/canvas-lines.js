@@ -51,7 +51,7 @@ function cvCurve(A, B) {
 const cvArrow = (P) => {
   const deg = Math.round((Math.atan2(-P.ny, -P.nx) * 1800) / Math.PI) / 10;
   return (
-    `<path class="cv-ar" d="M0 0L-12 -5.5L-12 5.5z" style="transform:translate(${P.x}px,` +
-    `${P.y}px) rotate(${deg}deg) scale(var(--ak))"/>`
+    `<path class="cv-ar" d="M0 0L-12 -5.5L-12 5.5z" ` +
+    `style="transform:translate(${P.x}px,${P.y}px) rotate(${deg}deg) scale(var(--ak))"/>`
   );
 };

@@ -1,7 +1,7 @@
 /*
  * The workspace around the editor (Canvas, Tasks, Timeline, Calendar, Surveys):
- * its colours and sizes, the tab bar in the header, the workspace layer and its
- * side bar, building blocks shared by the views, floating panels and menus, the
+ * its colours and sizes, the tab bar in the header, the workspace layer,
+ * building blocks shared by the views, floating panels and menus, the
  * command palette and dialogs.
  */
 
@@ -12,6 +12,7 @@
   --wsh2: 0 10px 34px rgba(18, 22, 40, 0.18), 0 0 0 1px rgba(18, 22, 40, 0.05);
   --wst: color-mix(in srgb, var(--text) 7%, transparent);
   --wsb: color-mix(in srgb, var(--text) 4%, var(--bg));
+  --wspaper: var(--panel);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -19,6 +20,7 @@
     --wsA: 0.24;
     --wsh1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
     --wsh2: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --wspaper: color-mix(in srgb, var(--text) 9%, var(--panel));
   }
 }
 :root[data-theme="dark"] {
@@ -26,6 +28,7 @@
   --wsA: 0.24;
   --wsh1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
   --wsh2: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --wspaper: color-mix(in srgb, var(--text) 9%, var(--panel));
 }
 .ws-tone {
   --c: hsl(var(--h) var(--s, 72%) var(--wsL));
@@ -173,17 +176,6 @@ main#ed {
 body.wsOn #mvtoggle {
   display: none !important;
 }
-#wside {
-  width: 268px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 10px 8px;
-  border-right: 1px solid var(--border);
-  background: var(--panel);
-  overflow: auto;
-}
 #wsmain {
   flex: 1;
   min-width: 0;
@@ -202,104 +194,6 @@ body.wsOn #mvtoggle {
 }
 .wsv[hidden] {
   display: none;
-}
-.ws-proj {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin: 0;
-  padding: 8px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  color: var(--text);
-}
-.ws-proj:hover {
-  background: var(--wst);
-  border: 0;
-}
-.ws-pico {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border-radius: 8px;
-  background: linear-gradient(
-    135deg,
-    var(--accent),
-    color-mix(in srgb, var(--accent) 55%, #7b6cff)
-  );
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 14px;
-}
-.ws-ptxt {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.ws-ptxt b {
-  font-size: 13.5px;
-  font-weight: 650;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ws-ptxt small {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-.ws-proj .wsi {
-  color: var(--muted);
-}
-.ws-new {
-  display: flex;
-  gap: 6px;
-  padding: 2px 0 8px;
-}
-.ws-new button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 30px;
-  margin: 0;
-  padding: 0 6px;
-  font-size: 12.5px;
-  font-weight: 560;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  cursor: pointer;
-}
-.ws-new button:hover {
-  border-color: var(--accent);
-  background: var(--panel);
-}
-.ws-sec {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  margin-top: 6px;
-}
-.ws-st {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 8px 3px;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 .ws-ib {
   width: 24px;
@@ -320,112 +214,10 @@ body.wsOn #mvtoggle {
   color: var(--text);
   border: 0;
 }
-.ws-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  margin: 0;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-.ws-row:hover {
-  background: var(--wst);
-  border: 0;
-}
-.ws-row.dim {
-  color: var(--muted);
-}
-.ws-rt {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ws-ri {
-  color: var(--muted);
-}
-.ws-row small {
-  color: var(--muted);
-  font-size: 11.5px;
-  flex: none;
-}
-.ws-row small.late {
-  color: var(--err);
-  font-weight: 600;
-}
-.ws-row small.cnt {
-  min-width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--wst);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 650;
-}
 .ws-none {
   margin: 4px 8px;
   color: var(--muted);
   font-size: 12.5px;
-}
-.ws-foot {
-  margin-top: auto;
-  display: flex;
-  gap: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-.ws-foot button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 30px;
-  margin: 0;
-  font-size: 12px;
-  white-space: nowrap;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.ws-foot button:hover {
-  background: var(--wst);
-  color: var(--text);
-  border: 0;
-}
-.ws-bar .ws-sidebtn {
-  display: none;
-}
-@media (max-width: 900px) {
-  #wside {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    z-index: 6;
-    transform: translateX(-102%);
-    transition: transform 0.2s ease;
-    box-shadow: var(--wsh2);
-  }
-  #wsroot.side-open #wside {
-    transform: none;
-  }
-  .ws-bar .ws-sidebtn {
-    display: inline-flex;
-  }
 }
 @media (max-width: 760px) {
   body.wsTabs #wstabs {
@@ -933,20 +725,6 @@ kbd {
   font-style: normal;
   color: var(--muted);
   font-size: 11px;
-}
-/* the workspace's name at the top of the side bar: a button for switching to another team */
-.ws-scope .ws-ptxt {
-  flex: 1;
-  min-width: 0;
-}
-.ws-scv {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--muted);
-}
-.ws-scope:hover .ws-scv {
-  color: var(--text);
 }
 .ws-mi > .av {
   flex: none;

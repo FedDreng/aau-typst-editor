@@ -19,7 +19,8 @@ function teamSettingsHtml(t, note) {
       : '') +
     (m.isOwner ? '<span class="badge">Owner</span>' : '') +
     (own && !m.isOwner
-      ? `<button data-own="${esc(m.email)}" title="Make this person the owner">Make owner</button>` +
+      ? `<button data-own="${esc(m.email)}" ` +
+        `title="Make this person the owner">Make owner</button>` +
         `<button data-rm="${esc(m.email)}" title="Remove from team">${IC.x}</button>`
       : '') +
     `</div>`;

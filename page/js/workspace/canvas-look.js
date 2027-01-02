@@ -94,6 +94,20 @@ function cvLineTools({ color, fromEnd, toEnd }) {
     cvTool('edel', 'Delete', 'trash', ' dg')
   );
 }
+/* ---- text sizes, in px; 0: the normal size of that kind (14, and 19 for plain text) ---- */
+// the choices for a text, for wsMenu
+function cvTextSizes({ style, fs }) {
+  const sizes = [
+    style === 'plain' ? [14, 'Small'] : null,
+    [0, 'Normal'],
+    style === 'plain' ? null : [18, 'Medium'],
+    [24, 'Large'],
+    [32, 'Title'],
+  ].filter(Boolean);
+  return sizes.map(([v, t]) => ({ v, t, on: v === (+fs || 0) }));
+}
+// the classes for large text: its lines are closer together, and the largest is bold
+const cvBigText = ({ fs }) => (fs >= 28 ? ' cv-big cv-title' : fs >= 22 ? ' cv-big' : '');
 // the look of a text: a note, a card or plain text, and how big
 const cvTextTools = (kind) =>
   `<span class="ws-seg sm">` +
@@ -108,7 +122,8 @@ const cvTextTools = (kind) =>
         `${name}</button>`,
     )
     .join('') +
-  `</span><button type="button" class="cv-b" data-a="fs" title="Text size">Aa</button>` +
+  `</span><button type="button" class="cv-b cv-fsb" data-a="fs" title="Text size" ` +
+  `aria-haspopup="menu">Aa${wsIc('chev', 12)}</button>` +
   CV_SEP;
 // what only one kind of card has
 function cvKindTools(card, kind) {

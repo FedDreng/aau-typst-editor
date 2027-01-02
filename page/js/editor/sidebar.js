@@ -22,7 +22,8 @@ function presenceDots(name) {
     .filter((s) => s.user && s.file === name)
     .map(
       (s) =>
-        `<span class="dot" title="${esc(s.user.name)}" style="background:${safeColor(s.user.color) || '#2563eb'}"></span>`,
+        `<span class="dot" title="${esc(s.user.name)}" ` +
+        `style="background:${safeColor(s.user.color) || '#2563eb'}"></span>`,
     )
     .join('');
 }
@@ -118,7 +119,8 @@ function treeHtml(ed) {
           p = path ? path + '/' + d : d,
           closed = closedDirs.has(p);
         h +=
-          `<div class="tr dir" tabindex="0" role="button" data-act="toggledir" data-p="${esc(p)}" data-dir="${esc(p)}"` +
+          `<div class="tr dir" tabindex="0" role="button" data-act="toggledir" ` +
+          `data-p="${esc(p)}" data-dir="${esc(p)}"` +
           `${drag}><span class="ico">${closed ? IC.fold : IC.open}</span>` +
           `<span class="nm">${esc(d)}</span>` +
           (ed
@@ -133,21 +135,23 @@ function treeHtml(ed) {
         const it = r.it;
         if (it.t === 'f')
           h +=
-            `<div class="tr ${it.n === active && !viewing ? 'on' : ''}" tabindex="0" role="button" data-act="file" data-n="` +
-            `${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">` +
+            `<div class="tr ${it.n === active && !viewing ? 'on' : ''}" tabindex="0" ` +
+            `role="button" data-act="file" ` +
+            `data-n="${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">` +
             `${fileIcon(it.n, 'f')}</span><span class="nm">${presenceDots(it.n)}` +
             `${esc(it.b)}</span>` +
             rowActs(it, ed) +
             `</div>`;
         else
           h +=
-            `<div class="tr asset ${it.n === viewing ? 'on' : ''}" tabindex="0" role="button" data-act="viewasset" data-n="` +
-            `${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">` +
+            `<div class="tr asset ${it.n === viewing ? 'on' : ''}" tabindex="0" role="button" ` +
+            `data-act="viewasset" ` +
+            `data-n="${esc(it.n)}" title="${esc(it.n)}"${drag}><span class="ico">` +
             `${fileIcon(it.n, 'a')}</span><span class="nm">${esc(it.b)}</span>` +
             `<span class="ias">${dlAct(it.n)}` +
             (ed
-              ? `<button class="ia" data-act="renasset" data-n="${esc(it.n)}` +
-                `" title="Rename" aria-label="Rename">${IC.pencil}</button>` +
+              ? `<button class="ia" data-act="renasset" ` +
+                `data-n="${esc(it.n)}" title="Rename" aria-label="Rename">${IC.pencil}</button>` +
                 `<button class="ia" data-act="delasset" data-n="${esc(it.n)}" title="Delete">` +
                 `${IC.x}</button>`
               : '') +

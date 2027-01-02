@@ -101,14 +101,16 @@ function rowActs(it, ed) {
         '<span class="mainb" title="Main document: this is what the preview and outline follow">main</span>';
     const on = it.n === pv;
     h +=
-      `<button class="ia eyeb${on ? ' on' : ''}" data-act="prevfile" data-n="${esc(it.n)}" title="` +
+      `<button class="ia eyeb${on ? ' on' : ''}" data-act="prevfile" data-n="${esc(it.n)}" ` +
+      `title="` +
       (on ? 'Showing this file in the preview' : 'Show this file in the preview (only for you)') +
       `" aria-label="Preview ${esc(it.n)}" aria-pressed="${on}">${IC.eye}` +
       `</button>`;
   }
   if (ed)
     a +=
-      `<button class="ia" data-act="renfile" data-n="${esc(it.n)}" title="Rename" aria-label="Rename ${esc(it.n)}">` +
+      `<button class="ia" data-act="renfile" data-n="${esc(it.n)}" title="Rename" ` +
+      `aria-label="Rename ${esc(it.n)}">` +
       `${IC.pencil}</button>`;
   if (ed && it.n !== 'main.typ')
     a += `<button class="ia" data-act="delfile" data-n="${esc(it.n)}" title="Delete">${IC.x}</button>`;

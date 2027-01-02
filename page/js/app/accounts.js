@@ -83,7 +83,8 @@ function renderAcct() {
 function openAcctMenu() {
   const m = $('acctmenu');
   m.innerHTML =
-    `<div class="amh">${avatarHtml(me, 46)}<div><b>${esc(me.name)}</b><small>${esc(me.email)}</small></div></div>` +
+    `<div class="amh">${avatarHtml(me, 46)}<div><b>${esc(me.name)}</b>` +
+    `<small>${esc(me.email)}</small></div></div>` +
     `<button data-ac="pic">${me.av ? 'Change picture' : 'Upload a picture'}</button>` +
     (me.av ? '<button data-ac="rmpic">Remove picture</button>' : '') +
     `<button data-ac="name">Edit name</button>` +
@@ -175,10 +176,14 @@ const changePassword = () =>
   modal((c, done) => {
     c.innerHTML =
       '<b>Change password</b>' +
-      `<input type="email" autocomplete="username" value="${esc(me.email)}" hidden>` + // for password managers
-      '<input type="password" data-f="cur" placeholder="Current password" autocomplete="current-password">' +
-      '<input type="password" data-f="new" placeholder="New password (at least 8 characters)" autocomplete="new-password">' +
-      '<input type="password" data-f="rep" placeholder="New password again" autocomplete="new-password">' +
+      // (for password managers)
+      `<input type="email" autocomplete="username" value="${esc(me.email)}" hidden>` +
+      '<input type="password" data-f="cur" placeholder="Current password" ' +
+      'autocomplete="current-password">' +
+      '<input type="password" data-f="new" placeholder="New password (at least 8 characters)" ' +
+      'autocomplete="new-password">' +
+      '<input type="password" data-f="rep" placeholder="New password again" ' +
+      'autocomplete="new-password">' +
       '<p class="mm">You stay signed in here and are signed out on your other devices.</p>' +
       '<p class="mm merr" role="alert" hidden></p>' +
       '<div class="row"><button data-r="x">Cancel</button>' +

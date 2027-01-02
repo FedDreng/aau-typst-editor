@@ -62,12 +62,8 @@ document.addEventListener(
   (e) => {
     const r = document.getElementById('wsroot');
     if (!r || !r.classList.contains('side-open')) return;
-    if (e.target.closest('.ws-sidebtn')) return;
-    const side = e.target.closest('#wside');
-    if (
-      !side ||
-      e.target.closest('[data-wsa="open-item"],[data-wsa="open-proj"],[data-wsa="all-proj"]')
-    )
+    if (e.target.closest('#sidebtn')) return;
+    if (!e.target.closest('#wsside') || e.target.closest('[data-sb]:not([data-stay])'))
       setTimeout(() => r.classList.remove('side-open'), 0);
   },
   true,

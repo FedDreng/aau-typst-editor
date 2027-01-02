@@ -4,7 +4,8 @@
  * and columns, panning and zooming, the overview map, other people's pointers,
  * copy and paste, and JSON Canvas import and export.
  * Parts that stand on their own have files next to this one: canvas-look.js (kinds,
- * colours and the toolbar of a card), canvas-lines.js, canvas-map.js and canvas-files.js.
+ * colours and the toolbar of a card), canvas-lines.js, canvas-map.js, canvas-files.js,
+ * canvas-picture.js, canvas-draw.js, canvas-characters.js and canvas-projects.js.
  */
 
 Object.assign(WSI, {
@@ -37,6 +38,7 @@ const WCV = (function () {
     cL = null,
     eSvg = null,
     lL = null,
+    curL = null, // the other people's pointers
     ui = null,
     ctxEl = null,
     mini = null,
@@ -143,14 +145,23 @@ const WCV = (function () {
     }
     return out;
   }
+  // a board is a small app icon: a rounded square (.cv-bt) with its name underneath, in at most two
+  // lines; the name may be wider than the square
   const BW = 84,
-    BH = 124; // a board is a small app icon: a rounded square with its name underneath
+    BH = 96,
+    // in a column a board is a row as wide as the other cards there: `row` is that width
+    BROW = 56;
+  const boardSize = ({ row }) => (row ? { w: row, h: BROW } : { w: BW, h: BH });
+  // A note is as tall as its text. 140 is the height every note used to get when it was made, so
+  // only another height is one somebody chose.
+  const NOTEH = 64,
+    minHeight = (c, k) => (k === 'note' && (c.height | 0) === 140 ? NOTEH : c.height);
   function rectOf(id) {
     const c = WSD.card(id);
     if (!c) return null;
     const pv = pre && pre.get(id);
     if (pv) return pv;
-    if (c.type === 'board') return { x: c.x || 0, y: c.y || 0, w: BW, h: BH };
+    if (c.type === 'board') return { x: c.x || 0, y: c.y || 0, ...boardSize(c) };
     const el = els.get(id);
     return {
       x: c.x || 0,
@@ -177,15 +188,63 @@ const WCV = (function () {
     return n ? { x: a, y: b, w: c2 - a, h: d - b } : null;
   };
   /* ---- the picture: viewport ---- */
+  let to = null, // where the view is gliding to, or null
+    glideRaf = 0,
+    glideAt = 0;
+  // shows the view V at once
   function applyV() {
+    to = null;
+    paintV();
+  }
+  // Moves the view to x, y, z in a few quick steps, so your eyes can follow it.
+  function glideTo(x, y, z) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      Object.assign(V, { x, y, z });
+      return applyV();
+    }
+    to = { x, y, z };
+    if (glideRaf) return;
+    glideAt = performance.now();
+    glideRaf = requestAnimationFrame(glideStep);
+  }
+  function glideStep() {
+    glideRaf = 0;
+    if (!to || !world) return;
+    const now = performance.now(),
+      // the part of the way to go now: the same speed on a 60 Hz and a 120 Hz screen
+      part = 1 - Math.exp(-Math.max(8, now - glideAt) / 50),
+      far = Math.max(Math.abs(to.x - V.x), Math.abs(to.y - V.y), Math.abs(to.z / V.z - 1) * 500);
+    glideAt = now;
+    if (far < 0.5) {
+      Object.assign(V, to);
+      to = null;
+    } else {
+      for (const k of ['x', 'y', 'z']) V[k] += (to[k] - V[k]) * part;
+      glideRaf = requestAnimationFrame(glideStep);
+    }
+    paintV();
+  }
+  // What keeps its size on the screen, or changes size in its own way, when you zoom. Only the
+  // layers that use these get them: on `world` the browser would go through every card each time.
+  let zoomShown = 0;
+  function paintZoom() {
+    zoomShown = V.z;
+    for (const layer of [ui, curL]) layer.style.setProperty('--iz', 1 / V.z);
+    eSvg.style.setProperty('--ak', Math.max(1, 0.85 / V.z));
+    // the titles of groups and columns grow when you zoom out, so you can still read them (in
+    // steps, as every change makes the browser lay them out again)
+    const big = Math.round(cvClamp(0.8 / V.z, 1, 1.7) * 10) / 10;
+    if (gL._big !== big) gL.style.setProperty('--big', (gL._big = big));
+  }
+  function paintV() {
     if (!world) return;
     world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`;
-    world.style.setProperty('--iz', String(1 / V.z));
-    world.style.setProperty('--ak', String(Math.max(1, 0.85 / V.z)));
-    const g = 24 * V.z;
+    if (zoomShown !== V.z) paintZoom();
+    // zoomed out, only every second (or fourth) dot is left
+    let g = 24 * V.z;
+    while (g < 17) g *= 2;
     vp.style.backgroundSize = `${g}px ${g}px`;
     vp.style.backgroundPosition = `${V.x}px ${V.y}px`;
-    vp.classList.toggle('nogrid', g < 9);
     const zl = host && host.querySelector('[data-a="zlbl"]');
     if (zl) zl.textContent = Math.round(V.z * 100) + '%';
     placeCtx();
@@ -213,15 +272,18 @@ const WCV = (function () {
     } catch {}
     return false;
   }
-  function zoomAt(cx, cy, f) {
+  // Zooms f times, and what is at cx, cy on the screen stays there. `glide`: in a few quick steps.
+  function zoomAt(cx, cy, f, glide) {
     const r = vp.getBoundingClientRect(),
-      z2 = cvClamp(V.z * f, 0.1, 3);
-    if (z2 === V.z) return;
+      from = to || V, // the next notch of the wheel goes on from where the last one ends
+      z = cvClamp(from.z * f, 0.1, 3);
+    if (z === from.z) return;
     const px = cx - r.left,
-      py = cy - r.top;
-    V.x = px - (px - V.x) * (z2 / V.z);
-    V.y = py - (py - V.y) * (z2 / V.z);
-    V.z = z2;
+      py = cy - r.top,
+      x = px - (px - from.x) * (z / from.z),
+      y = py - (py - from.y) * (z / from.z);
+    if (glide) return glideTo(x, y, z);
+    Object.assign(V, { x, y, z });
     applyV();
   }
   function fit(ids, anim) {
@@ -240,15 +302,10 @@ const WCV = (function () {
         0.15,
         1.2,
       );
-    V.z = z;
-    V.x = (s.w - bb.w * z) / 2 - bb.x * z;
-    V.y = (s.h - bb.h * z) / 2 - bb.y * z;
-    if (anim && world) {
-      world.style.transition = 'transform .28s ease';
-      setTimeout(() => {
-        if (world) world.style.transition = '';
-      }, 320);
-    }
+    const x = (s.w - bb.w * z) / 2 - bb.x * z,
+      y = (s.h - bb.h * z) / 2 - bb.y * z;
+    if (anim) return glideTo(x, y, z);
+    Object.assign(V, { x, y, z });
     applyV();
   }
   function focusCard(id) {
@@ -257,14 +314,8 @@ const WCV = (function () {
     const r = rectOf(id);
     if (!r || !vp) return;
     const s = vpSize();
-    V.z = cvClamp(Math.max(V.z, 0.8), 0.1, 1.4);
-    V.x = s.w / 2 - (r.x + r.w / 2) * V.z;
-    V.y = s.h / 2 - (r.y + r.h / 2) * V.z;
-    world.style.transition = 'transform .3s ease';
-    setTimeout(() => {
-      if (world) world.style.transition = '';
-    }, 340);
-    applyV();
+    const z = cvClamp(Math.max(V.z, 0.8), 0.1, 1.4);
+    glideTo(s.w / 2 - (r.x + r.w / 2) * z, s.h / 2 - (r.y + r.h / 2) * z, z);
     sel = new Set([id]);
     selE = null;
     paintSel();
@@ -318,6 +369,7 @@ const WCV = (function () {
       c.ref,
       k,
       c.col,
+      c.row,
     ];
     if (c.col) base.push(colMembers(c).length);
     if (k === 'item') {
@@ -347,8 +399,9 @@ const WCV = (function () {
       );
     }
     if (k === 'todo') base.push(WTD.sig(c));
-    if (k === 'char') base.push(charSig(c));
-    if (k === 'doc') {
+    if (k === 'char') base.push(cvCharSig(c, scriptChanged));
+    if (k === 'doc' && wsIsProjRef(c.file)) base.push(cvProjSig(c));
+    else if (k === 'doc') {
       base.push(
         docPreview(c.file),
         files && files.has(c.file),
@@ -431,128 +484,37 @@ const WCV = (function () {
       `</div></div>`
     );
   }
-  /* ---- characters from a screenplay: a live view of a character in a .final file of another
-     project (`proj`: its code, `file`, `rid`: the character's record id, `name`: the name when it
-     was put here, shown while the script loads). Details and the picture are kept in the script,
-     and edits here are written there (see linked.js). ---- */
-  const charResync = () => {
+  /* ---- characters from a screenplay (canvas-characters.js) ---- */
+  // a script on the canvas changed
+  const scriptChanged = () => {
     if (world && host && host.isConnected) sync();
   };
-  // → { L, rec, nm: the name, cast: speeches and words } or { L, wait } or { L, gone }
-  function charInfo(c) {
-    const L = lkOpen(c.proj);
-    if (!L.subs.has(charResync)) L.subs.add(charResync);
-    if (!L.synced) return { L, wait: true };
-    const r = lkFinal(L, c.file);
-    if (!r) return { L, gone: 'file' };
-    const rec = r.doc.characters.find((x) => x.id === c.rid);
-    if (!rec) return { L, gone: 'char' };
-    const nm = String(rec.name || '')
-      .trim()
-      .toUpperCase();
-    if (!r.cast) r.cast = FL.cast(r.doc);
-    return { L, rec, nm, cast: r.cast.find((x) => x.name === nm) };
-  }
-  function charSig(c) {
-    const i = charInfo(c);
-    return JSON.stringify([
-      i.wait,
-      i.gone,
-      i.rec,
-      i.cast && [i.cast.speeches, i.cast.words],
-      i.rec && i.rec.img ? i.L.assets.get(i.rec.img) : null,
-    ]);
-  }
-  function charHtml(c) {
-    const i = charInfo(c),
-      nm = i.nm || c.name || 'Character';
-    const av =
-      `<span class="cv-chav" style="--h:${spHue(nm)}">` +
-      esc((nm.match(/[A-Z0-9]/i) || ['?'])[0].toUpperCase()) +
-      `<img alt="" hidden></span>`;
-    const head = (meta) =>
-      `<div class="cv-chh">${av}<span class="cv-cht"><b>${esc(nm)}</b>` +
-      `<small>${meta}</small></span></div>`;
-    if (i.wait) return head('Loading the script…');
-    if (i.gone)
-      return (
-        head('Character') +
-        `<div class="cv-dm miss">` +
-        (i.gone === 'file' ? 'The script is no longer there' : 'No longer in the script') +
-        `</div>`
-      );
-    const r = i.rec,
-      meta = i.cast
-        ? `${i.cast.speeches} ${i.cast.speeches === 1 ? 'speech' : 'speeches'} · ` +
-          `${i.cast.words.toLocaleString()} words`
-        : 'Not in the script yet';
-    return (
-      head(meta) +
-      (r.desc ? `<div class="cv-chd">${esc(r.desc)}</div>` : '') +
-      (r.notes ? `<div class="cv-chn">${esc(r.notes)}</div>` : '') +
-      (r.desc || r.notes ? '' : `<div class="cv-ph">No details yet</div>`) +
-      `<div class="cv-df"><button type="button" class="cv-open" data-a="open">Open the script ` +
-      `${wsIc('arrow', 13)}</button></div>`
-    );
-  }
-  function loadCharPic(el, c) {
-    const i = charInfo(c);
-    if (!i.rec || !i.rec.img) return;
-    lkPicUrl(i.L, i.rec.img)
-      .then((u) => {
-        const im = el.querySelector('.cv-chav img');
-        if (!u || !im) return;
-        im.src = u;
-        im.hidden = false;
-      })
-      .catch(() => {});
-  }
-  // the details of a character card, edited in a dialog and saved in the script
-  async function editChar(id) {
-    const c = WSD.card(id),
-      i = c && charInfo(c);
-    if (!i || !i.rec) {
-      if (i && i.wait) toast('The script is still loading');
+  let stopChar = null; // ends the typing in a character's card
+  // `field`: where the cursor goes, 'desc' or 'notes'
+  function editChar(id, field) {
+    const { wait, rec } = cvCharInfo(WSD.card(id));
+    if (!rec) {
+      if (wait) toast('The script is still loading');
       return;
     }
-    const v = await modal((box, done) => {
-      box.innerHTML =
-        `<b>${esc(i.nm)}</b>` +
-        `<p class="mm">Saved in ${esc(c.file)}, so the script shows it too.</p>` +
-        `<label class="cv-chf"><span>Who they are</span><textarea rows="4" data-f="desc" ` +
-        `placeholder="Age, look, what they want, how they speak…"></textarea></label>` +
-        `<label class="cv-chf"><span>Notes</span><textarea rows="3" data-f="notes" ` +
-        `placeholder="Anything to remember"></textarea></label>` +
-        `<div class="row"><button data-r="pic">` +
-        `${i.rec.img ? 'Change the picture' : 'Add a picture'}</button>` +
-        (i.rec.img ? `<button data-r="nopic">Remove the picture</button>` : '') +
-        `<span style="flex:1"></span><button data-r="x">Cancel</button>` +
-        `<button class="primary" data-r="ok">Save</button></div>`;
-      const d = box.querySelector('[data-f=desc]'),
-        n = box.querySelector('[data-f=notes]');
-      d.value = i.rec.desc || '';
-      n.value = i.rec.notes || '';
-      d.focus();
-      box.querySelector('[data-r=ok]').onclick = () => done({ desc: d.value, notes: n.value });
-      box.querySelector('[data-r=x]').onclick = () => done(null);
-      box.querySelector('[data-r=pic]').onclick = () =>
-        done({ pic: 1, desc: d.value, notes: n.value });
-      const np = box.querySelector('[data-r=nopic]');
-      if (np) np.onclick = () => done({ img: null, desc: d.value, notes: n.value });
+    commitEdit();
+    editId = id;
+    editNew = false;
+    const el = els.get(id);
+    el.classList.add('editing');
+    stopChar = cvCharEdit(el, WSD.card(id), field, {
+      grew: later,
+      leave(byKey) {
+        commitEdit();
+        if (byKey && vp) vp.focus({ preventScroll: true });
+      },
     });
-    if (!v) return;
-    const patch = { desc: v.desc, notes: v.notes };
-    if (v.pic) {
-      const n = await lkPickPic(i.L);
-      if (n) patch.img = n;
-    } else if ('img' in v) patch.img = null;
-    if (!lkRecSet(i.L, c.file, 'characters', c.rid, patch))
-      toast('The script could not be changed');
+    paintSel();
   }
   function inner(c, k) {
     if (k === 'note' || k === 'card' || k === 'plain')
       return (
-        `<div class="cv-tx" style="${c.fs ? 'font-size:' + +c.fs + 'px' : ''}">` +
+        `<div class="cv-tx${cvBigText(c)}" style="${c.fs ? `font-size:${+c.fs}px` : ''}">` +
         (c.text ? wsMd(c.text) : '<span class="cv-ph">Empty</span>') +
         `</div>`
       );
@@ -568,24 +530,13 @@ const WCV = (function () {
       return (
         `<div class="cv-lk"><i>${wsIc('link', 18)}</i><span class="cv-lh"><b>` +
         `${esc(c.text || hostOf(u) || 'Link')}</b><small>${esc(hostOf(u))}` +
-        `${esc(pathOf(u))}</small></span><a class="cv-lo" href="${esc(u)}` +
-        `" target="_blank" rel="noopener noreferrer" draggable="false" aria-label="Open the link" title="Open the link">` +
+        `${esc(pathOf(u))}</small></span><a class="cv-lo" ` +
+        `href="${esc(u)}" target="_blank" rel="noopener noreferrer" draggable="false" ` +
+        `aria-label="Open the link" title="Open the link">` +
         `${wsIc('open', 15)}</a></div>`
       );
     }
-    if (k === 'doc' && wsIsProjRef(c.file)) {
-      const pp = wsProjParts(c.file),
-        pl = wsProjects(),
-        gone = !!pl && !pl.some((x) => codeIs(x, pp.code));
-      return (
-        `<div class="cv-dh">${wsIc('docs', 16)}<b>${esc(pp.title)}</b></div>` +
-        (gone
-          ? `<div class="cv-dm miss">This project no longer exists</div>`
-          : `<div class="cv-dm">Project</div><div class="cv-df">` +
-            `<button type="button" class="cv-open" data-a="open">Open project ` +
-            `${wsIc('arrow', 13)}</button></div>`)
-      );
-    }
+    if (k === 'doc' && wsIsProjRef(c.file)) return cvProjHtml(c);
     if (k === 'doc') {
       const pv = docPreview(c.file),
         isAsset = assets && assets.has(c.file);
@@ -603,7 +554,7 @@ const WCV = (function () {
       );
     }
     if (k === 'item') return itemInner(c);
-    if (k === 'char') return charHtml(c);
+    if (k === 'char') return cvCharHtml(c, WS.canEdit());
     if (k === 'board') {
       const ks = kids(c.id),
         n = ks.length;
@@ -615,14 +566,15 @@ const WCV = (function () {
               .map((x) => {
                 const kk = cvKind(x);
                 return (
-                  `<i class="cv-bc k-${kk}"` +
+                  `<i class="cv-bmini k-${kk}"` +
                   (x.color && cvHue(x.color) != null ? ` style="--bh:${cvHue(x.color)}"` : '') +
                   `></i>`
                 );
               })
               .join('')
-          : wsIc('board', 30)) +
-        `</div><div class="cv-bl">${esc(c.label || 'Board')}</div>`
+          : wsIc('board', 24)) +
+        `</div><div class="cv-bl">${esc(c.label || 'Board')}</div>` +
+        (c.row ? `<small>${n || 'Empty'}</small>` : '')
       );
     }
     if (c.col)
@@ -638,37 +590,24 @@ const WCV = (function () {
       `</i>`
     );
   }
+  // how large a card is that has no size of its own
+  const USUAL_W = { group: 480, img: 280, link: 280, doc: 280, item: 280, todo: 260, char: 260 },
+    USUAL_H = { group: 320, img: 200 };
   function cardCss(c, k) {
-    const w =
-        c.width ||
-        (k === 'group'
-          ? c.col
-            ? 288
-            : 480
-          : k === 'img'
-            ? 280
-            : k === 'link'
-              ? 280
-              : k === 'doc'
-                ? 280
-                : k === 'item'
-                  ? 280
-                  : k === 'todo' || k === 'char'
-                    ? 260
-                    : k === 'board'
-                      ? BW
-                      : 220),
-      // a task card is as tall as what is on it, also the older ones, which were made taller
-      h = k === 'item' ? 0 : c.height || (k === 'group' ? 320 : k === 'img' ? 200 : 60);
-    if (k === 'board')
+    if (k === 'board') {
+      const { w, h } = boardSize(c);
       return (
-        `left:${c.x || 0}px;top:${c.y || 0}px;width:${BW}px;height:${BH}` +
+        `left:${c.x || 0}px;top:${c.y || 0}px;width:${w}px;height:${h}` +
         `px;z-index:${(c.z | 0) % 2000000000};${cvTone(c.color)}`
       );
+    }
+    const w = c.width || (c.col ? 288 : USUAL_W[k] || 220),
+      // a task card is as tall as what is on it, also the older ones, which were made taller
+      h = k === 'item' ? 0 : minHeight(c, k) || USUAL_H[k] || 60;
     return (
       `left:${c.x || 0}px;top:${c.y || 0}px;width:${w}px;` +
       (k === 'img' || k === 'group' ? 'height' : 'min-height') +
-      `:${h}px;z-index:${(c.z | 0) % 2000000000};${cvTone(c.color)}`
+      `:${h}px;--ph:${h}px;z-index:${(c.z | 0) % 2000000000};${cvTone(c.color)}`
     );
   }
   async function loadImg(el, c) {
@@ -708,6 +647,8 @@ const WCV = (function () {
       'cv-card cv-' +
       (k === 'card' ? 'box' : k) +
       (c.col && k === 'group' ? ' col' : '') +
+      (c.row && k === 'board' ? ' row' : '') +
+      (c.color ? '' : ' cv-nocol') +
       ' ws-tone' +
       (sel.has(c.id) ? ' sel' : '') +
       (editId === c.id ? ' editing' : '');
@@ -718,7 +659,8 @@ const WCV = (function () {
     }
     el.innerHTML = inner(c, k);
     if (k === 'img') loadImg(el, c);
-    if (k === 'char') loadCharPic(el, c);
+    if (k === 'char') cvCharPicture(el, c);
+    if (k === 'doc' && wsIsProjRef(c.file)) cvProjCover(el, c);
   }
   /* ---- what is on the board ---- */
   const rowDrag = () => !!(drag && drag.kind === 'row' && drag.go);
@@ -753,7 +695,6 @@ const WCV = (function () {
         (k === 'group' ? gL : cL).appendChild(el);
       }
       if (editId === c.id) {
-        const cs = cardCss(c, k);
         el.style.left = (c.x || 0) + 'px';
         el.style.top = (c.y || 0) + 'px';
         el._k = k;
@@ -835,8 +776,9 @@ const WCV = (function () {
         `${e.fromEnd === 'arrow' ? cvArrow(A) : ''}</g>`;
       if (e.label || on)
         lab +=
-          `<div class="cv-el${on ? ' sel' : ''}${e.label ? '' : ' empty'}" data-id="${esc(e.id)}" style="left:${cv.mid.x}` +
-          `px;top:${cv.mid.y}px">${e.label ? esc(e.label) : 'Add a label'}</div>`;
+          `<div class="cv-el${on ? ' sel' : ''}${e.label ? '' : ' empty'}" ` +
+          `data-id="${esc(e.id)}" ` +
+          `style="left:${cv.mid.x}px;top:${cv.mid.y}px">${e.label ? esc(e.label) : 'Add a label'}</div>`;
     }
     eSvg.innerHTML = h;
     lL.innerHTML = lab;
@@ -878,7 +820,9 @@ const WCV = (function () {
       return;
     }
     ui.hidden = false;
-    ui.style.cssText = `left:${bb.x}px;top:${bb.y}px;width:${bb.w}px;height:${bb.h}px`;
+    ui.style.cssText =
+      `left:${bb.x}px;top:${bb.y}px;width:${bb.w}px;height:${bb.h}px;` +
+      `--iz:${1 / V.z}`; // (see paintZoom)
     ui.classList.toggle('multi', ids.length > 1);
     const one = ids.length === 1 && WS.canEdit();
     const isB = one && WSD.card(ids[0]).type === 'board';
@@ -939,7 +883,7 @@ const WCV = (function () {
   function placeCtx() {
     if (!ctxEl) return;
     const html = ctxHtml();
-    if (!html || (drag && drag.go && drag.kind !== 'pan')) {
+    if (!html || fresh || (drag && drag.go && drag.kind !== 'pan')) {
       ctxEl.hidden = true;
       return;
     }
@@ -979,6 +923,36 @@ const WCV = (function () {
     ctxEl.style.top = Math.max(8, top) + 'px';
   }
   /* ---- editing ---- */
+  // the picture of a card in a large window, where it can also be drawn on and cropped
+  async function openPicture({ id, file }) {
+    if (!assets || !assets.has(file)) return toast('This picture no longer exists');
+    try {
+      const data = await getAsset(file),
+        name = file.split('/').pop(),
+        picture = new File([data], name, { type: MIME[cvExt(name)] || 'image/png' });
+      cvPictureWindow(picture, WS.canEdit() && ((f, shape) => changePicture(id, f, shape)));
+    } catch (x) {
+      toast(x.message);
+    }
+  }
+  // Gives a card the changed picture `f` (see cvPictureWindow). It is saved as a file of its own,
+  // so Ctrl+Z brings the old one back, and other cards with the same picture keep it.
+  async function changePicture(id, f, shape) {
+    const name = cvBase(f.name).replace(/-edited(-\d+)?$/, '').slice(0, 45),
+      named = new File([f], `${name}-edited.${cvExt(f.name)}`, { type: f.type }),
+      old = WSD.card(id),
+      dir = old ? old.file.slice(0, old.file.lastIndexOf('/') + 1) : '',
+      [added] = old ? await uploadFiles([named], dir, 'both') : [];
+    if (!added) return null; // uploadFiles has said why
+    const width = rectOf(id) && rectOf(id).w;
+    WSD.stopUndo();
+    WSD.setCard(id, {
+      file: added.n,
+      ...(shape && width ? { width, height: Math.max(32, Math.round(width * shape)) } : {}),
+    });
+    sync();
+    return new File([f], added.n.split('/').pop(), { type: f.type });
+  }
   function openCard(c) {
     const k = cvKind(c);
     if (k === 'board') {
@@ -990,7 +964,8 @@ const WCV = (function () {
       openProject(c.proj).catch((x) => toast(x.message || 'The script could not be opened'));
       return;
     }
-    if (k === 'doc' || k === 'img') {
+    if (k === 'img') openPicture(c);
+    else if (k === 'doc') {
       if (c.file) WS.openFile(c.file);
     } else if (k === 'item') WS.openItem(c.ref);
     else if (k === 'link') {
@@ -1041,7 +1016,7 @@ const WCV = (function () {
     if (!c || !el || !WS.canEdit()) return;
     const k = cvKind(c);
     if (k === 'todo') return typeIn({ cid: id, rid: at || WTD.ADD, pos: null }, isNew);
-    if (k === 'char') return editChar(id);
+    if (k === 'char') return editChar(id, at);
     if (k === 'group') return editLabel(id);
     if (k === 'link') return editLink(id);
     if (k === 'item' || k === 'doc' || k === 'img') return openCard(c);
@@ -1052,7 +1027,7 @@ const WCV = (function () {
     if (!tx) return;
     el.classList.add('editing');
     const ta = document.createElement('textarea');
-    ta.className = 'cv-ta';
+    ta.className = 'cv-ta' + cvBigText(c);
     ta.value = c.text || '';
     ta.placeholder = 'Type something…';
     ta.setAttribute('aria-label', 'Text');
@@ -1173,6 +1148,13 @@ const WCV = (function () {
       sync();
       return;
     }
+    if (c && c.type === 'char') {
+      if (stopChar) stopChar();
+      stopChar = null;
+      if (el) el._sig = '';
+      sync();
+      return;
+    }
     if (ta && ta._stop) ta._stop();
     if (c && ta) {
       const v = ta.value,
@@ -1244,20 +1226,17 @@ const WCV = (function () {
   function newNote(pos, kind) {
     const plain = kind === 'text',
       w = plain ? 260 : 220,
-      p = pos ? { x: snap(pos.x - w / 2), y: snap(pos.y - 24) } : spot(w, plain ? 48 : 140);
+      p = pos ? { x: snap(pos.x - w / 2), y: snap(pos.y - 24) } : spot(w, plain ? 48 : NOTEH);
     return add(
-      Object.assign(
-        {
-          type: 'text',
-          style: plain ? 'plain' : 'sticky',
-          text: '',
-          x: p.x,
-          y: p.y,
-          width: w,
-          height: plain ? 40 : 140,
-        },
-        plain ? {} : { color: '3' },
-      ),
+      {
+        type: 'text',
+        style: plain ? 'plain' : 'sticky',
+        text: '',
+        x: p.x,
+        y: p.y,
+        width: w,
+        height: plain ? 40 : NOTEH,
+      },
       { edit: true },
     );
   }
@@ -1373,11 +1352,12 @@ const WCV = (function () {
       }
       const k = cvKind(m.c),
         isB = k === 'board',
-        cw = isB ? BW : w - 2 * COLP,
-        cx = x + COLP, // boards sit at the left edge like the other cards
+        cw = w - 2 * COLP,
+        cx = x + COLP,
         p = {};
       if (!near(m.c.x, cx, 2)) p.x = cx;
       if (!near(m.c.y, yy, 2)) p.y = yy;
+      if (isB && !near(m.c.row, cw, 2)) p.row = cw;
       if (!isB && !near(m.c.width || m.q.w, cw, 2)) {
         p.width = cw;
         again = true;
@@ -1390,7 +1370,7 @@ const WCV = (function () {
       const el = els.get(m.c.id);
       yy +=
         (isB
-          ? BH
+          ? BROW
           : k === 'img'
             ? p.height || m.c.height || m.q.h
             : (el && el.offsetHeight) || m.q.h) + COLG;
@@ -1420,6 +1400,18 @@ const WCV = (function () {
         for (const [id, p] of ops) WSD.setCard(id, p);
       });
     if (again) colSoon();
+  }
+  // Boards `ids` were dropped outside a column: they are icons again, in the middle of where the
+  // row was.
+  function boardsOut(ids) {
+    treeMemo = null;
+    const inside = new Set([...colTree().values()].flat().map((m) => m.c.id));
+    for (const id of ids) {
+      const c = WSD.card(id);
+      if (c && c.row && !inside.has(id))
+        WSD.setCard(id, { row: null, x: snap((c.x || 0) + (c.row - BW) / 2) });
+    }
+    treeMemo = null;
   }
   // Columns dropped on column `target` (with the pointer at world point pw): each is made narrow
   // enough to fit in it, with its title where the pointer is, so it goes into the stack there.
@@ -1885,18 +1877,20 @@ const WCV = (function () {
     if (!el) return;
     const t = trail(cur),
       can = WS.canEdit();
+    // (the same element with and without a board open, or the name would jump a little)
     const h = t.length
       ? `<button type="button" class="cv-bc" data-bc="">Canvas</button>` +
         t
           .map((c, i) =>
             i === t.length - 1
-              ? `<span class="cv-bs">/</span><b class="cv-bc cur" title="Board">${esc(c.label || 'Board')}</b>`
+              ? `<span class="cv-bs">/</span><b class="cv-bc cur" ` +
+                `title="Board">${esc(c.label || 'Board')}</b>`
               : `<span class="cv-bs">/</span>` +
                 `<button type="button" class="cv-bc" data-bc="${esc(c.id)}">` +
                 `${esc(c.label || 'Board')}</button>`,
           )
           .join('')
-      : 'Canvas';
+      : `<b class="cv-bc cur">Canvas</b>`;
     if (el._h !== h) {
       el._h = h;
       el.innerHTML = h;
@@ -1910,6 +1904,8 @@ const WCV = (function () {
       crumbs();
       return;
     }
+    if (to) Object.assign(V, to);
+    to = null;
     if (typing) typing();
     if (editId)
       try {
@@ -1941,6 +1937,7 @@ const WCV = (function () {
     else applyV();
     hideMyCursor();
     placeCtx();
+    WSB.draw();
     if (vp) vp.focus({ preventScroll: true });
   }
   const upBoard = () => {
@@ -1979,7 +1976,9 @@ const WCV = (function () {
     WSD.batch(() => {
       for (const id of ids) {
         const c = WSD.card(id);
-        if (c) WSD.setCard(id, { bd: target || null, x: (c.x || 0) + dx, y: (c.y || 0) + dy });
+        if (!c) continue;
+        WSD.setCard(id, { bd: target || null, x: (c.x || 0) + dx, y: (c.y || 0) + dy });
+        if (c.row) WSD.setCard(id, { row: null });
       }
       for (const e of WSD.edges()) if (set.has(e.fromNode) !== set.has(e.toNode)) WSD.delEdge(e.id);
     });
@@ -1995,8 +1994,11 @@ const WCV = (function () {
     let b = null;
     for (const c of CARDS()) {
       if (c.type !== 'board' || ex.has(c.id)) continue;
-      const r = rectOf(c.id);
-      if (r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) b = c.id;
+      // on a row in a column only the middle counts: near its edge, a card goes into the column
+      const r = rectOf(c.id),
+        edge = c.row ? BROW / 4 : 0;
+      if (p.x < r.x || p.x > r.x + r.w || p.y < r.y + edge || p.y > r.y + r.h - edge) continue;
+      b = c.id;
     }
     if (b) return { b };
     const under = document.elementFromPoint(e.clientX, e.clientY),
@@ -2006,7 +2008,10 @@ const WCV = (function () {
   }
   /* ---- pointer: pan, zoom, select, move, resize, connect ---- */
   let pinch = null,
-    suppress = 0;
+    suppress = 0,
+    // the press that selected this card is still going on: its toolbar waits until you let go, or
+    // it would flash each time you drag a card
+    fresh = false;
   function startPan(e) {
     drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: V.x, vy: V.y, go: false };
     vp.classList.add('panning');
@@ -2077,6 +2082,8 @@ const WCV = (function () {
     if (pointers.size === 2) {
       drag = null;
       pre = null;
+      fresh = false;
+      to = null;
       const [a, b] = [...pointers.values()];
       pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
       return;
@@ -2092,12 +2099,13 @@ const WCV = (function () {
     )
       commitEdit();
     if (t.closest('.cv-ctx,.cv-tools,.cv-zoom,.cv-mini,.cv-empty button')) return;
+    to = null; // a press holds the canvas where it is
     if (e.button === 1 || (e.button === 0 && (space || tool === 'hand'))) {
       e.preventDefault();
       startPan(e);
       return;
     }
-    if (e.button !== 0) return;
+    if (e.button !== 0 || (WS_MAC && e.ctrlKey)) return; // Ctrl+click is a right click on a Mac
     vp.focus({ preventScroll: true });
     if (connect && connect.armed) {
       const card = t.closest('.cv-card');
@@ -2136,7 +2144,10 @@ const WCV = (function () {
     if (card && !t.closest('.cv-ta')) {
       const id = card.dataset.id;
       if (e.shiftKey || e.ctrlKey || e.metaKey) selectCard(id, true);
-      else if (!sel.has(id) || selE) selectCard(id, false);
+      else if (!sel.has(id) || selE) {
+        fresh = true;
+        selectCard(id, false);
+      }
       if (t.closest('a,button') && !t.closest('.cv-open')) return;
       const grip = t.closest('[data-tdg]');
       if (grip) {
@@ -2165,14 +2176,27 @@ const WCV = (function () {
     if (e.pointerType !== 'mouse') startPan(e);
     else startMarquee(e);
   }
-  function autoPan(e) {
+  // these drags go on when the view moves under them
+  const pansAlong = (d) => d && d.go && ['move', 'marquee', 'connect', 'resize'].includes(d.kind);
+  // moves the view while something is being dragged, which stays under the pointer
+  function panDragging(d, dx, dy) {
+    V.x += dx;
+    V.y += dy;
+    d.sx += dx;
+    d.sy += dy;
+    applyV();
+    pmove({
+      clientX: mouse.x,
+      clientY: mouse.y,
+      altKey: d.alt,
+      preventDefault() {},
+      pointerId: -1,
+    });
+  }
+  // near the edge of the screen the view moves along by itself
+  function autoPan() {
     const d = drag;
-    if (
-      !d ||
-      !d.go ||
-      !(d.kind === 'move' || d.kind === 'marquee' || d.kind === 'connect' || d.kind === 'resize')
-    )
-      return;
+    if (!pansAlong(d)) return;
     cancelAnimationFrame(d.raf);
     const step = () => {
       if (drag !== d) return;
@@ -2185,19 +2209,7 @@ const WCV = (function () {
       if (mouse.y < r.top + m) dy = 12;
       else if (mouse.y > r.bottom - m) dy = -12;
       if (dx || dy) {
-        V.x += dx;
-        V.y += dy;
-        d.sx += dx;
-        d.sy += dy;
-        applyV();
-        pmove({
-          clientX: mouse.x,
-          clientY: mouse.y,
-          altKey: d.alt,
-          preventDefault() {},
-          pointerId: -1,
-          synthetic: true,
-        });
+        panDragging(d, dx, dy);
         d.raf = requestAnimationFrame(step);
       }
     };
@@ -2281,7 +2293,7 @@ const WCV = (function () {
     showDropTarget(d);
     showDropColumn(d, e);
     later();
-    autoPan(e);
+    autoPan();
   }
   // Lights up the board card (dt.b), or the board in the path at the top (dt.c), that the cards
   // would go into.
@@ -2349,11 +2361,12 @@ const WCV = (function () {
       el.style.left = L + 'px';
       el.style.top = T + 'px';
       el.style.width = R - L + 'px';
+      el.style.setProperty('--ph', B - T + 'px');
       el.style[d.k === 'img' || d.k === 'group' ? 'height' : 'minHeight'] = B - T + 'px';
     }
     d.res = { x: L, y: T, width: R - L, height: B - T };
     later();
-    autoPan(e);
+    autoPan();
   }
   // the box you draw around cards: a group must be all inside it, other cards only touch it
   function selectInBox(d, e) {
@@ -2374,7 +2387,7 @@ const WCV = (function () {
       if (c.type === 'group' ? inside : touches) sel.add(c.id);
     }
     paintSel();
-    autoPan(e);
+    autoPan();
   }
   // a line from a card's dot; over another card it sticks to the nearest side
   function dragLine(d, e) {
@@ -2397,7 +2410,7 @@ const WCV = (function () {
       connect.cur = { x: connect.tn.x, y: connect.tn.y };
     }
     later();
-    autoPan(e);
+    autoPan();
   }
   function finishConnect(toId, sides) {
     const from = connect && connect.from;
@@ -2422,14 +2435,62 @@ const WCV = (function () {
     }
     sync();
   }
+  /* ---- letting go ---- */
+  // the cards go into the board they are over (d.dt: see showDropTarget)
+  function dropOnBoard(d) {
+    host.querySelectorAll('.cv-drop').forEach((x) => x.classList.remove('cv-drop'));
+    for (const [id, o] of d.orig)
+      if (els.get(id)) {
+        els.get(id).style.left = o.x + 'px';
+        els.get(id).style.top = o.y + 'px';
+      }
+    pre = null;
+    moveTo(
+      d.ids.filter((id) => WSD.card(id)),
+      d.dt.b || d.dt.c || '',
+    );
+  }
+  // the cards stay where they are now, or go into the column they are over (d.ck)
+  function dropCards(d, e) {
+    const moved = d.dx || d.dy;
+    if (moved)
+      WSD.batch(() => {
+        for (const [id, o] of d.orig) WSD.setCard(id, { x: o.x + d.dx, y: o.y + d.dy });
+      });
+    pre = null;
+    if (moved && d.ck) colAdopt(d.ck, d.ids, toWorld(e.clientX, e.clientY));
+    if (moved) boardsOut(sel);
+    sync();
+  }
+  // a new line ends at the card it is over, or else at a new note
+  function dropLine() {
+    const { from, side, target, ts, cur: p } = connect || {};
+    if (target) finishConnect(target, { fromSide: side, toSide: ts });
+    connect = null;
+    if (p && !target) {
+      const at = { x: snap(p.x - 110), y: snap(p.y - 30), width: 220, height: NOTEH },
+        nid = add({ type: 'text', style: 'sticky', text: '', ...at }, { edit: true });
+      if (nid)
+        WSD.addEdge({
+          fromNode: from,
+          toNode: nid,
+          fromSide: side,
+          toSide: { right: 'left', left: 'right', top: 'bottom', bottom: 'top' }[side],
+        });
+    }
+    sync();
+  }
   function pup(e) {
     pointers.delete(e.pointerId);
+    const waited = fresh;
+    fresh = false;
     if (pinch) {
       if (pointers.size < 2) pinch = null;
       return;
     }
     const d = drag;
     drag = null;
+    if (waited) placeCtx();
     if (!d) return;
     cancelAnimationFrame(d.raf);
     vp.classList.remove('dragging', 'panning');
@@ -2438,8 +2499,6 @@ const WCV = (function () {
     vp.querySelectorAll('.cv-coldrop').forEach((x) => x.classList.remove('cv-coldrop'));
     if (d.kind === 'marquee') {
       d.box.remove();
-      if (!d.go && !d.base.size) {
-      }
       placeCtx();
       return;
     }
@@ -2461,65 +2520,15 @@ const WCV = (function () {
       listBlurred();
       return;
     }
-    if (d.kind === 'move' && d.dt) {
-      host.querySelectorAll('.cv-drop').forEach((x) => x.classList.remove('cv-drop'));
-      const tg = d.dt.b || d.dt.c || '',
-        idsM = d.ids.filter((id) => WSD.card(id));
-      for (const [id, o] of d.orig)
-        if (els.get(id)) {
-          els.get(id).style.left = o.x + 'px';
-          els.get(id).style.top = o.y + 'px';
-        }
-      pre = null;
-      moveTo(idsM, tg);
-      placeCtx();
-      return;
-    }
-    if (d.kind === 'move') {
-      if (d.dx || d.dy)
-        WSD.batch(() => {
-          for (const [id, o] of d.orig) WSD.setCard(id, { x: o.x + d.dx, y: o.y + d.dy });
-        });
-      pre = null;
-      if (d.ck && (d.dx || d.dy)) colAdopt(d.ck, d.ids, toWorld(e.clientX, e.clientY));
-      sync();
-    } else if (d.kind === 'resize') {
+    if (d.kind === 'move' && d.dt) dropOnBoard(d);
+    else if (d.kind === 'move') dropCards(d, e);
+    else if (d.kind === 'resize') {
       if (d.res) WSD.setCard(d.id, d.res);
       pre = null;
       const el = els.get(d.id);
       if (el) el._sig = '';
       sync();
-    } else if (d.kind === 'connect') {
-      const c = connect;
-      if (c && c.target) finishConnect(c.target, { fromSide: c.side, toSide: c.ts });
-      else if (c && c.cur && d.go) {
-        const from = c.from,
-          side = c.side,
-          p = c.cur;
-        connect = null;
-        const nid = add(
-          {
-            type: 'text',
-            style: 'sticky',
-            color: '3',
-            text: '',
-            x: snap(p.x - 110),
-            y: snap(p.y - 30),
-            width: 220,
-            height: 140,
-          },
-          { edit: true },
-        );
-        if (nid)
-          WSD.addEdge({
-            fromNode: from,
-            toNode: nid,
-            fromSide: side,
-            toSide: { right: 'left', left: 'right', top: 'bottom', bottom: 'top' }[side],
-          });
-      } else connect = null;
-      sync();
-    }
+    } else if (d.kind === 'connect') dropLine();
     placeCtx();
   }
   function dbl(e) {
@@ -2542,7 +2551,9 @@ const WCV = (function () {
         openCard(c);
         return;
       }
-      if (editId !== id) startEdit(id, false);
+      // (a character: the cursor goes to the text you clicked)
+      const at = c && c.type === 'char' && t.closest('.cv-chn') ? 'notes' : undefined;
+      if (editId !== id) startEdit(id, false, at);
       return;
     }
     if (t.closest('.cv-ctx,.cv-tools,.cv-zoom,.cv-mini,.cv-empty button')) return;
@@ -2566,15 +2577,43 @@ const WCV = (function () {
       sync();
     }
   }
+  const ZOOM_MOST = 0.15; // the most the wheel zooms in one go: about 16%
+  let ctrlDown = false,
+    zoomT = 0,
+    zoomLeft = 0;
+  // A touchpad sends many small steps. The wheel of a mouse sends few big ones, a multiple of 120.
+  const byMouse = (e) => e.deltaMode === 1 || (!!e.wheelDeltaY && e.wheelDeltaY % 120 === 0);
+  // How much one wheel event zooms. A pinch on a touchpad also comes as Ctrl + wheel, but without
+  // the key; it follows the fingers. The wheel of a mouse has a limit for each moment (80 ms),
+  // since one notch can be 4 pixels or several hundred, and one event or ten.
+  function wheelZoom(e) {
+    const mouse = byMouse(e),
+      by = -e.deltaY * (e.deltaMode === 1 ? 0.06 : 0.01);
+    if (!mouse && !e.metaKey && !ctrlDown) return by;
+    if (e.timeStamp - zoomT > 80) {
+      zoomT = e.timeStamp;
+      zoomLeft = ZOOM_MOST;
+    }
+    const size = Math.min(Math.max(Math.abs(by), mouse ? 0.08 : 0), zoomLeft);
+    zoomLeft -= size;
+    return Math.sign(by) * size;
+  }
   function wheel(e) {
     e.preventDefault();
+    const glide = byMouse(e),
+      k = e.deltaMode === 1 ? 16 : 1;
+    if (pansAlong(drag)) return panDragging(drag, -e.deltaX * k, -e.deltaY * k);
     if (e.ctrlKey || e.metaKey) {
-      zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.06 : 0.01)));
+      zoomAt(e.clientX, e.clientY, Math.exp(wheelZoom(e)), glide);
       return;
     }
-    const k = e.deltaMode === 1 ? 16 : 1;
-    V.x -= e.deltaX * k;
-    V.y -= e.deltaY * k;
+    const from = to || V,
+      x = from.x - e.deltaX * k,
+      y = from.y - e.deltaY * k;
+    if (glide) return glideTo(x, y, from.z);
+    V.x = x;
+    V.y = y;
+    V.z = from.z;
     applyV();
   }
   /* ---- the toolbar over a selection and the tools at the bottom ---- */
@@ -2621,13 +2660,13 @@ const WCV = (function () {
       const el = els.get(one);
       if (el) el._sig = '';
       sync();
-    } else if (a === 'fs' && one) {
-      const c = WSD.card(one),
-        cur = +c.fs || 0,
-        n = cur < 16 ? 18 : cur < 20 ? 24 : cur < 28 ? 32 : 0;
-      WSD.setCard(one, { fs: n || null });
-      sync();
-    }
+    } else if (a === 'fs' && one) pickTextSize(b, one);
+  }
+  async function pickTextSize(button, id) {
+    const fs = await wsMenu(button, cvTextSizes(WSD.card(id)), { w: 170 });
+    if (fs === undefined || !WSD.card(id)) return;
+    WSD.setCard(id, { fs: fs || null });
+    sync();
   }
   function cardClick(e) {
     const card = e.target.closest('.cv-card');
@@ -2679,23 +2718,11 @@ const WCV = (function () {
     else if (a === 't-img') host.querySelector('input.cv-file').click();
     else if (a === 't-doc') pickProj(b);
     else if (a === 't-task') pickItem(b);
-    else if (a === 'zin')
-      zoomAt(
-        vp.getBoundingClientRect().left + vp.clientWidth / 2,
-        vp.getBoundingClientRect().top + vp.clientHeight / 2,
-        1.25,
-      );
-    else if (a === 'zout')
-      zoomAt(
-        vp.getBoundingClientRect().left + vp.clientWidth / 2,
-        vp.getBoundingClientRect().top + vp.clientHeight / 2,
-        1 / 1.25,
-      );
+    else if (a === 'zin') zoomBy(1.25);
+    else if (a === 'zout') zoomBy(1 / 1.25);
     else if (a === 'zfit') fit(sel.size ? [...sel] : null, true);
-    else if (a === 'zlbl') {
-      V.z = 1;
-      applyV();
-    } else if (a === 'mini') {
+    else if (a === 'zlbl') zoomFull();
+    else if (a === 'mini') {
       showMini = !showMini;
       try {
         localStorage.setItem('aau:ws:cvmini', showMini ? '1' : '0');
@@ -2704,7 +2731,6 @@ const WCV = (function () {
       b.classList.toggle('on', showMini);
       drawMini();
     } else if (a === 'more') moreMenu(b);
-    else if (a === 'side') $('wsroot').classList.toggle('side-open');
   }
   /* ---- menus ---- */
   const atPt = (x, y) => ({ left: x, right: x, top: y, bottom: y, width: 0 });
@@ -2924,10 +2950,8 @@ const WCV = (function () {
     );
     if (v === 'all') selectAll();
     else if (v === 'fit') fit(null, true);
-    else if (v === 'z100') {
-      V.z = 1;
-      applyV();
-    } else if (v === 'mini') toolClick({ target: host.querySelector('[data-a="mini"]') });
+    else if (v === 'z100') zoomFull();
+    else if (v === 'mini') toolClick({ target: host.querySelector('[data-a="mini"]') });
     else if (v === 'export') exportCanvas();
     else if (v === 'import') host.querySelector('input.cv-imp').click();
     else if (v === 'keys') wsKeys();
@@ -2941,10 +2965,6 @@ const WCV = (function () {
   let pasteN = 0; // how often the same cards were pasted without a place
   /* ---- clipboard: cards copied here paste back as cards; plain text and pictures from elsewhere
      become notes and pictures ---- */
-  const charText = (c) => {
-    const i = charInfo(c);
-    return [i.nm || c.name, i.rec && i.rec.desc, i.rec && i.rec.notes].filter(Boolean).join('\n\n');
-  };
   const textOf = (c) => {
     switch (c.type) {
       case 'text':
@@ -2961,7 +2981,7 @@ const WCV = (function () {
       case 'todo':
         return WTD.md(c);
       case 'char':
-        return charText(c);
+        return cvCharText(c);
     }
     return '';
   };
@@ -3095,7 +3115,6 @@ const WCV = (function () {
     add({
       type: 'text',
       style: 'sticky',
-      color: '3',
       text: t.slice(0, 20000),
       x: p.x,
       y: p.y,
@@ -3173,7 +3192,7 @@ const WCV = (function () {
   function drawCursors() {
     const a = aw();
     if (!a || !world) return;
-    const layer = world.querySelector('.cv-cur');
+    const layer = curL;
     if (!layer) return;
     const now = Date.now(),
       seen = new Set();
@@ -3199,7 +3218,8 @@ const WCV = (function () {
         el.dataset.c = key;
         el.innerHTML =
           `<svg width="18" height="20" viewBox="0 0 18 20">` +
-          `<path d="M2 1l13 8-6 1.4L6 17z" fill="${esc(col)}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>` +
+          `<path d="M2 1l13 8-6 1.4L6 17z" fill="${esc(col)}" stroke="#fff" stroke-width="1.4" ` +
+          `stroke-linejoin="round"/>` +
           `</svg><span></span>`;
         layer.appendChild(el);
       }
@@ -3236,7 +3256,7 @@ const WCV = (function () {
     const nodes = [];
     for (const c of CARDS()) {
       const r = rectOf(c.id),
-        n = cvNodeOf(c, { charText, kids });
+        n = cvNodeOf(c, { charText: cvCharText, kids });
       if (!n) continue;
       nodes.push({
         id: c.id,
@@ -3394,9 +3414,11 @@ const WCV = (function () {
     }
     return true;
   }
+  const zoomFull = () => zoomBy(1 / (to || V).z); // to 100%
+  // zooms f times from the middle of the screen
   function zoomBy(f) {
     const r = vp.getBoundingClientRect();
-    zoomAt(r.left + vp.clientWidth / 2, r.top + vp.clientHeight / 2, f);
+    zoomAt(r.left + vp.clientWidth / 2, r.top + vp.clientHeight / 2, f, true);
   }
   document.addEventListener(
     'keydown',
@@ -3434,6 +3456,9 @@ const WCV = (function () {
     true,
   );
   window.addEventListener('blur', unspace);
+  // is Ctrl really down? (see wheelZoom)
+  for (const type of ['keydown', 'keyup', 'blur'])
+    window.addEventListener(type, (e) => (ctrlDown = !!e.ctrlKey), true);
   /* ---- put it together ---- */
   function canvasHtml(can) {
     // a button: what it does (data-a), its icon, its tooltip and its name for screen readers
@@ -3448,8 +3473,7 @@ const WCV = (function () {
       gap = `<i class="cv-sep"></i>`;
     const top =
       `<div class="ws-bar cv-bar">` +
-      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">` +
-      `${wsIc('menu')}</button><h2 class="cv-crumbs">Canvas</h2><span class="sp"></span>` +
+      `<h2 class="cv-crumbs"><b class="cv-bc cur">Canvas</b></h2><span class="sp"></span>` +
       (can
         ? bar('undo', 'undo', 16, `Undo (${wsKbd('Ctrl')}+Z)`, 'Undo') +
           bar('redo', 'redo', 16, `Redo (${wsKbd('Ctrl')}+Shift+Z)`, 'Redo')
@@ -3498,13 +3522,15 @@ const WCV = (function () {
       `${btn(showMini ? 'cv-tb on' : 'cv-tb', 'mini', 'map', 16, 'Overview map')}</div>`;
     return (
       `<div class="cv-root">${top}` +
-      `<div class="cv-stage" tabindex="0" data-autofocus aria-label="Canvas. Press ? for keyboard shortcuts">` +
+      `<div class="cv-stage" tabindex="0" data-autofocus ` +
+      `aria-label="Canvas. Press ? for keyboard shortcuts">` +
       `<div class="cv-world"><div class="cv-gl-layer"></div>` +
       `<svg class="cv-edges" width="1" height="1" overflow="visible"></svg>` +
       `<div class="cv-cards"></div><div class="cv-labels"></div>` +
       `<div class="cv-cur"></div><div class="cv-ui" hidden></div></div>` +
       `<div class="cv-ctx" hidden></div>${empty}${tools}` +
-      `<div class="cv-mini"${showMini ? '' : ' hidden'}><canvas aria-hidden="true"></canvas></div>` +
+      `<div class="cv-mini"${showMini ? '' : ' hidden'}>` +
+      `<canvas aria-hidden="true"></canvas></div>` +
       `${zooms}</div>` +
       `<input type="file" class="cv-file" multiple hidden>` +
       `<input type="file" class="cv-imp" accept=".canvas,.json,application/json" hidden></div>`
@@ -3519,6 +3545,8 @@ const WCV = (function () {
     cL = h.querySelector('.cv-cards');
     eSvg = h.querySelector('.cv-edges');
     lL = h.querySelector('.cv-labels');
+    curL = h.querySelector('.cv-cur');
+    zoomShown = 0;
     ui = h.querySelector('.cv-ui');
     ctxEl = h.querySelector('.cv-ctx');
     mini = h.querySelector('.cv-mini');
@@ -3556,6 +3584,11 @@ const WCV = (function () {
     vp.addEventListener('pointermove', (e) => {
       mouse = { x: e.clientX, y: e.clientY };
       mouseAt = performance.now();
+      // the button was let go where the canvas could not see it, over a menu for example
+      if (e.pointerType === 'mouse' && !e.buttons) {
+        pointers.delete(e.pointerId);
+        if (drag || fresh) pup(e);
+      }
       if (!drag && e.pointerType === 'mouse') sendCursor(e);
       if (drag || pinch) pmove(e);
     });
@@ -3616,12 +3649,12 @@ const WCV = (function () {
     });
     mini.addEventListener('pointerup', () => (held = null));
   }
-  // dropping files from the computer, files from the sidebar, and links on the canvas
+  // dropping files from the computer, rows of the side bar, and links on the canvas
   function bindDrop() {
-    const DROPS = ['Files', 'application/x-aau-file', 'text/uri-list'];
+    const DROPS = ['Files', 'text/uri-list'];
     vp.addEventListener('dragover', (e) => {
       const types = [...(e.dataTransfer.types || [])];
-      if (!WS.canEdit() || !DROPS.some((t) => types.includes(t))) return;
+      if (!WS.canEdit() || !(WSB.held() || DROPS.some((t) => types.includes(t)))) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
       vp.classList.add('dropping');
@@ -3638,13 +3671,9 @@ const WCV = (function () {
     });
   }
   function dropOnCanvas(dt, p) {
+    if (WSB.held()) return put(WSB.held(), p);
     if (dt.files && dt.files.length)
       return placeFiles(dt.files, { x: p.x - 140, y: p.y - 80 });
-    const name = dt.getData('application/x-aau-file'),
-      picture = IMG_RE.test(name) && assets.has(name);
-    if (name && wsIsProjRef(name)) return newDocCard(name, p);
-    if (name && (files.has(name) || assets.has(name)))
-      return picture ? newImgCard(name, p) : newDocCard(name, p);
     const url = cvUrl((dt.getData('text/uri-list') || '').split('\n')[0]);
     if (url)
       add({
@@ -3704,7 +3733,7 @@ const WCV = (function () {
     if (host && host._ro) host._ro.disconnect();
     cur = '';
     hideMyCursor();
-    host = vp = world = gL = cL = eSvg = lL = ui = ctxEl = mini = null;
+    host = vp = world = gL = cL = eSvg = lL = curL = ui = ctxEl = mini = null;
     sel = new Set();
     selE = null;
     drag = null;
@@ -3715,48 +3744,11 @@ const WCV = (function () {
     cursors = new Map();
     pointers.clear();
     pinch = null;
+    fresh = false;
+    to = null;
     ctxSig = '';
   }
-  /* right-click a document or an item in the sidebar: put it on the canvas, or find it there */
-  $('wside').addEventListener('contextmenu', async (e) => {
-    const r = e.target.closest('[data-wsa="open-proj"],[data-wsa="open-item"]');
-    if (!r || !proj || !WS.on) return;
-    e.preventDefault();
-    const isFile = r.dataset.wsa === 'open-proj',
-      key = isFile ? wsProjRef(r.dataset.c, r.dataset.t) : r.dataset.id,
-      has = cardsOf(isFile ? 'file' : 'item', key).length,
-      can = WS.canEdit(),
-      L = [
-        { v: 'open', t: isFile ? 'Open project' : 'Open details', ic: isFile ? 'docs' : 'task' },
-      ];
-    if (WS.visible().includes('canvas') && (can || has))
-      L.push({ v: 'canvas', t: has ? 'Show on canvas' : 'Add to canvas', ic: 'canvas' });
-    const v = await wsMenu(
-      { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0 },
-      L,
-      { w: 210 },
-    );
-    if (v === 'open') isFile ? WS.openFile(key) : WS.openItem(key);
-    else if (v === 'canvas') isFile ? addDoc(key) : addItem(key);
-  });
   /* things other parts of the workspace need */
-  function newImgCard(n, pos) {
-    const p = pos ? { x: snap(pos.x - 140), y: snap(pos.y - 90) } : spot(280, 200);
-    return add({ type: 'file', file: n, x: p.x, y: p.y, width: 280, height: 200 });
-  }
-  function addDoc(name) {
-    WS.show('canvas');
-    setTimeout(() => {
-      if (!host) return;
-      const c = viewCenter();
-      const have = cardsOf('file', name)[0];
-      if (have) {
-        focusCard(have.id);
-        return;
-      }
-      IMG_RE.test(name) && assets.has(name) ? newImgCard(name) : newDocCard(name);
-    }, 40);
-  }
   function addItem(id) {
     WS.show('canvas');
     setTimeout(() => {
@@ -3768,6 +3760,17 @@ const WCV = (function () {
       }
       newItemCard(id);
     }, 40);
+  }
+  // from the side bar: a project ("project:CODE|Title") or a task ("item:ID"). Dropped at `pos`, or
+  // clicked: then it goes in the middle, or you are taken to the card it has already.
+  function put(ref, pos) {
+    const isItem = ref.startsWith('item:'),
+      key = isItem ? ref.slice(5) : ref,
+      have = !pos && cardsOf(isItem ? 'item' : 'file', key)[0];
+    if (have) return focusCard(have.id);
+    WSD.stop();
+    if (isItem) newItemCard(key, pos);
+    else newDocCard(key, pos);
   }
   const cardsOf = (kind, key) =>
     WSD.cards().filter((c) =>
@@ -3796,10 +3799,14 @@ const WCV = (function () {
       const go = () => focusCard(id);
       host ? go() : setTimeout(go, 80);
     },
-    addDoc,
     addItem,
     cardsOf,
     fit: () => fit(null, true),
+    // for the side bar
+    board: () => cur,
+    setBoard,
+    newBoard: () => newBoard(),
+    put,
   };
 })();
 WS.register({

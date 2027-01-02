@@ -90,9 +90,6 @@ body:has(> #wrap) #mvtoggle {
     color: inherit;
   }
   #dash #dside .nav .av,
-  #dash #dside .nav .tav {
-    margin-right: 0;
-  }
   #dash #dside .nav.wr {
     margin: 0;
   }

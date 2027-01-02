@@ -19,8 +19,9 @@ const WSSRC = (function () {
   ];
   const SHOW = [
     ['', 'All sources'],
-    ['todo', 'I have not read'],
-    ['done', 'I have read'],
+    ['todo', 'Not read yet'],
+    ['now', 'Reading now'],
+    ['done', 'Read'],
     ['unused', 'Not in a project'],
   ];
   const STATE = [
@@ -31,6 +32,7 @@ const WSSRC = (function () {
   let q = '',
     show = '',
     tag = '',
+    inProj = '', // only the sources of this project (its code)
     used = null, // the server's answer: [{ code, title, refs }]
     usedFor = null, // for which team
     usedAt = 0,
@@ -104,6 +106,11 @@ const WSSRC = (function () {
     const v = store.get('aau:srcsort');
     return SORT.some((x) => x[0] === v) ? v : 'new';
   };
+  // whether a source belongs to one of SHOW
+  const isShown = (s, which) =>
+    which === 'unused'
+      ? !inProjects(s).length
+      : !which || stateOf(s, me.email) === { todo: 0, now: 1, done: 2 }[which];
   function shown() {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean),
       cmp = new Intl.Collator(undefined, { numeric: true }).compare,
@@ -116,9 +123,8 @@ const WSSRC = (function () {
     return WSD.srcs()
       .filter((s) => {
         if (tag && !tagsOf(s).includes(tag)) return false;
-        if (show === 'todo' && stateOf(s, me.email) === 2) return false;
-        if (show === 'done' && stateOf(s, me.email) !== 2) return false;
-        if (show === 'unused' && inProjects(s).length) return false;
+        if (!isShown(s, show)) return false;
+        if (inProj && !inProjects(s).some((x) => x.p.code === inProj)) return false;
         if (!words.length) return true;
         const text = [
           title(s),
@@ -227,8 +233,7 @@ const WSSRC = (function () {
     const can = WS.canEdit();
     host.innerHTML =
       `<div class="ws-bar">` +
-      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-sr="side" ` +
-      `aria-label="Show sidebar">${wsIc('menu')}</button><h2>Sources</h2>` +
+      `<h2>Sources</h2>` +
       `<span class="ws-search">${wsIc('search', 15)}<input type="search" class="sr-q" ` +
       `placeholder="Search sources" value="${esc(q)}" aria-label="Search sources">` +
       `</span><button type="button" class="wsbtn" data-sr="filter">${wsIc('filter', 15)}` +
@@ -247,10 +252,12 @@ const WSSRC = (function () {
     if (!list) return render(host);
     for (const id of picked) if (!WSD.src(id)) picked.delete(id);
     if (tag && !allTags().includes(tag)) tag = '';
-    host.querySelector('.sr-f').textContent = tag
-      ? tag + (show ? ' +1' : '')
-      : SHOW.find((x) => x[0] === show)[1];
-    host.querySelector('[data-sr=filter]').classList.toggle('on', !!(tag || show));
+    const from = inProj && (used || []).find((p) => p.code === inProj);
+    if (used && !from) inProj = '';
+    const on = [tag, from && from.title, show && SHOW.find((x) => x[0] === show)[1]].filter(Boolean);
+    host.querySelector('.sr-f').textContent =
+      (on[0] || SHOW[0][1]) + (on.length > 1 ? ` +${on.length - 1}` : '');
+    host.querySelector('[data-sr=filter]').classList.toggle('on', !!on.length);
     host.querySelector('[data-sr=sort]').textContent = SORT.find((x) => x[0] === sortBy())[1];
     const bar = host.querySelector('.sr-pick'),
       h = listHtml();
@@ -450,8 +457,9 @@ const WSSRC = (function () {
     `</span><span class="sr-r"></span></div>` +
     `<h4>Notes</h4><div class="sr-notes"></div>` +
     (can
-      ? `<div class="sr-new"><textarea rows="2" maxlength="4000" placeholder="What is it ` +
-        `good for? A quote, a number, an idea…"></textarea><input type="text" ` +
+      ? `<div class="sr-new"><textarea rows="2" maxlength="4000" ` +
+        `placeholder="What is it good for? A quote, a number, an idea…"></textarea>` +
+        `<input type="text" ` +
         `maxlength="20" placeholder="Page" aria-label="Page"><button data-r="note">Add note` +
         `</button></div>`
       : '') +
@@ -645,6 +653,25 @@ const WSSRC = (function () {
   }
 
   /* ---- clicks and keys ---- */
+  // the menu of one source, where you right-clicked
+  async function rowMenu(at, id) {
+    const s = WSD.src(id),
+      u = link(s);
+    const v = await wsMenu(at, [
+      { v: 'open', t: 'Open', ic: 'sources' },
+      ...(u ? [{ v: 'link', t: 'Go to the source', ic: 'link' }] : []),
+      { v: 'add', t: 'Add to project…', ic: 'plus' },
+      { v: 'bib', t: 'Save as .bib', ic: 'docs' },
+      { sep: 1 },
+      { v: 'del', t: 'Delete…', ic: 'trash', danger: true },
+    ]);
+    if (!v || !WSD.src(id)) return; // (somebody else can have deleted it)
+    if (v === 'open') open(id);
+    else if (v === 'link') window.open(u, '_blank', 'noopener');
+    else if (v === 'add') addTo(at, [id]);
+    else if (v === 'bib') exportBib([id]);
+    else remove([id]);
+  }
   async function filterMenu(anchor) {
     const tags = allTags();
     const v = await wsMenu(anchor, [
@@ -655,7 +682,7 @@ const WSSRC = (function () {
     if (!v) return;
     if (v[0] === 's') {
       show = v.slice(1);
-      if (!show) tag = '';
+      if (!show) tag = inProj = '';
     } else tag = tag === v.slice(1) ? '' : v.slice(1);
     redraw();
   }
@@ -682,7 +709,8 @@ const WSSRC = (function () {
       tag = tag === b.dataset.t ? '' : b.dataset.t;
       redraw();
     } else if (a === 'clear') {
-      q = show = tag = '';
+      q = show = tag = inProj = '';
+      WSB.draw();
       WS.show('sources', { quiet: true });
       render(b.closest('.wsv'));
     } else if (a === 'filter') filterMenu(b);
@@ -695,8 +723,7 @@ const WSSRC = (function () {
         store.set('aau:srcsort', v);
         redraw();
       }
-    } else if (a === 'side') $('wsroot').classList.toggle('side-open');
-    else if (!WS.canEdit()) toast('You can only look at this workspace');
+    } else if (!WS.canEdit()) toast('You can only look at this workspace');
     else if (a === 'new') edit();
     else if (a === 'import') importDlg();
   }
@@ -704,10 +731,34 @@ const WSSRC = (function () {
     render,
     update,
     click,
+    rowMenu,
     onShow: () => loadUsed(),
     reset() {
-      q = show = tag = '';
+      q = show = tag = inProj = '';
       picked.clear();
+    },
+    // for the side bar: what is chosen, and how many sources each choice has
+    forSide() {
+      const all = WSD.srcs(),
+        count = (test) => all.filter(test).length;
+      return {
+        show,
+        tag,
+        inProj,
+        shows: SHOW.map(([k, t]) => [k, t, count((s) => isShown(s, k))]),
+        tags: allTags().map((t) => [t, count((s) => tagsOf(s).includes(t))]),
+        projects: (used || [])
+          .map((p) => [p.code, p.title, count((s) => inProjects(s).some((x) => x.p === p))])
+          .filter((p) => p[2]),
+      };
+    },
+    // one of those rows was clicked: the same one again shows everything
+    choose(o) {
+      if ('show' in o) show = o.show === show ? '' : o.show;
+      if ('tag' in o) tag = o.tag === tag ? '' : o.tag;
+      if ('inProj' in o) inProj = o.inProj === inProj ? '' : o.inProj;
+      if (o.show === '') tag = inProj = '';
+      redraw();
     },
     search(v) {
       q = v;
@@ -740,6 +791,13 @@ WS.register({
 });
 document.addEventListener('click', (e) => {
   if (e.target.closest && e.target.closest('.wsv[data-v="sources"]')) WSSRC.click(e);
+});
+document.addEventListener('contextmenu', (e) => {
+  const row = e.target.closest && e.target.closest('.wsv[data-v="sources"] .sr-row');
+  // (a link keeps the browser's menu, to open or copy it)
+  if (!row || !WS.canEdit() || e.target.closest('a')) return;
+  e.preventDefault();
+  WSSRC.rowMenu(menuSpot(e), row.dataset.id);
 });
 document.addEventListener('input', (e) => {
   if (e.target.classList && e.target.classList.contains('sr-q')) WSSRC.search(e.target.value);

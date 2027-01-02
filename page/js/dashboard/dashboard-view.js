@@ -131,8 +131,9 @@ const toolsHtml = () =>
   `${ddHtml('dsort', sortsHere(), sortNow())}</span>` +
   trashBtnHtml() +
   `<button data-d="newfolder">${ico('fold')}New folder</button>` +
-  `<button data-d="importzip" title="Start a project from a .zip, .typ files or a folder (you ` +
-  `can also drop them here)"><span class="dic"><svg viewBox="0 0 24 24">` +
+  `<button data-d="importzip" ` +
+  `title="Start a project from a .zip, .typ files or a folder (you can also drop them here)">` +
+  `<span class="dic"><svg viewBox="0 0 24 24">` +
   `<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></span>Import</button>` +
   `<button class="primary" data-d="newproj">${ico('plus')}New project</button></div>`;
 
@@ -201,7 +202,8 @@ function nothingHtml(hits) {
     return '<p class="empty">Nothing here yet. Create a folder or a project to get started.</p>';
   const q = esc(dq.trim());
   return hits.length
-    ? `<p class="empty" style="margin:18px 0 0">No project names match “${q}”, but the text does.</p>`
+    ? `<p class="empty" style="margin:18px 0 0">No project names match “${q}”, but the text ` +
+      `does.</p>`
     : `<p class="empty">No projects match “${q}”.</p>`;
 }
 function hitsHtml(hits) {

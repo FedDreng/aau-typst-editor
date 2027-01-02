@@ -42,9 +42,6 @@ button[data-cx] {
     z-index: 5;
     background: rgba(0, 0, 0, 0.28);
   }
-  #wside {
-    z-index: 7;
-  }
 }
 
 .modal .card {

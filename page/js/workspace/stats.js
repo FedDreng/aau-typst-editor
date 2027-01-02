@@ -705,6 +705,7 @@ const WST = (function () {
     );
   }
 
+  let seen = { dl: '', left: 0, can: false }; // for the side bar
   function render(host) {
     load();
     const keep = host.scrollTop;
@@ -712,6 +713,7 @@ const WST = (function () {
     const F = facts(),
       V = view(F),
       P = people(F);
+    seen = { dl: V.dl, left: V.left || 0, can: V.can };
     host.innerHTML =
       `<div class="st-page"><div class="st-head"><h2>Stats</h2><span class="st-dim">` +
       `${V.team ? 'The whole team' : 'Your own projects and tasks'}` +
@@ -762,10 +764,17 @@ const WST = (function () {
               `${esc(m.title || 'Milestone')} (${esc(nice(WD.day(m.due)))})</option>`,
           )
           .join('') +
-        `</select><input type="date" data-f="deadline" value="${esc(s.deadline || '')}"></label>` +
-        `<label class="st-f"><span>Work started</span><input type="date" data-f="start" ` +
-        `value="${esc(s.start || '')}"><small>Empty: the first task or the first writing ` +
-        `(${esc(nice(F.start))}).</small></label>` +
+        `</select></label>` +
+        `<div class="st-f st-day">` +
+        `${wsDayField('deadline', s.deadline, { label: 'Deadline' })}</div>` +
+        `<div class="st-f"><span>Work started</span>` +
+        wsDayField('start', s.start, {
+          label: 'Work started',
+          empty: 'The first task or writing',
+          clear: 'No date',
+        }) +
+        `<small>Empty: the first task or the first writing ` +
+        `(${esc(nice(F.start))}).</small></div>` +
         `<label class="st-f"><span>The report</span><select data-f="report">` +
         `<option value="">The longest project</option>` +
         F.projects
@@ -792,7 +801,7 @@ const WST = (function () {
         kind = q('dlk');
       kind.value =
         s.dlMs && ms.some((m) => m.id === s.dlMs) ? 'ms:' + s.dlMs : s.deadline ? 'date' : '';
-      const sync = () => (q('deadline').hidden = kind.value !== 'date');
+      const sync = () => (box.querySelector('.st-day').hidden = kind.value !== 'date');
       kind.addEventListener('change', sync);
       sync();
       box.querySelector('[data-r=x]').onclick = () => done(null);
@@ -827,6 +836,8 @@ const WST = (function () {
         );
       return true;
     },
+    settings,
+    forSide: () => seen,
     facts,
     fmt: { pages, fmt1, fmtN, nice, hm },
     // for tests

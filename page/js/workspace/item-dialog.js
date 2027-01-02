@@ -56,21 +56,8 @@ async function wsPickDue(btn, now) {
     { w: 190 },
   );
   if (v === 'none') return null;
-  return v === 'pick' ? (await wsAskDay(now || t)) || undefined : v;
+  return v === 'pick' ? wsPickDay(btn, now || t) : v;
 }
-const wsAskDay = (v) =>
-  wsDlg((c, done) => {
-    c.innerHTML =
-      `<b>Pick a date</b><input type="date" aria-label="Date" value="${esc(v)}">` +
-      `<div class="row"><button data-r="x">Cancel</button>` +
-      `<button class="primary" data-r="ok">Save</button></div>`;
-    const i = c.querySelector('input'),
-      ok = () => done(/^\d{4}-\d\d-\d\d$/.test(i.value) ? i.value : null);
-    c.querySelector('[data-r=ok]').onclick = ok;
-    c.querySelector('[data-r=x]').onclick = () => done(null);
-    i.addEventListener('keydown', (e) => e.key === 'Enter' && ok());
-    i.focus();
-  });
 /* who has it: who() gives the people now, save(list) keeps the new list */
 const wsPickWho = (btn, who, save) =>
   wsMenu(
@@ -495,7 +482,11 @@ function wsItemDialog(id, o) {
       part(b) {
         open.add(b.dataset.part);
         draw();
-        const at = { cl: '.ws-cladd', desc: '[data-rt="desc"]' }[b.dataset.part],
+        const at = {
+            cl: '.ws-cladd',
+            desc: '[data-rt="desc"]',
+            start: '[data-a="when-start"]',
+          }[b.dataset.part],
           f = c.querySelector(at || `[data-f="${b.dataset.part}"]`);
         if (f) f.focus();
       },

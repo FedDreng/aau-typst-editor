@@ -187,7 +187,8 @@ function spViewLabel() {
   if (spView !== 'write') {
     const nm = (SP_VIEWS.find((v) => v[0] === spView) || [0, 'Scene cards'])[1];
     h =
-      `<button class="spib" data-sp="toscript" title="Back to the script" aria-label="Back to the script">` +
+      `<button class="spib" data-sp="toscript" title="Back to the script" ` +
+      `aria-label="Back to the script">` +
       `${wsIc('back', 18)}</button><b>${nm}</b>`;
   } else {
     const l = FL.docs(spDoc),
@@ -527,7 +528,8 @@ function spSideKey(e) {
 const spSelHtml = (attrs, opts, val, dis) => {
   const cur = opts.find((o) => String(o.v) === String(val)) || opts[0];
   return (
-    `<button type="button" class="spsel" ${attrs} data-opts="${esc(JSON.stringify(opts))}" data-val="${esc(cur.v)}"` +
+    `<button type="button" class="spsel" ${attrs} data-opts="${esc(JSON.stringify(opts))}" ` +
+    `data-val="${esc(cur.v)}"` +
     `${dis ? ' disabled' : ''}><span>${esc(cur.t)}</span>${wsIc('sel', 14)}` +
     `</button>`
   );

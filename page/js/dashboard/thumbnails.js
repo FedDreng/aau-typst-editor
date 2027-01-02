@@ -69,36 +69,34 @@ async function uploadThumb() {
     if (mode === 'dash') loadDash(true);
   } catch (e) {}
 }
-const thumbCache = new Map();
+const thumbCache = new Map(); // project id → { v: which version of the picture, url: its promise }
+// The address of project `d`'s picture, or null when it has none.
+function thumbUrl(d) {
+  if (!d.thumb) return Promise.resolve(null);
+  const got = thumbCache.get(d.id);
+  if (got && got.v === d.thumb) return got.url;
+  const url = fetch('/api/thumb/' + encodeURIComponent(d.id) + '?v=' + d.thumb, {
+    headers: { Authorization: 'Bearer ' + token },
+  })
+    .then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : null))
+    .catch(() => null);
+  const now = { v: d.thumb, url };
+  thumbCache.set(d.id, now);
+  url.then((u) => {
+    if (!u && thumbCache.get(d.id) === now) thumbCache.delete(d.id); // it may work next time
+    // an older picture of the same project is not needed any more
+    if (u && got) got.url.then((old) => old && URL.revokeObjectURL(old));
+  });
+  return url;
+}
 async function loadThumbs(ds) {
   await Promise.all(
     ds.map(async (d) => {
-      if (!d.thumb) return;
-      const k = d.id + ':' + d.thumb;
-      let u = thumbCache.get(k);
-      if (!u) {
-        try {
-          const r = await fetch('/api/thumb/' + encodeURIComponent(d.id) + '?v=' + d.thumb, {
-            headers: { Authorization: 'Bearer ' + token },
-          });
-          if (!r.ok) return;
-          u = URL.createObjectURL(await r.blob());
-          // an older picture of the same project is not needed any more
-          for (const [k2, u2] of thumbCache)
-            if (k2.startsWith(d.id + ':')) {
-              URL.revokeObjectURL(u2);
-              thumbCache.delete(k2);
-            }
-          thumbCache.set(k, u);
-        } catch {
-          return;
-        }
-      }
-      const img = document.querySelector(`#dmain img[data-id="${d.id}"]`);
-      if (img) {
-        img.src = u;
-        img.classList.add('on');
-      }
+      const u = await thumbUrl(d),
+        img = u && document.querySelector(`#dmain img[data-id="${d.id}"]`);
+      if (!img) return;
+      img.src = u;
+      img.classList.add('on');
     }),
   );
 }

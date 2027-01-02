@@ -124,10 +124,11 @@ function wsPalette() {
   const o = document.createElement('div');
   o.className = 'ws-pal';
   o.innerHTML =
-    '<div class="ws-palc" role="dialog" aria-modal="true" aria-label="Command palette"><div class="ws-palin">' +
+    '<div class="ws-palc" role="dialog" aria-modal="true" aria-label="Command palette">' +
+    '<div class="ws-palin">' +
     wsIc('search', 18) +
-    '<input type="text" placeholder="Search tasks, events, projects… or type a command" aria-label="Search" ' +
-    'autocomplete="off" spellcheck="false"></div>' +
+    '<input type="text" placeholder="Search tasks, events, projects… or type a command" ' +
+    'aria-label="Search" autocomplete="off" spellcheck="false"></div>' +
     '<div class="ws-pall" role="listbox"></div><div class="ws-palf"><span>' +
     '<kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span>' +
     '<span><kbd>Esc</kbd> close</span></div></div>';
@@ -141,7 +142,8 @@ function wsPalette() {
       ? res
           .map(
             (r, i) =>
-              `<button type="button" role="option" class="ws-pi${i === idx ? ' hl' : ''}" data-i="${i}">` +
+              `<button type="button" role="option" class="ws-pi${i === idx ? ' hl' : ''}" ` +
+              `data-i="${i}">` +
               `${wsIc(r.ic, 17)}<span class="ws-pt">${esc(r.t)}</span><small>` +
               `${esc(r.sub)}</small>${r.k ? `<kbd>${esc(r.k)}</kbd>` : ''}</button>`,
           )

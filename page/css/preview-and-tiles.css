@@ -8,13 +8,6 @@
   font-size: 12px;
   margin: 8px 0 0;
 }
-.gl {
-  display: inline-block;
-  width: 1.3em;
-  text-align: center;
-  color: var(--accent);
-  margin-right: 2px;
-}
 :root {
   --fold: #cfd5e3;
   --fold2: #dde2ee;

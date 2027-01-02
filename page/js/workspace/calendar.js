@@ -124,11 +124,12 @@ const WCAL = (function () {
       k !== 'ms' && sg.bar && !sg.cr && WS.canEdit() ? '<i class="cm-rs" data-a="rs"></i>' : '';
     const lbl = (e.title || '(untitled)') + (t ? ' · ' + t : '');
     return (
-      `<div class="cm-ev ${sg.bar ? 'cmb' : 'cml'}${sg.cl ? ' cmL' : ''}${sg.cr ? ' cmR' : ''} k-${k}` +
-      `${done ? ' done' : ''} ws-tone" style="${wsTone(wsHue(it))};grid-column:${sg.c0 + 1}/${sg.c1 + 2};grid-row:` +
-      `${sg.l + 2}" data-id="${esc(e.id)}"` +
-      `${e.rid ? ` data-rid="${esc(e.rid)}"` : ''} data-s="${esc(e.s)}" data-e="${esc(e.e)}" tabindex="0" title="` +
-      `${esc(lbl)}">${ico}${t ? `<time>${t}</time>` : ''}<span class="cm-t">` +
+      `<div class="cm-ev ${sg.bar ? 'cmb' : 'cml'}${sg.cl ? ' cmL' : ''}${sg.cr ? ' cmR' : ''} ` +
+      `k-${k}${done ? ' done' : ''} ws-tone" ` +
+      `style="${wsTone(wsHue(it))};grid-column:${sg.c0 + 1}/${sg.c1 + 2};grid-row:${sg.l + 2}" ` +
+      `data-id="${esc(e.id)}"${e.rid ? ` data-rid="${esc(e.rid)}"` : ''} data-s="${esc(e.s)}" ` +
+      `data-e="${esc(e.e)}" tabindex="0" ` +
+      `title="${esc(lbl)}">${ico}${t ? `<time>${t}</time>` : ''}<span class="cm-t">` +
       `${esc(e.title || '(untitled)')}</span>${rs}</div>`
     );
   }
@@ -147,8 +148,9 @@ const WCAL = (function () {
     hid.forEach((k, c) => {
       if (k)
         h +=
-          `<button type="button" class="cm-more" style="grid-column:${c + 1};grid-row:${vis + 2}" data-a="more" data-d="` +
-          `${WD.add(ws, c)}">+${k} more</button>`;
+          `<button type="button" class="cm-more" ` +
+          `style="grid-column:${c + 1};grid-row:${vis + 2}" data-a="more" ` +
+          `data-d="${WD.add(ws, c)}">+${k} more</button>`;
     });
     return { html: h, vis: over ? maxL : pk.lanes };
   }
@@ -181,11 +183,13 @@ const WCAL = (function () {
         const d = WD.add(ws, c),
           isT2 = d === t;
         cells +=
-          `<div class="cm-cell${isT2 ? ' today' : ''}${c > 4 ? ' we' : ''}${d.slice(0, 7) !== cur ? ' out' : ''}" data-d="` +
-          `${d}"></div>`;
+          `<div class="cm-cell${isT2 ? ' today' : ''}${c > 4 ? ' we' : ''}` +
+          `${d.slice(0, 7) !== cur ? ' out' : ''}" ` +
+          `data-d="${d}"></div>`;
         nums +=
-          `<button type="button" class="cm-dn${isT2 ? ' today' : ''}${d.slice(0, 7) !== cur ? ' out' : ''}` +
-          `" style="grid-column:${c + 1};grid-row:1" data-a="godate" data-d="${d}" aria-label="` +
+          `<button type="button" ` +
+          `class="cm-dn${isT2 ? ' today' : ''}${d.slice(0, 7) !== cur ? ' out' : ''}" ` +
+          `style="grid-column:${c + 1};grid-row:1" data-a="godate" data-d="${d}" aria-label="` +
           esc(wsFmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })) +
           `">` +
           (+d.slice(8) === 1 ? esc(wsFmtD(d, { day: 'numeric', month: 'short' })) : +d.slice(8)) +
@@ -205,7 +209,8 @@ const WCAL = (function () {
       h +=
         `<div class="cm-wk" data-ws="${ws}"><span class="cm-wn" title="Week ${WD.isoWeek(ws)}">` +
         `${WD.isoWeek(ws)}</span><div class="cm-bg">${cells}</div>` +
-        `<div class="cm-gr" style="grid-template-rows:26px repeat(${Math.max(r.vis, 1)},${LANE}px)">` +
+        `<div class="cm-gr" ` +
+        `style="grid-template-rows:26px repeat(${Math.max(r.vis, 1)},${LANE}px)">` +
         `${nums}${dots ? dd : r.html}</div></div>`;
     }
     return h + '</div></div>';
@@ -257,10 +262,12 @@ const WCAL = (function () {
       lb = sameEnd ? WD.mins(e.e) : 1440;
     const rs = WS.canEdit() ? '<i class="cw-rs" data-a="rs"></i>' : '';
     return (
-      `<div class="cw-ev ws-tone${x.b - x.a <= 45 ? ' sm' : ''}" style="${wsTone(wsHue(it))};top:${(x.a / 60) * HOUR}` +
-      `px;height:${((x.b - x.a) / 60) * HOUR - 1}px;left:calc(${x.c * w}% + 1px);width:calc(${w}% - 3px)" data-id="` +
-      `${esc(e.id)}"${e.rid ? ` data-rid="${esc(e.rid)}"` : ''} data-s="${esc(e.s)}" data-e="${esc(e.e)}` +
-      `" tabindex="0" title="` +
+      `<div class="cw-ev ws-tone${x.b - x.a <= 45 ? ' sm' : ''}" ` +
+      `style="${wsTone(wsHue(it))};top:${(x.a / 60) * HOUR}px;` +
+      `height:${((x.b - x.a) / 60) * HOUR - 1}px;` +
+      `left:calc(${x.c * w}% + 1px);width:calc(${w}% - 3px)" ` +
+      `data-id="${esc(e.id)}"${e.rid ? ` data-rid="${esc(e.rid)}"` : ''} data-s="${esc(e.s)}" ` +
+      `data-e="${esc(e.e)}" tabindex="0" title="` +
       esc((e.title || '(untitled)') + ' · ' + wsFmtT(x.a) + '–' + wsFmtT(lb)) +
       `"><div class="cw-et">${esc(e.title || '(untitled)')}</div>` +
       `<div class="cw-etm">${wsFmtT(x.a)}–${wsFmtT(lb)}</div>` +
@@ -279,8 +286,9 @@ const WCAL = (function () {
     const head = ds
       .map(
         (d) =>
-          `<button type="button" class="cw-dh${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}` +
-          `" data-a="godate" data-d="${d}"><span>` +
+          `<button type="button" ` +
+          `class="cw-dh${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}" data-a="godate" ` +
+          `data-d="${d}"><span>` +
           `${esc(wsFmtD(d, { weekday: 'short' }))}</span><b>${+d.slice(8)}</b>` +
           `</button>`,
       )
@@ -288,7 +296,8 @@ const WCAL = (function () {
     const bg = ds
       .map(
         (d) =>
-          `<div class="cw-adc${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}" data-d="${d}"></div>`,
+          `<div class="cw-adc${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}" ` +
+          `data-d="${d}"></div>`,
       )
       .join('');
     const hours = Array.from(
@@ -298,7 +307,8 @@ const WCAL = (function () {
     const cols = ds
       .map(
         (d, i) =>
-          `<div class="cw-col${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}" data-d="${d}" data-i="${i}">` +
+          `<div class="cw-col${d === t ? ' today' : ''}${WD.dow(d) > 4 ? ' we' : ''}" ` +
+          `data-d="${d}" data-i="${i}">` +
           `${timedFor(list, d).map(evHtml).join('')}` +
           (d === t ? `<i class="cw-now" style="top:${(nowMin() / 60) * HOUR}px"></i>` : '') +
           `</div>`,
@@ -312,11 +322,13 @@ const WCAL = (function () {
       `</span><div class="cw-hd">${head}</div></div>` +
       `<div class="cw-ad"><span class="cw-g">all-day</span><div class="cw-adw">` +
       `<div class="cw-adbg">${bg}</div>` +
-      `<div class="cw-adg" style="grid-template-rows:repeat(${rows},${LANE}px);grid-template-columns:repeat(${n}` +
+      `<div class="cw-adg" ` +
+      `style="grid-template-rows:repeat(${rows},${LANE}px);grid-template-columns:repeat(${n}` +
       `,minmax(0,1fr))">` +
       r.html.replace(/grid-row:(\d+)/g, (m, a) => 'grid-row:' + (+a - 1)) +
       `</div></div></div></div>` +
-      `<div class="cw-body"><div class="cw-hours">${hours}</div><div class="cw-cols">${cols}</div></div></div></div>`
+      `<div class="cw-body"><div class="cw-hours">${hours}</div>` +
+      `<div class="cw-cols">${cols}</div></div></div></div>`
     );
   }
   function firstScroll(list, sp) {
@@ -333,6 +345,7 @@ const WCAL = (function () {
     if (!host) return;
     const b = host.querySelector('.cal-main');
     if (!b) return;
+    WSB.draw();
     const sc = b.querySelector('.cw-scroll');
     if (sc && keep == null) keep = sc.scrollTop;
     const isLog = mode === 'log';
@@ -805,10 +818,6 @@ const WCAL = (function () {
     if (!host || WS.tab !== 'calendar' || !host.contains(e.target)) return;
     const b = e.target.closest('[data-a]'),
       a = b && b.dataset.a;
-    if (a === 'side') {
-      $('wsroot').classList.toggle('side-open');
-      return;
-    }
     if (a === 'prev') {
       step(-1);
       return;
@@ -892,8 +901,7 @@ const WCAL = (function () {
     host = h;
     h.innerHTML =
       `<div class="ws-bar">` +
-      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">` +
-      `${wsIc('menu')}</button><h2 class="cal-title"></h2>` +
+      `<h2 class="cal-title"></h2>` +
       `<span class="cal-nav">` +
       `<button type="button" class="wsbtn sq" data-a="prev" aria-label="Previous">` +
       `${wsIc('left', 16)}</button>` +
@@ -983,6 +991,16 @@ const WCAL = (function () {
       return false;
     },
     showLog: () => setMode('log'),
+    // for the small month in the side bar: the day it is on, and the days that are on the screen
+    where() {
+      const on = mode === 'week' || mode === 'day' ? span() : { from: '', to: '' };
+      return { day: anchor, ...on };
+    },
+    // that day, or its week when the calendar shows weeks
+    openDay(d) {
+      anchor = d;
+      setMode(mode === 'week' ? 'week' : 'day');
+    },
     goto(d) {
       if (mode === 'log') mode = 'month';
       anchor = d;
@@ -1027,8 +1045,8 @@ function feedOnHtml(st, tz) {
     `${esc(z.replace(/_/g, ' '))}</option>`;
   return (
     `<div class="ws-sec2"><label>Your private link</label>` +
-    `<div class="ws-urlrow"><input type="text" readonly value="${esc(url)}` +
-    `" data-a="url" aria-label="Calendar feed link">` +
+    `<div class="ws-urlrow"><input type="text" readonly ` +
+    `value="${esc(url)}" data-a="url" aria-label="Calendar feed link">` +
     `<button type="button" class="wsbtn pri" data-a="copy">` +
     `${wsIc('copy', 15)}Copy</button></div>` +
     `<p class="ws-hint">Anyone with this link can see the titles and dates of ` +

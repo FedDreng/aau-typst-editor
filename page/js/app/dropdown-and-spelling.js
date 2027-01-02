@@ -26,8 +26,8 @@ function ddHtml(id, items, cur) {
     items
       .map(
         ([v, l]) =>
-          `<button type="button" role="option" class="ddo${v === c[0] ? ' on' : ''}" data-v="${esc(v)}" aria-selected="` +
-          `${v === c[0]}"><span class="ddt">${esc(l)}</span>` +
+          `<button type="button" role="option" class="ddo${v === c[0] ? ' on' : ''}" ` +
+          `data-v="${esc(v)}" aria-selected="${v === c[0]}"><span class="ddt">${esc(l)}</span>` +
           `<svg class="ddk" viewBox="0 0 24 24" aria-hidden="true">` +
           `<path d="m5 12.5 4.5 4.5L19 7"/></svg></button>`,
       )

@@ -86,7 +86,8 @@ function importReport(results) {
         '</ul>';
     if (s.skippedCount)
       h +=
-        '<p class="mm">Left out, because the editor cannot use these file types yet:</p><ul class="implist">' +
+        '<p class="mm">Left out, because the editor cannot use these file types yet:</p>' +
+        '<ul class="implist">' +
         s.skipped.map((x) => '<li>' + esc(x) + '</li>').join('') +
         more(s.skippedCount, s.skipped.length) +
         '</ul>';

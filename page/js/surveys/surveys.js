@@ -460,11 +460,13 @@ const WSV = (function () {
         return (
           `<div class="sv-lw">` +
           (can
-            ? `<button type="button" class="wsbtn gh sq dg sv-ld" data-a="svdel" data-id="${esc(s.id)}` +
-              `" title="Delete survey" aria-label="Delete survey">${wsIc('trash', 15)}` +
+            ? `<button type="button" class="wsbtn gh sq dg sv-ld" data-a="svdel" ` +
+              `data-id="${esc(s.id)}" title="Delete survey" ` +
+              `aria-label="Delete survey">${wsIc('trash', 15)}` +
               `</button>`
             : '') +
-          `<button type="button" class="sv-li ws-tone" style="${hueStyle(sv.hue)}" data-a="open" data-id="${esc(s.id)}">` +
+          `<button type="button" class="sv-li ws-tone" style="${hueStyle(sv.hue)}" data-a="open" ` +
+          `data-id="${esc(s.id)}">` +
           `<span class="sv-lt"><b>${esc(sv.title)}</b>${chip(s.id)}</span>` +
           `<span class="sv-ls">${svPlural(nq, 'question')}</span><span class="sv-lc">` +
           `<i>${i ? i.n : '–'}</i><small>${i && i.n === 1 ? 'answer' : 'answers'}` +
@@ -474,7 +476,8 @@ const WSV = (function () {
         );
       }).join('') +
       (can
-        ? `<button type="button" class="sv-li new" data-a="new">${wsIc('plus', 22)}<span>New survey</span></button>`
+        ? `<button type="button" class="sv-li new" data-a="new">${wsIc('plus', 22)}` +
+          `<span>New survey</span></button>`
         : '') +
       `</div></div></div>`
     );
@@ -485,27 +488,29 @@ const WSV = (function () {
       url = urlOf(sid);
     return (
       `<div class="ws-bar sv-hd">` +
-      `<button type="button" class="wsbtn gh sq" data-a="back" title="All surveys (Esc)" aria-label="All surveys">` +
+      `<button type="button" class="wsbtn gh sq" data-a="back" title="All surveys (Esc)" ` +
+      `aria-label="All surveys">` +
       `${wsIc('left', 17)}</button>` +
       `<h2 class="sv-h2" title="${esc(sv.title)}">${esc(sv.title)}</h2>` +
       `${chip(sid)}<span class="sv-cnt">${i ? svPlural(i.n, 'answer') : ''}` +
       `</span><span class="sp"></span>` +
       (url
-        ? `<button type="button" class="wsbtn" data-a="openform" title="Open the form the way respondents see it">` +
+        ? `<button type="button" class="wsbtn" data-a="openform" ` +
+          `title="Open the form the way respondents see it">` +
           `${wsIc('open', 15)}<span class="lbl">Open form</span></button>`
         : `<button type="button" class="wsbtn pri" data-a="goshare">` +
           `${wsIc('link', 15)}<span class="lbl">Share</span></button>`) +
       (WS.canEdit()
-        ? `<button type="button" class="wsbtn gh sq dg" data-a="svdel" title="Delete this survey" aria-label="Delete ` +
-          `this survey">${wsIc('trash', 16)}</button>`
+        ? `<button type="button" class="wsbtn gh sq dg" data-a="svdel" ` +
+          `title="Delete this survey" aria-label="Delete this survey">${wsIc('trash', 16)}</button>`
         : '') +
       `<button type="button" class="wsbtn gh sq" data-a="svmenu" title="More" aria-label="More">` +
       `${wsIc('more', 17)}</button></div>` +
       `<div class="sv-sub"><div class="ws-seg" role="tablist">` +
       SUBS.map(
         ([k, t]) =>
-          `<button type="button" role="tab" class="${sub === k ? 'on' : ''}" data-a="sub" data-s="${k}" aria-selected="` +
-          `${sub === k}">${t}` +
+          `<button type="button" role="tab" class="${sub === k ? 'on' : ''}" data-a="sub" ` +
+          `data-s="${k}" aria-selected="${sub === k}">${t}` +
           (k === 'answers' && i && i.n ? ` <small>${i.n}</small>` : '') +
           `</button>`,
       ).join('') +
@@ -517,6 +522,7 @@ const WSV = (function () {
   function draw() {
     if (!host) return;
     flush();
+    WSB.draw();
     const ae = document.activeElement,
       fk = host.contains(ae) ? fkey(ae) : '',
       ss = fk && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
@@ -841,8 +847,8 @@ const WSV = (function () {
         const no = rows.indexOf(x) + 1;
         return (
           `<tr><td class="no"><span>${no}</span>` +
-          `<button type="button" class="wsbtn gh sq dg" data-a="rdel" data-r="${esc(x.id)}` +
-          `" title="Delete this answer" aria-label="Delete this answer">` +
+          `<button type="button" class="wsbtn gh sq dg" data-a="rdel" ` +
+          `data-r="${esc(x.id)}" title="Delete this answer" aria-label="Delete this answer">` +
           `${wsIc('trash', 14)}</button></td><td class="tm" title="${esc(svTime(x.t))}">` +
           `${esc(svAgo(x.t))}</td>` +
           cols
@@ -850,8 +856,9 @@ const WSV = (function () {
               const v = SVL.plain(q, x.a && x.a[q.id]);
               if (q.type === 'file' && v)
                 return (
-                  `<td><button type="button" class="sv-lnk" data-a="rfile" data-r="${esc(x.id)}` +
-                  `" data-q="${esc(q.id)}" title="Download ${esc(v)}">${esc(v)}</button></td>`
+                  `<td><button type="button" class="sv-lnk" data-a="rfile" ` +
+                  `data-r="${esc(x.id)}" data-q="${esc(q.id)}" ` +
+                  `title="Download ${esc(v)}">${esc(v)}</button></td>`
                 );
               return `<td title="${esc(v)}">${esc(v)}</td>`;
             })
@@ -861,7 +868,8 @@ const WSV = (function () {
       })
       .join('');
     return (
-      `<div class="sv-tw"><table class="sv-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>` +
+      `<div class="sv-tw"><table class="sv-t"><thead>${head}</thead>` +
+      `<tbody>${body}</tbody></table></div>` +
       (pages > 1
         ? `<div class="sv-pager">` +
           `<button type="button" class="wsbtn" data-a="page" data-d="-1"` +
@@ -888,17 +896,18 @@ const WSV = (function () {
       url = urlOf(sid);
     const bar2 =
       `<div class="sv-ansbar"><div class="ws-seg">` +
-      `<button type="button" data-a="mode" data-m="summary" class="${r.mode === 'summary' ? 'on' : ''}` +
-      `">Summary</button>` +
-      `<button type="button" data-a="mode" data-m="table" class="${r.mode === 'table' ? 'on' : ''}">Individual</button>` +
+      `<button type="button" data-a="mode" data-m="summary" ` +
+      `class="${r.mode === 'summary' ? 'on' : ''}">Summary</button>` +
+      `<button type="button" data-a="mode" data-m="table" ` +
+      `class="${r.mode === 'table' ? 'on' : ''}">Individual</button>` +
       `</div><span class="sp"></span><span class="sv-upd">Checked ` +
       `${esc(svAgo(r.at))}</span>` +
       `<button type="button" class="wsbtn" data-a="refresh">` +
       `${wsIc('refresh', 15)}<span class="lbl">Refresh</span></button>` +
       `<button type="button" class="wsbtn" data-a="download">` +
       `${wsIc('download', 15)}<span class="lbl">Download</span></button>` +
-      `<button type="button" class="wsbtn gh sq dg" data-a="clear" title="Delete all answers" aria-label="Delete ` +
-      `all answers">${wsIc('trash', 15)}</button></div>`;
+      `<button type="button" class="wsbtn gh sq dg" data-a="clear" title="Delete all answers" ` +
+      `aria-label="Delete all answers">${wsIc('trash', 15)}</button></div>`;
     if (!rows.length) {
       return (
         bar2 +
@@ -1102,7 +1111,8 @@ const WSV = (function () {
       `<small>They do not need an account. Switch it off and the form disappears, ` +
       `while your answers stay.</small></span></label>` +
       (on
-        ? `<div class="sv-url"><input type="text" readonly value="${esc(urlOf(sid))}" data-sel aria-label="Link to the form">` +
+        ? `<div class="sv-url"><input type="text" readonly value="${esc(urlOf(sid))}" data-sel ` +
+          `aria-label="Link to the form">` +
           `<button type="button" class="wsbtn" data-a="copylink">` +
           `${wsIc('copy2', 15)}Copy</button>` +
           `<button type="button" class="wsbtn" data-a="openform">` +
@@ -1124,10 +1134,17 @@ const WSV = (function () {
         sv.open,
       ) +
       `<div class="sv-row sv-limits">` +
-      `<label class="sv-num">Close automatically after <input type="date" data-sf="until" data-k="s:until" ` +
-      `value="${esc(sv.until || '')}"></label>` +
-      `<label class="sv-num">Stop after <input type="number" min="1" max="${LIM.maxResp}` +
-      `" data-sf="max" data-k="s:max" value="${sv.max || ''}" placeholder="no limit"> answers</label>` +
+      `<div class="sv-num">Close automatically after ` +
+      wsDayField('until', sv.until, {
+        label: 'Close automatically after',
+        empty: 'Never',
+        clear: 'Never',
+        attrs: 'data-sf="until"',
+      }) +
+      `</div>` +
+      `<label class="sv-num">Stop after <input type="number" min="1" ` +
+      `max="${LIM.maxResp}" data-sf="max" data-k="s:max" value="${sv.max || ''}" ` +
+      `placeholder="no limit"> answers</label>` +
       `</div>` +
       sw(
         'login',
@@ -1159,7 +1176,8 @@ const WSV = (function () {
     return (
       `<div class="sv-card"><h4>Consent form</h4>` +
       (c
-        ? `<p class="sv-p"><b>${esc(c.title)}</b>, made ${esc(svAgo(c.at))}. People see a link to ` +
+        ? `<p class="sv-p">` +
+          `<b>${esc(c.title)}</b>, made ${esc(svAgo(c.at))}. People see a link to ` +
           `it at the top of the form and must tick that they agree before they can send.</p>` +
           `<div class="sv-row">` +
           (isOn(sid)
@@ -1179,13 +1197,15 @@ const WSV = (function () {
   }
   function lookCard(sv) {
     const hue = (h) =>
-      `<button type="button" class="sv-hue ws-tone${(sv.hue < 0 ? -1 : sv.hue) === h ? ' on' : ''}" ` +
+      `<button type="button" ` +
+      `class="sv-hue ws-tone${(sv.hue < 0 ? -1 : sv.hue) === h ? ' on' : ''}" ` +
       `data-a="hue" data-h="${h}" style="${wsTone(h)}" ` +
       `title="${h < 0 ? 'Default' : 'Colour ' + h}" ` +
       `aria-label="${h < 0 ? 'Default colour' : 'Colour ' + h}"></button>`;
     return (
       `<div class="sv-card"><h4>Wording and colour</h4>` +
-      `<label class="sv-lab">Message after sending<textarea data-sf="thanks" data-k="s:thanks" rows="2" ` +
+      `<label class="sv-lab">Message after sending` +
+      `<textarea data-sf="thanks" data-k="s:thanks" rows="2" ` +
       `maxlength="${LIM.thanks}" placeholder="Thank you! Your answer has been saved.">` +
       `${esc(sv.thanks || '')}</textarea></label>` +
       `<label class="sv-num">Takes about <input type="number" min="1" max="${LIM.mins}" ` +
@@ -1772,6 +1792,7 @@ const WSV = (function () {
       if (!sel) draw();
       else {
         paintHead();
+        WSB.draw();
         if (sub === 'report') paintReport();
       }
     }
@@ -1888,8 +1909,22 @@ const WSV = (function () {
     closed,
     openSurvey: (id) => {
       WS.show('surveys');
-      openId(id);
+      if (id) return openId(id);
+      sel = null; // the list of all of them
+      draw();
     },
+    newSurvey,
+    // for the side bar: the surveys, with how many answers they have
+    forSide: () => ({
+      sel,
+      surveys: svs()
+        .filter((s) => svOf(s.id))
+        .map((s) => {
+          const { title, hue } = svOf(s.id),
+            i = info(s.id);
+          return { id: s.id, title, hue, n: i && i.n, state: statusOf(s.id).cls };
+        }),
+    }),
   };
 })();
 WS.register({

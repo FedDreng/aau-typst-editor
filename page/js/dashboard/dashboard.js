@@ -176,7 +176,7 @@ function renderDash0() {
   if (!dd || mode !== 'dash') return;
   const a = document.activeElement;
   if (a && $('dash').contains(a) && a.tagName === 'INPUT' && a.id !== 'dq') return; // typing
-  $('dside').innerHTML = sideHtml();
+  if (!dragTeam) $('dside').innerHTML = sideHtml();
   if (homeOn) homePaint();
   else if (qnTab) $('dmain').innerHTML = qnTabHtml();
   else if (favOpen) {
@@ -281,7 +281,8 @@ const dact = {
     homeOn = false;
     qnTab = true;
     favOpen = false;
-    renderDash();
+    if (mode === 'dash') renderDash();
+    else showDash();
     qnConnect()
       .then(() => qnTabPaint())
       .catch(() => {});
@@ -420,6 +421,7 @@ const dact = {
     const n = await askText('Create a team', { placeholder: 'Team name', ok: 'Create' });
     if (!n) return;
     const r = await api('POST', 'team', { name: n });
+    favOpen = false;
     setScope(r.code);
     await loadDash();
   },
@@ -466,15 +468,12 @@ $('dash').addEventListener('click', async (e) => {
   }
 });
 $('dash').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.id === 'dcode') dact.opencode().catch((x) => toast(x.message));
-  else if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('tile'))
-    e.target.click();
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'dcode') dact.opencode().catch((x) => toast(x.message));
+  else if (e.target.classList.contains('tile')) e.target.click();
 });
 $('back').onclick = () => showDash();
 $('share').onclick = () => {
   if (proj) shareCurrent().catch((x) => toast(x.message));
 };
-document
-  .querySelectorAll('.lg')
-  .forEach((i) => (i.src = document.querySelector('link[rel=icon]').href));
 setMode('dash');

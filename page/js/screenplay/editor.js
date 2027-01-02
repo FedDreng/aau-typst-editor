@@ -974,7 +974,8 @@ function spSugPaint() {
   p.innerHTML = spSug.items
     .map(
       (t, i) =>
-        `<button data-i="${i}" class="${i === spSug.sel ? 'on' : ''}" tabindex="-1">${esc(t)}</button>`,
+        `<button data-i="${i}" class="${i === spSug.sel ? 'on' : ''}" ` +
+        `tabindex="-1">${esc(t)}</button>`,
     )
     .join('');
   const rg = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : null;

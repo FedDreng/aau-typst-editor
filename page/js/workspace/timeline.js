@@ -178,8 +178,9 @@ const WTL = (function () {
     const can = WS.canEdit();
     if (it.k === 'ms') {
       return (
-        `<div class="tl-bar tl-ms${it.done ? ' done' : ''} ws-tone" style="${wsTone(wsHue(it))};left:${x + p / 2 - 10}` +
-        `px;top:${y - 1}px" data-id="${esc(it.id)}" tabindex="0" title="${tip}">` +
+        `<div class="tl-bar tl-ms${it.done ? ' done' : ''} ws-tone" ` +
+        `style="${wsTone(wsHue(it))};left:${x + p / 2 - 10}px;top:${y - 1}px" ` +
+        `data-id="${esc(it.id)}" tabindex="0" title="${tip}">` +
         `<i class="tl-dia"></i><span class="tl-lbl">${lbl}</span>` +
         (can
           ? '<i class="tl-dh" data-a="dh" title="Drag to another item: it will wait for this milestone">' +
@@ -191,12 +192,14 @@ const WTL = (function () {
     const pr = Math.max(0, Math.min(100, it.prog | 0));
     return (
       `<div class="tl-bar tl-tk${it.done ? ' done' : ''}${late ? ' late' : ''} ws-tone${w < 70 ? ' narrow' : ''}` +
-      `" style="${wsTone(wsHue(it))};left:${x}px;width:${w}px;top:${y}px" data-id="${esc(it.id)}" tabindex="0" title="` +
-      `${tip}"><i class="tl-pf" style="width:${it.done ? 100 : pr}%"></i>` +
+      `" style="${wsTone(wsHue(it))};left:${x}px;width:${w}px;top:${y}px" ` +
+      `data-id="${esc(it.id)}" tabindex="0" ` +
+      `title="${tip}"><i class="tl-pf" style="width:${it.done ? 100 : pr}%"></i>` +
       `<span class="tl-bt">${lbl}</span>` +
       (can
         ? `<i class="tl-rl" data-a="rl"></i><i class="tl-rr" data-a="rr"></i>` +
-          `<i class="tl-pk" data-a="pk" style="left:${it.done ? 100 : pr}%" title="Drag to set progress">` +
+          `<i class="tl-pk" data-a="pk" style="left:${it.done ? 100 : pr}%" ` +
+          `title="Drag to set progress">` +
           `</i>` +
           `<i class="tl-dh" data-a="dh" title="Drag to another task: it will wait for this one">` +
           `</i>`
@@ -776,10 +779,6 @@ const WTL = (function () {
     if (!host || WS.tab !== 'timeline' || !host.contains(e.target)) return;
     const b = e.target.closest('[data-a]'),
       a = b && b.dataset.a;
-    if (a === 'side') {
-      $('wsroot').classList.toggle('side-open');
-      return;
-    }
     const bz = e.target.closest('[data-zoom]');
     if (bz) {
       setZoom(bz.dataset.zoom);
@@ -896,21 +895,82 @@ const WTL = (function () {
       keepL = s2.scrollLeft;
     }
   }
-  function toToday() {
+  // `top`: how far down to go as well
+  function toDay(day, top) {
     const sc = host.querySelector('.tl-scroll');
     if (!sc || !cur) return;
-    const x = WD.diff(cur.m.a, WD.today()) * cur.p;
-    sc.scrollTo({ left: Math.max(0, x - Math.min(260, sc.clientWidth * 0.3)), behavior: 'smooth' });
+    const x = WD.diff(cur.m.a, day) * cur.p,
+      to = { left: Math.max(0, x - Math.min(260, sc.clientWidth * 0.3)), behavior: 'smooth' };
+    if (top != null) to.top = top;
+    sc.scrollTo(to);
     setTimeout(() => {
       keepL = sc.scrollLeft;
     }, 400);
   }
+  const toToday = () => toDay(WD.today());
+  // from the side bar: goes to a task or milestone, and lights it up for a moment
+  function find(id) {
+    const sp = spanOf(WSD.item(id));
+    if (!host || !cur || !sp) return;
+    const sc = host.querySelector('.tl-scroll'),
+      i = cur.idx.get(id);
+    if (i == null) return toast('The filter hides this one');
+    toDay(sp.s, Math.max(0, i * RH - sc.clientHeight / 3));
+    const bar = sc.querySelector(`.tl-bar[data-id="${CSS.escape(id)}"]`);
+    if (!bar) return;
+    bar.classList.add('found');
+    setTimeout(() => bar.classList.remove('found'), 1600);
+  }
+  /* ---- a task without dates, dragged here from the side bar: it starts on that day ---- */
+  // the days it gets: three for a task (as a new one has here), one for a milestone
+  function dropDays(e) {
+    const ref = host && WS.tab === 'timeline' && WS.canEdit() && WSB.held(),
+      it = ref && WSD.item(ref.replace(/^item:/, '')),
+      over = it && cur && e.target.closest && e.target.closest('.tl-scroll');
+    if (!over || e.target.closest('.tl-list,.tl-corner')) return null;
+    const r = host.querySelector('.tl-chart').getBoundingClientRect(),
+      s = WD.add(cur.m.a, Math.floor((e.clientX - r.left) / cur.p));
+    return { it, s, e: it.k === 'ms' ? s : WD.add(s, 2), y: e.clientY - r.top };
+  }
+  function dropGhost(d) {
+    const chart = host && host.querySelector('.tl-chart');
+    if (!chart) return;
+    let g = chart.querySelector('.tl-gh2');
+    if (!d) return g && g.remove();
+    if (!g) {
+      g = document.createElement('div');
+      g.className = 'tl-gh2';
+      chart.appendChild(g);
+    }
+    const at = Math.max(0, Math.min(cur.rows.length, Math.floor(d.y / RH)));
+    g.style.left = xOf(d.s, cur.m.a, cur.p) + 'px';
+    g.style.width = (WD.diff(d.s, d.e) + 1) * cur.p + 'px';
+    g.style.top = at * RH + 7 + 'px';
+    g.textContent = dateLbl(d.s);
+  }
+  document.addEventListener('dragover', (e) => {
+    if (!WSB.held() || WS.tab !== 'timeline') return;
+    const d = dropDays(e);
+    dropGhost(d);
+    if (!d) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  document.addEventListener('drop', (e) => {
+    const d = dropDays(e);
+    if (!d) return;
+    e.preventDefault();
+    dropGhost(null);
+    WSD.stop();
+    commit(new Map([[d.it.id, d]]));
+    toast(`"${d.it.title || 'Untitled'}" starts ${dateLbl(d.s)}`);
+  });
+  document.addEventListener('dragend', () => dropGhost(null));
   function render(h) {
     host = h;
     h.innerHTML =
       `<div class="ws-bar">` +
-      `<button type="button" class="wsbtn gh sq ws-sidebtn" data-a="side" aria-label="Show sidebar">` +
-      `${wsIc('menu')}</button><h2>Timeline</h2>` +
+      `<h2>Timeline</h2>` +
       `<span class="ws-seg" role="group" aria-label="Zoom">` +
       `<button type="button" data-zoom="day">Days</button>` +
       `<button type="button" data-zoom="week">Weeks</button>` +
@@ -918,14 +978,15 @@ const WTL = (function () {
       `<button type="button" class="wsbtn" data-a="today">Today</button>` +
       `<span class="sp"></span>` +
       `<span class="ws-search">${wsIc('search', 15)}` +
-      `<input type="search" data-a="q" placeholder="Search" value="${esc(WS.filter.q)}` +
-      `" aria-label="Search the timeline"></span>` +
+      `<input type="search" data-a="q" placeholder="Search" ` +
+      `value="${esc(WS.filter.q)}" aria-label="Search the timeline"></span>` +
       `<button type="button" class="wsbtn" data-a="filter">` +
       `${wsIc('filter', 15)}Filter<i class="ws-filtdot" hidden></i></button>` +
       `<button type="button" class="wsbtn" data-a="grp" title="Group the rows by status">` +
       `${wsIc('tasks', 15)}<span class="lbl">Group</span></button>` +
-      `<button type="button" class="wsbtn" data-a="auto" title="When a task moves, the tasks that wait ` +
-      `for it move too">${wsIc('dep', 15)}<span class="lbl">Auto-shift</span>` +
+      `<button type="button" class="wsbtn" data-a="auto" ` +
+      `title="When a task moves, the tasks that wait for it move too">${wsIc('dep', 15)}` +
+      `<span class="lbl">Auto-shift</span>` +
       `</button>` +
       (WS.canEdit()
         ? `<button type="button" class="wsbtn pri" data-a="new">${wsIc('plus', 15)}` +
@@ -938,6 +999,7 @@ const WTL = (function () {
   }
   return {
     render,
+    find,
     reset() {
       drag = null;
       keepL = null;

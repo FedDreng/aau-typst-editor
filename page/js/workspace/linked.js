@@ -242,7 +242,7 @@ function lkCardDel(L, id) {
 function lkPutNote(L, id, text, k = 0) {
   const t = lkCard(L, id);
   if (!t) return null;
-  const f = { type: 'text', style: 'sticky', color: '3', text, width: 220, height: 140 };
+  const f = { type: 'text', style: 'sticky', text, width: 220, height: 140 };
   f.z = (Date.now() % 1e9) + k;
   const has = lkNotesIn(L, id);
   let grow = null;

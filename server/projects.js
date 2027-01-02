@@ -37,8 +37,10 @@ function safeJoin(base, rel) {
     f = path.resolve(b, r);
   return f.startsWith(b + path.sep) ? f : null;
 }
+// The files of a project together, and those of a version that is put back: that one is read into
+// memory, so it can hold less.
 const PROJECT_QUOTA = 500e6,
-  RESTORE_MAX = 250e6; // RESTORE_MAX: a restored version is read into memory, so it has a lower ceiling than the files a project may hold
+  RESTORE_MAX = 250e6;
 function dirSize(dir) {
   let n = 0;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
