@@ -3,6 +3,7 @@
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 
+const { find, readQuery } = require('../server/lookup.js');
 const B = require('../src/biblib.js');
 const { openProject, startServer } = require('./helper.js');
 
@@ -140,4 +141,102 @@ test('only the people of the project', async () => {
   for (const list of [undefined, [], 'x', Array(301).fill(paper)])
     assert.equal((await anna('POST', 'sources/' + code, { list })).status, 400);
   assert.equal((await anna('POST', 'sources/' + code, { list: [null, 3, {}] })).status, 200);
+});
+
+/* ---- finding a source (the services are played by `get`) ---- */
+const MODS = `<modsCollection>
+<mods version="3.0"><titleInfo><title>Kvalitative metoder</title><subTitle>en grundbog</subTitle>
+</titleInfo><name type="personal"><namePart>Brinkmann, Svend</namePart><namePart type="date">1975-
+</namePart><role><roleTerm type="code">edt</roleTerm></role></name>
+<name type="personal"><namePart>Tangg@ård, Lene.</namePart><role><roleTerm>creator</roleTerm></role>
+<role><roleTerm>edt</roleTerm></role></name><name type="personal"><namePart>Oversen, Ole</namePart>
+<role><roleTerm>trl</roleTerm></role></name><typeOfResource>text</typeOfResource>
+<originInfo><publisher>Hans Reitzel</publisher><dateIssued>c2010</dateIssued>
+<edition>2. udg.</edition></originInfo><relatedItem><titleInfo><title>A chapter</title></titleInfo>
+<name><namePart>Somebody Else</namePart></name></relatedItem></mods>
+<mods><titleInfo><title>Kvalitative metoder</title></titleInfo>
+<typeOfResource>moving image</typeOfResource></mods></modsCollection>`;
+const crossref = (...items) => JSON.stringify({ message: { items } });
+// answers by what is in the address; anything else is a service that is down
+const fake = (answers) => async (url) => {
+  const k = Object.keys(answers).find((x) => url.includes(x));
+  if (!k) throw new Error('down');
+  return answers[k];
+};
+
+test('sees whether somebody typed a title, a DOI, an ISBN or a link', () => {
+  const doi = '10.1191/1478088706qp063oa';
+  for (const s of [
+    doi,
+    'doi: ' + doi,
+    'https://doi.org/' + doi,
+    `https://www.tandfonline.com/doi/full/${doi}?src=recsys`,
+    `https://example.org/${encodeURIComponent(doi)}/pdf`,
+  ])
+    assert.deepEqual(readQuery(s), { doi }, s);
+  assert.deepEqual(readQuery('ISBN 978-0-465-05065-9'), { isbn: '9780465050659' });
+  assert.deepEqual(readQuery('0-8044-2957-x'), { isbn: '080442957X' });
+  assert.deepEqual(readQuery('1984 by Orwell'), { title: '1984 by Orwell' });
+  for (const s of ['9780465050658', 'isbn 123', 'https://dr.dk/news', 'ab', '', null])
+    assert.ok(readQuery(s).error, String(s));
+});
+
+test('finds a book by its ISBN', async () => {
+  const q = { isbn: '9788741252551' },
+    { list } = await find(q, fake({ libris: MODS, openlibrary: '{"docs":[]}' }));
+  assert.deepEqual(list, [
+    {
+      type: 'book',
+      title: 'Kvalitative metoder: en grundbog',
+      editor: 'Brinkmann, Svend and Tanggård, Lene',
+      year: '2010',
+      publisher: 'Hans Reitzel',
+      edition: '2',
+      isbn: q.isbn,
+    },
+  ]);
+  const none = fake({ libris: '', openlibrary: '{}', crossref: crossref() });
+  assert.deepEqual((await find({ isbn: '9780465050659' }, none)).list, []);
+});
+
+test('puts the work itself above its reviews, and shows it once', async () => {
+  const jenkins = { title: ['Convergence <i>Culture</i>'], author: [{ family: 'Jenkins' }] },
+    item = (type, year, more) => ({
+      type,
+      issued: { 'date-parts': [[year]] },
+      ...jenkins,
+      ...more,
+    }),
+    answers = {
+      crossref: crossref(
+        item('journal-article', 2007, { title: ['Book Review: Convergence Culture'] }),
+        item('journal-article', 2001, { title: ['Something &amp; else'] }),
+        item('journal', 2006),
+        item('book', 2006),
+      ),
+      openlibrary: JSON.stringify({
+        docs: [
+          {
+            title: 'Convergence Culture',
+            author_name: ['Henry Jenkins'],
+            first_publish_year: 2006,
+          },
+        ],
+      }),
+    }, // (and LIBRIS is down)
+    { list } = await find({ title: 'convergence culture jenkins' }, fake(answers));
+  assert.deepEqual(
+    list.map((x) => [x.type, x.title, x.year]),
+    [
+      ['book', 'Convergence Culture', '2006'],
+      ['article', 'Book Review: Convergence Culture', '2007'],
+    ],
+  );
+  await assert.rejects(find({ title: 'when all are down' }, fake({})));
+});
+
+test('searching is only for who is signed in', async () => {
+  assert.equal((await srv.nobody('GET', 'cite?q=convergence')).status, 401);
+  assert.match((await anna('GET', 'cite?q=ab')).error, /a bit more/);
+  assert.match((await anna('GET', 'cite?doi=some+title')).error, /DOI/);
 });

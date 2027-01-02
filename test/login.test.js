@@ -89,7 +89,8 @@ test('many wrong passwords: that account has to wait', async () => {
 });
 
 test('without a login there is nothing to see', async () => {
-  for (const url of ['me', 'dash', 'home', 'mine', 'search?q=text', 'notes', 'chat', 'trash'])
+  const urls = 'me dash home mine search?q=text notes chat trash words'.split(' ');
+  for (const url of urls)
     assert.equal((await srv.nobody('GET', url)).status, 401, url);
   assert.equal(await works('made-up-token'), false);
 });

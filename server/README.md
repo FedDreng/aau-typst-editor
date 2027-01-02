@@ -21,7 +21,7 @@ Each request type starts in one function, whose name ends in `Route`. Where it c
 
 | File | Requests |
 | --- | --- |
-| [`api/account.js`](api/account.js) | Signing up, logging in, password reset, changing your password, your profile, quick notes, invitations and updates |
+| [`api/account.js`](api/account.js) | Signing up, logging in, password reset, changing your password, your profile, the words you added to the spell checker, quick notes, invitations and updates |
 | [`api/projects.js`](api/projects.js) | Dashboard, folders, search, favourites, bookmarks, import, creating, changing, moving and deleting projects |
 | [`api/versions.js`](api/versions.js) | The automatic versions of a project: the list, what is in one, putting one back |
 | [`api/trash.js`](api/trash.js) | Deleted projects: the list, putting one back, deleting one for good |
@@ -34,7 +34,7 @@ Each request type starts in one function, whose name ends in `Route`. Where it c
 | [`api/meetings.js`](api/meetings.js) | The meeting log: puts the notes of a workspace's meetings into a project, as `meeting-log.typ` |
 | [`api/home.js`](api/home.js) | The Dashboard: the projects and teams you used last, what is planned in all your teams, and a few numbers |
 | [`api/stats.js`](api/stats.js) | The Stats tab: how long each project is, its figures, sources, comments and versions, and who typed how much per day |
-| [`api/tools.js`](api/tools.js) | The package list, DOI lookup, calendar feed settings |
+| [`api/tools.js`](api/tools.js) | The package list, finding a source by title, DOI or ISBN, calendar feed settings |
 | [`api/admin.js`](api/admin.js) | Admin tools (only for `ADMIN_EMAILS`) |
 
 **Features**
@@ -58,6 +58,7 @@ Each request type starts in one function, whose name ends in `Route`. Where it c
 | [`survey-data.js`](survey-data.js) | Putting survey answers into a project as a data file. |
 | [`calendar.js`](calendar.js) | The calendar feed (`.ics`) for Google, Apple and Outlook calendars. |
 | [`meeting-log.js`](meeting-log.js) | Makes that file: which meetings have notes, and the notes' Markdown as Typst. |
+| [`lookup.js`](lookup.js) | Finding a book or article by its title, DOI or ISBN, at Crossref, Open Library and LIBRIS. |
 | [`packages.js`](packages.js) | Downloading Typst packages that are not bundled. |
 | [`zip-import.js`](zip-import.js) | Importing a project from a `.zip` (for example from typst.app). |
 | [`backup.js`](backup.js) | The daily backup, and the full backup admins can download. |

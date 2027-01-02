@@ -30,6 +30,7 @@ const {
   registerRoute,
   resetRoute,
   verifyRoute,
+  wordsRoute,
 } = require('./api/account.js');
 const {
   bmRoute,
@@ -315,6 +316,7 @@ async function route(req, res, p, raw) {
   }
   if (kind === 'github') return ghRoute(req, res, parts, me);
   if (kind === 'me') return meRoute(ctx);
+  if (kind === 'words') return wordsRoute(ctx);
   if (kind === 'password' && m === 'PUT') return passwordRoute(ctx);
   if (kind === 'avatar') return avatarRoute(ctx);
   if (kind === 'teamavatar') return teamavatarRoute(ctx);

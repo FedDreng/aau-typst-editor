@@ -99,7 +99,7 @@ function insertCite(text) {
 function findCites(search, list, team) {
   const q = search.toLowerCase(),
     has = (text) => text.toLowerCase().includes(q),
-    found = (s) => has(WSSRC.title(s) + ' ' + WSSRC.byline(s)),
+    found = (s) => has(SRCI.title(s) + ' ' + SRCI.byline(s)),
     inProject = (s) => list.some((x) => x.f && BIBLIB.same(x.f, s.f));
   return {
     own: list.filter((x) => has(x.key + ' ' + x.author + ' ' + x.title + ' ' + x.year)),
@@ -108,7 +108,7 @@ function findCites(search, list, team) {
     notes: !q
       ? []
       : team.flatMap((s) =>
-          WSSRC.notes(s)
+          SRCI.notes(s)
             .filter((n) => found(s) || has(n.t))
             .map((n) => ({ s, n })),
         ),
@@ -133,7 +133,7 @@ function citeListHtml(search, list, team) {
     more
       .slice(0, 50)
       .map((s) =>
-        row(`data-s="${esc(s.id)}"`, `<b>${esc(WSSRC.title(s))}</b>`, WSSRC.byline(s)),
+        row(`data-s="${esc(s.id)}"`, `<b>${esc(SRCI.title(s))}</b>`, SRCI.byline(s)),
       )
       .join('') +
     (notes.length ? `<div class="cit-h">Notes, put in with their citation</div>` : '') +
@@ -143,7 +143,7 @@ function citeListHtml(search, list, team) {
         row(
           `data-s="${esc(s.id)}" data-n="${esc(n.id)}"`,
           esc(n.t.slice(0, 300)),
-          [WSSRC.byline(s), WSSRC.pageOf(n)].filter(Boolean).join(', '),
+          [SRCI.byline(s), SRCI.pageOf(n)].filter(Boolean).join(', '),
         ),
       )
       .join('') +
@@ -268,7 +268,7 @@ function openCite() {
       const source = team.find((x) => x.id === s),
         note = source && source[n];
       if (!source) return insertCite('@' + k);
-      const page = note ? WSSRC.pageOf(note) : '';
+      const page = note ? SRCI.pageOf(note) : '';
       insertCite(
         (note ? typstPlain(note.t) + ' ' : '') +
           ('@' + useSource(source)) +

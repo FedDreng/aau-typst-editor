@@ -42,7 +42,7 @@ Your home page and every team page have a workspace that the whole team edits li
 - **Stand-up:** a slideshow for the daily meeting: today's calendar, what is late or stuck, and per person what they finished, are working on and have coming up. [More](GUIDE.md#stand-up)
 - **Surveys:** build a questionnaire, share a link, attach a consent form, and put the answers straight into your report, as charts, tables or numbers. [More](GUIDE.md#surveys-like-google-forms-with-the-results-inside-your-report)
 - **Stats:** the time left until the deadline, the report's length in normal pages and how it grew, tasks done and to do, who wrote how much and when, milestones and every project's figures, sources, comments and versions, with charts. [More](GUIDE.md#stats)
-- **Sources:** one list of the team's books, articles and websites, with notes, tags and who has read what. Import from Zotero, and add them to any project's bibliography. [More](GUIDE.md#sources)
+- **Sources:** one list of the team's books, articles and websites, with notes, tags and who has read what. Find them by title, DOI or ISBN, import from Zotero, and add them to any project's bibliography. [More](GUIDE.md#sources)
 
 ### More
 

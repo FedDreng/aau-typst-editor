@@ -9,6 +9,7 @@ async function start(u) {
   $('auth').style.display = 'none';
   renderAcct();
   document.body.classList.add('qnOk');
+  syncWords();
   const page = lastPlace(),
     c = location.hash.slice(1);
   if (c) {

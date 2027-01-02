@@ -1,6 +1,6 @@
 /*
- * /api/packages, cite and cal: the list of Typst packages, looking up a
- * DOI for BibTeX, and the calendar feed settings.
+ * /api/packages, cite and cal: the list of Typst packages, finding a source
+ * by its title, DOI or ISBN, and the calendar feed settings.
  */
 
 const fs = require('fs');
@@ -13,6 +13,7 @@ const { save } = require('../store.js');
 const { calCache } = require('../rooms.js');
 const { findDoc } = require('../projects.js');
 const { calIdx } = require('../calendar.js');
+const { find, readQuery } = require('../lookup.js');
 
 let pkgCache = null,
   pkgAt = 0;
@@ -37,73 +38,25 @@ async function packagesRoute({ res }) {
   }
   return send(res, 200, pkgCache);
 }
-// ---- BibTeX helper: look a DOI up at Crossref (fixed host, DOI is URL-encoded)
+// Finding a source: ?q= is a title, DOI, ISBN or link → { kind, list }, and ?doi= is one DOI → its
+// fields. lookup.js asks the services.
 async function citeRoute({ req, res, me }) {
-  const doi = cleanText(
-    String(new URL(req.url, 'http://x').searchParams.get('doi') || '').replace(
-      /^https?:\/\/(dx\.)?doi\.org\//i,
-      '',
-    ),
-    200,
-  );
-  if (!/^10\.\d{4,9}\/\S+$/.test(doi))
+  const ask = new URL(req.url, 'http://x').searchParams,
+    doi = ask.get('doi'),
+    query = readQuery(doi || ask.get('q'));
+  if (doi && !query.doi)
     return send(res, 400, { error: 'That does not look like a DOI (it starts with 10.)' });
-  if (limited('cite:' + me.email, 40, 3600e3))
+  if (query.error) return send(res, 400, { error: query.error });
+  if (limited('cite:' + me.email, 120, 3600e3))
     return send(res, 429, { error: 'Too many lookups. Try again later.' });
   try {
-    const r = await fetch('https://api.crossref.org/works/' + encodeURIComponent(doi), {
-      signal: AbortSignal.timeout(12000),
-      headers: { 'User-Agent': 'aau-typst-editor (student project)', Accept: 'application/json' },
-    });
-    if (r.status === 404) return send(res, 404, { error: 'No entry found for that DOI' });
-    if (!r.ok) return send(res, 502, { error: 'The DOI service did not answer. Try again later.' });
-    const w = ((await r.json()) || {}).message || {},
-      one = (a) => (Array.isArray(a) ? a[0] : a),
-      yr =
-        ((w.issued || {})['date-parts'] || [[]])[0][0] ||
-        ((w.published || {})['date-parts'] || [[]])[0][0] ||
-        '';
-    const type =
-      {
-        'journal-article': 'article',
-        'proceedings-article': 'inproceedings',
-        book: 'book',
-        monograph: 'book',
-        'book-chapter': 'incollection',
-        report: 'techreport',
-        'posted-content': 'misc',
-        dissertation: 'phdthesis',
-      }[w.type] || 'misc';
-    return send(res, 200, {
-      type,
-      doi: w.DOI || doi,
-      title: cleanText(one(w.title), 400),
-      year: String(yr),
-      author: (w.author || [])
-        .slice(0, 30)
-        .map((a) =>
-          a.family
-            ? cleanText(a.family, 80) + (a.given ? ', ' + cleanText(a.given, 80) : '')
-            : cleanText(a.name, 120),
-        )
-        .filter(Boolean)
-        .join(' and '),
-      journal: type === 'article' ? cleanText(one(w['container-title']), 200) : '',
-      booktitle:
-        type === 'inproceedings' || type === 'incollection'
-          ? cleanText(one(w['container-title']), 200)
-          : '',
-      volume: cleanText(w.volume, 30),
-      number: cleanText(w.issue, 30),
-      pages: cleanText(w.page, 40).replace('-', '--'),
-      publisher: cleanText(w.publisher, 160),
-      url: cleanText(w.URL, 300),
-    });
+    const r = await find(query);
+    if (!doi) return send(res, 200, r);
+    if (!r.list.length) return send(res, 404, { error: 'No entry found for that DOI' });
+    return send(res, 200, r.list[0]);
   } catch {
-    return send(res, 502, { error: 'Could not reach the DOI service right now.' });
+    return send(res, 502, { error: 'The search did not answer. Try again in a moment.' });
   }
-
-  return send(res, 404, { error: 'Not found' });
 }
 async function calRoute({ req, res, key, m, j, me }) {
   const [d, edit] = findDoc(key, req, me);

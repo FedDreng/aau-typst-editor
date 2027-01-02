@@ -83,7 +83,7 @@ The **Download** button offers a PDF, a ZIP with every file of the project (all 
 - **Word / character / page count** sits in the bar above the editor (words are counted from your `.typ` files, pages from the compiled preview). Click it for details; select text to see the selection count.
 - **Table editor** (table icon): a visual grid for new tables. Put the cursor inside an existing `#table(...)` and click the icon to edit it. You can paste cells from Excel / Google Sheets.
 - **Chart editor** (bar chart icon): type labels and numbers in a grid (or paste them from Excel / Google Sheets, a first row of headings names the series), pick **Bars** or **Lines**, and up to four series, a unit such as `%` and a caption. A decimal comma (`19,5`) works; leave a cell empty for no value. The first chart adds `charts.typ` to the project (the layout of every chart: change colours or sizes there) and `#import "/charts.typ": chart` at the top of the file. Put the cursor inside a `chart(...)` and click the icon to change its numbers.
-- **Add a reference** (book icon): pick the source type (article, book, conference paper, website, report, other), fill in the form and it is appended to your `.bib` file (`refs.bib` is created when none exists, and `#bibliography` is added to `main.typ`). A DOI can be pasted to fill the form automatically; this makes the server contact `api.crossref.org` (outbound HTTPS only, DOI lookups are rate limited).
+- **Add a reference** (book icon): pick the source type (article, book, conference paper, website, report, other), fill in the form and it is appended to your `.bib` file (`refs.bib` is created when none exists, and `#bibliography` is added to `main.typ`). A DOI can be pasted to fill the form automatically; this makes the server contact `api.crossref.org` (outbound HTTPS only, lookups are rate limited; the search in [Sources](#sources) also uses `openlibrary.org` and `libris.kb.se`).
 - **Bookmarks** (bookmark icon or Ctrl/Cmd+Alt+B): private to each person, listed in the Bookmarks tab of the left rail, they follow the line when text moves.
 - **Favorites**: star a project (up to 5) and it shows in a Favorites tab above My projects.
 - **Right-click a project** (also on the Dashboard and in Favorites) to open it, open it in a new tab, star, rename, move or delete it. Folders have such a menu too.
@@ -91,7 +91,7 @@ The **Download** button offers a PDF, a ZIP with every file of the project (all 
 ### Settings, editor font and preview following
 The gear at the top of the home screen opens Settings.
 - **Theme:** Auto (follows your device), Light or Dark.
-- **Spell check and auto-correct:** checks normal text (never code or math) with built-in dictionaries for English (US and UK), Danish, German, Norwegian, French and Spanish. Pick the language there, add words to your own dictionary (**View** shows them, and lets you remove one), and switch auto-correct on or off.
+- **Spell check and auto-correct:** checks normal text (never code or math) with built-in dictionaries for English (US and UK), Danish, German, Norwegian, French and Spanish. Pick the language there, add words to your own dictionary (**View** shows them, and lets you remove one; they are kept on your account, so they work on every computer where you log in), and switch auto-correct on or off.
 - **Font of the Typst markup:** the default monospace font, Atkinson Hyperlegible Mono, or OpenDyslexic.
 - **Preview follows your cursor** (also the button above the preview): the preview scrolls to the text you are working on. Off by default, and not shown for `.final` scripts.
 - **Vim keys** for the text editor.
@@ -232,13 +232,13 @@ Give an event the type *Meeting* (or press **New meeting** under *Calendar, Meet
 
 ### Sources
 **Sources** is one list of the books, articles and websites your team has found, for all your projects (on your home page, a list of your own):
-- **Add source:** paste a DOI to fill in the details, or type them. **Import** takes a `.bib` file, pasted BibTeX, or the bibliography of one of your projects. What is in the list already is skipped.
-- **Right-click a source** to open it, go to its page, add it to a project, save it as a `.bib` file or delete it (it asks first, and Ctrl+Z brings it back).
+- **Add source:** type a title (the author's last name helps), or paste a DOI, an ISBN or the link of an article, and press *Find*. Choose the right one and its details are filled in. For a book, check that the year and edition are the ones of the copy you have. What cannot be found, such as a normal website, you fill in yourself. The server asks Crossref, Open Library and LIBRIS (the Swedish libraries, which have many Danish books); they see what is searched for, never by whom. **Import** takes a `.bib` file, pasted BibTeX, or the bibliography of one of your projects. What is in the list already is skipped.
+- **Click a source** to see it beside the list (on a phone: in place of it): its notes and tags, the projects that have it, and whether you want to read it, are reading it or have read it. Everybody sees who has read what. Give a note its page number and it comes along when you put the note in a report (see [Citations](#citations)). The arrow keys go through the list.
+- **Right-click a source**, or press *⋯* beside its title, to edit its details, go to its page, add it to a project, save it as a `.bib` file or delete it (it asks first, and Ctrl+Z brings it back).
 - **From Zotero:** right-click a collection, choose *Export Collection* and the format *BibTeX*, and import that file. New sources do not come by themselves: export and import again. Read and highlight the PDFs in Zotero; here you keep a link to a source, not the PDF.
 - **Add to project** puts a source in that project's `.bib` file, ready to cite with `@key`, and never twice. Tick several to add them together, save them as a `.bib` file, or delete them.
-- **Where it is used:** each source shows the projects that have it, and how many times they cite it.
-- **Click a source** for its notes, and to say whether you want to read it, are reading it or have read it. Everybody sees who has read what. Give a note its page number and it comes along when you put the note in a report (see [Citations](#citations)).
-- **Tags** and the search find things again; the search also looks in the notes. <kbd>N</kbd> adds a source, <kbd>/</kbd> goes to the search.
+- **Is it used?** Each source says *not added*, *not cited* or *cited 3×*. *Not cited yet* in the side bar shows what you added to a project but never cite. Beside the list you see it for each project, with the `@key` to cite it by: click the key to copy it.
+- **Tags** and the search find things again; the search also looks in the notes. *By tag* in the sort menu puts the list under a heading for each tag, such as the themes of your theory chapter; a source with two tags is under both. <kbd>N</kbd> adds a source, <kbd>/</kbd> goes to the search.
 - Deleting a source (Ctrl/Cmd+Z brings it back) does not take it out of the projects that have it.
 
 ### Stand-up

@@ -70,7 +70,8 @@ The ones you will meet most often:
 | [`app/wrapped.js`](js/app/wrapped.js) | 259 | Wrapped: your half year in numbers, as slides, offered at the end of each semester. |
 | [`app/contributions.js`](js/app/contributions.js) | 127 | Poking someone, and the heatmap of what everybody in the team did. |
 | [`app/admin.js`](js/app/admin.js) | 127 | The admin tools: who has an account, who may sign up, new passwords and the backup. |
-| [`app/dropdown-and-spelling.js`](js/app/dropdown-and-spelling.js) | 197 | The drop-down lists the page draws itself (ddOpen; ddOn says what each one does when you pick something), and the glue to the spell checker: languages and your personal dictionary. |
+| [`app/dropdown-and-spelling.js`](js/app/dropdown-and-spelling.js) | 130 | The drop-down lists the page draws itself (ddOpen; ddOn says what each one does when you pick something), and the language of the spell checker. |
+| [`app/own-words.js`](js/app/own-words.js) | 146 | The words you added to the spell checker: kept on your account, with a copy in this browser, and the window that shows them. |
 | [`app/crop-picture.js`](js/app/crop-picture.js) | 377 | Cropping a picture before it is used: pictures in a project, your profile picture and a team picture. |
 | [`app/supervisor-pages.js`](js/app/supervisor-pages.js) | 74 | The range of pages a supervisor's link may see. |
 | [`app/new-codes.js`](js/app/new-codes.js) | 72 | New codes for a project, so that links shared before stop working, and what the other open pages of the project do then. |
@@ -83,7 +84,7 @@ The ones you will meet most often:
 | [`app/dialogs.js`](js/app/dialogs.js) | 262 | Dialogs the page draws instead of the browser's prompt and confirm: asking for text, a choice or a yes (also one you type), a new project from a template, and sharing. |
 | [`app/team-settings.js`](js/app/team-settings.js) | 273 | The Team settings window: the name and picture of a team, inviting and removing people, and leaving or deleting it. |
 | [`app/theme.js`](js/app/theme.js) | 165 | The theme (automatic, light or dark) and the settings dialog behind the gear button. |
-| [`app/boot.js`](js/app/boot.js) | 257 | Starting up: start() runs after the login check and opens the Dashboard, or the project in the address. Also starting the Typst compiler in its worker (`$typst`). |
+| [`app/boot.js`](js/app/boot.js) | 258 | Starting up: start() runs after the login check and opens the Dashboard, or the project in the address. Also starting the Typst compiler in its worker (`$typst`). |
 | [`app/accessibility.js`](js/app/accessibility.js) | 32 | Buttons that only show a symbol are named after their tooltip, so screen readers can say what they do. |
 
 **The Typst editor and its preview**
@@ -158,8 +159,11 @@ The ones you will meet most often:
 | [`workspace/palette.js`](js/workspace/palette.js) | 258 | The command palette (Ctrl/Cmd+K): jump to any project, file, task or view. Also the cheat sheet of keyboard shortcuts. |
 | [`workspace/standup.js`](js/workspace/standup.js) | 562 | The stand-up: a slideshow that goes through the day's tasks, milestones and events, for a team's daily meeting. |
 | [`workspace/stats.js`](js/workspace/stats.js) | 855 | Stats (WST): the deadline, the report's length in normal pages and how it grew, tasks, who wrote how much, milestones and projects, with SVG charts and their tooltips. |
-| [`workspace/sources.js`](js/workspace/sources.js) | 804 | Sources (WSSRC): the team's books, articles and websites, with notes, tags and readers; importing them and adding them to a project. |
-| [`workspace/side-bars.js`](js/workspace/side-bars.js) | 648 | The side bars of the workspace (WSB): every tab has its own. Also the button to switch team, and dragging the edge to resize or hide it. |
+| [`workspace/source-info.js`](js/workspace/source-info.js) | 60 | What a source says (SRCI): its title, authors and link as people read them, its tags, notes and readers. |
+| [`workspace/source-pane.js`](js/workspace/source-pane.js) | 253 | The source beside the list in Sources (WSSP): who has read it, the projects that have it and the `@key` to cite it by, its tags and notes. |
+| [`workspace/source-form.js`](js/workspace/source-form.js) | 245 | The window to add a source or change one (WSSF): the search box for a title, DOI, ISBN or link, the results to choose from, and the form. |
+| [`workspace/sources.js`](js/workspace/sources.js) | 603 | Sources (WSSRC): the list of the team's books, articles and websites; importing and deleting them, and adding them to a project. |
+| [`workspace/side-bars.js`](js/workspace/side-bars.js) | 655 | The side bars of the workspace (WSB): every tab has its own. Also the button to switch team, and dragging the edge to resize or hide it. |
 | [`workspace/rich-text.js`](js/workspace/rich-text.js) | 140 | WSRT: a text with a little Markdown, for descriptions, agendas and meeting notes: drawn, and a text box while you type; several people can type at once. |
 | [`workspace/meetings.js`](js/workspace/meetings.js) | 305 | The meeting log (WSMT): agendas and what was said, the list of meetings in the Calendar, and the file in a project that keeps itself up to date. |
 | [`workspace/tags.js`](js/workspace/tags.js) | 92 | Tags for tasks: making one, and the window to rename, colour and delete them. |
@@ -227,7 +231,7 @@ The ones you will meet most often:
 | [`canvas.css`](css/canvas.css) | 1912 | The canvas: cards (notes, text, to-do lists, pictures, links, documents, tasks), groups, connections, selection handles, other people's pointers, the floating tools, boards and columns. |
 | [`surveys.css`](css/surveys.css) | 1770 | Surveys: the first-run screen and the list, the question builder, settings, the answers, and survey data inside a report. |
 | [`stats.css`](css/stats.css) | 465 | The Stats tab: tiles, charts (with their colours for the light and dark theme), tables. |
-| [`sources.css`](css/sources.css) | 220 | The Sources tab, the window of one source, and the team's sources in the Cite window. |
+| [`sources.css`](css/sources.css) | 481 | The Sources tab: the list, the source beside it, and the team's sources in the Cite window. |
 | [`screenplay.css`](css/screenplay.css) | 1390 | The screenplay writing view for .final files: the sheets of paper, the highlighter's colours, the toolbar, the other views, and the screenplay panel in the side bar (characters, locations, scenes). |
 | [`finishing-touches.css`](css/finishing-touches.css) | 351 | Small fixes that come last so they win over the rules before them: icon buttons all the same size, menus that never squash their buttons, the profile button, an empty timeline, the preview bar, and the team-code pill. |
 

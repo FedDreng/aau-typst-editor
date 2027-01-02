@@ -1,8 +1,9 @@
 /*
  * Sources: the books, articles and websites a team has found, in one list that
- * every project can take from. Each has its details, tags, notes with page
- * numbers, and who has read it. "Add to project" puts it in that project's .bib
- * file, and the list shows which projects have it and how often they cite it.
+ * every project can take from. The one you choose is beside the list
+ * (source-pane.js), with its tags and notes; source-form.js adds new ones.
+ * "Add to project" puts a source in that project's .bib file, and each row says
+ * whether it is cited there.
  *
  * The list lives in the workspace's document (WSD.srcs), so it is live and can
  * be undone. What other projects have comes from the server (/api/sources).
@@ -10,12 +11,13 @@
  */
 
 const WSSRC = (function () {
-  const MAX = 2000; // sources in one workspace
+  const MAX = WSSF.MAX;
   const SORT = [
     ['new', 'Newest first'],
     ['title', 'Title'],
     ['author', 'Author'],
     ['year', 'Year'],
+    ['tag', 'By tag'],
   ];
   const SHOW = [
     ['', 'All sources'],
@@ -23,11 +25,7 @@ const WSSRC = (function () {
     ['now', 'Reading now'],
     ['done', 'Read'],
     ['unused', 'Not in a project'],
-  ];
-  const STATE = [
-    [0, 'To read'],
-    [1, 'Reading'],
-    [2, 'Read'],
+    ['uncited', 'Not cited yet'],
   ];
   let q = '',
     show = '',
@@ -36,58 +34,37 @@ const WSSRC = (function () {
     used = null, // the server's answer: [{ code, title, refs }]
     usedFor = null, // for which team
     usedAt = 0,
-    busy = false;
+    busy = false,
+    chosen = '', // the id of the source beside the list
+    chosenAt = 0, // its place in the list
+    opened = false; // on a phone: whether it is shown in place of the list
   const picked = new Set(); // ids of the ticked sources
 
-  /* ---- reading a source ---- */
-  const P = BIBLIB.plain;
-  const title = (s) => P(s.f.title) || P(s.f.url) || s.key;
-  const authors = (s) => P(s.f.author || s.f.editor);
-  const venue = (s) =>
-    P(s.f.journal || s.f.booktitle || s.f.publisher || s.f.institution || s.f.howpublished);
-  const by = (s) => {
-    const l = authors(s).split(/\s+and\s+/i),
-      last = (a) => (a.includes(',') ? a.split(',')[0] : a.split(/\s+/).pop()).trim();
-    if (!l[0]) return '';
-    // (an organisation in braces is one name)
-    if (/^\{.*\}$/.test(s.f.author || '')) return P(s.f.author);
-    return l.length > 2 ? `${last(l[0])} et al.` : l.map(last).join(' and ');
+  /* ---- the sources, and the projects that have them ---- */
+  const { authors, by, link, notes, stateOf, tagsOf, title, venue } = SRCI;
+  const cmp = new Intl.Collator(undefined, { numeric: true }).compare;
+  const allTags = () => [...new Set(WSD.srcs().flatMap(tagsOf))].sort(cmp);
+  // the projects that have it: [{ p, ref }]. Looked up once: a changed source is a new object.
+  let inP = new WeakMap();
+  const inProjects = (s) => {
+    let l = inP.get(s);
+    if (!l) {
+      l = (used || [])
+        .map((p) => ({ p, ref: p.refs.find((r) => BIBLIB.same(r.f, s.f)) }))
+        .filter((x) => x.ref);
+      inP.set(s, l);
+    }
+    return l;
   };
-  // where it can be read; only ever a web address
-  const link = (s) => {
-    const d = BIBLIB.doiOf(s.f),
-      u = P(s.f.url);
-    if (/^https?:\/\/\S+$/i.test(u)) return u;
-    return /^10\.\d{4,9}\/\S+$/.test(d) ? 'https://doi.org/' + encodeURI(d) : '';
-  };
-  const stateOf = (s, email) => s['s:' + email] | 0;
-  const readers = (s) =>
-    Object.keys(s)
-      .filter((k) => k.startsWith('s:') && s[k])
-      .map((k) => ({ e: k.slice(2), v: s[k] }))
-      .sort((a, b) => b.v - a.v);
-  const notes = (s) =>
-    Object.keys(s)
-      .filter((k) => k.startsWith('n:'))
-      .map((k) => ({ id: k, ...s[k] }))
-      .sort((a, b) => a.at - b.at);
-  // a note's page as it is written in a report: "p. 12", "pp. 12–14", or what it says ("ch. 3")
-  const pageOf = (n) =>
-    n.p && /^\d/.test(n.p) ? (/[-–,]/.test(n.p) ? 'pp. ' : 'p. ') + n.p : n.p || '';
-  const tagsOf = (s) => (Array.isArray(s.tags) ? s.tags : []);
-  const allTags = () =>
-    [...new Set(WSD.srcs().flatMap(tagsOf))].sort((a, b) => a.localeCompare(b));
-  // the projects that have it: [{ p, ref }]
-  const inProjects = (s) =>
-    (used || [])
-      .map((p) => ({ p, ref: p.refs.find((r) => BIBLIB.same(r.f, s.f)) }))
-      .filter((x) => x.ref);
-  const have = (f) => WSD.srcs().find((s) => BIBLIB.same(s.f, f));
+  const citesOf = (s) => inProjects(s).reduce((n, x) => n + x.ref.cites, 0);
 
   async function loadUsed(force) {
     const team = (proj && proj.team) || '';
     if (busy || (!force && used && usedFor === team && Date.now() - usedAt < 30e3)) return;
-    if (usedFor !== team) used = null;
+    if (usedFor !== team) {
+      used = null;
+      inP = new WeakMap();
+    }
     busy = true;
     try {
       const r = await api('GET', 'sources' + (team ? '?team=' + encodeURIComponent(team) : ''));
@@ -95,6 +72,7 @@ const WSSRC = (function () {
     } catch {
       // the list works without it
     }
+    inP = new WeakMap();
     usedFor = team;
     usedAt = Date.now();
     busy = false;
@@ -107,18 +85,21 @@ const WSSRC = (function () {
     return SORT.some((x) => x[0] === v) ? v : 'new';
   };
   // whether a source belongs to one of SHOW
-  const isShown = (s, which) =>
-    which === 'unused'
-      ? !inProjects(s).length
-      : !which || stateOf(s, me.email) === { todo: 0, now: 1, done: 2 }[which];
+  const isShown = (s, which) => {
+    if (!which) return true;
+    if (which === 'unused') return !inProjects(s).length;
+    if (which === 'uncited') return !!inProjects(s).length && !citesOf(s);
+    return stateOf(s, me.email) === { todo: 0, now: 1, done: 2 }[which];
+  };
   function shown() {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean),
-      cmp = new Intl.Collator(undefined, { numeric: true }).compare,
       by1 = {
         new: (a, b) => b.s.at - a.s.at || cmp(a.t, b.t),
         title: (a, b) => cmp(a.t, b.t),
         author: (a, b) => !a.a - !b.a || cmp(a.a, b.a) || cmp(a.t, b.t),
         year: (a, b) => cmp(b.y, a.y) || cmp(a.t, b.t),
+        // (as in the groups: by the first of its tags, and those without one last)
+        tag: (a, b) => !a.g - !b.g || cmp(a.g, b.g) || cmp(a.t, b.t),
       }[sortBy()];
     return WSD.srcs()
       .filter((s) => {
@@ -140,63 +121,48 @@ const WSSRC = (function () {
           .toLowerCase();
         return words.every((w) => text.includes(w));
       })
-      .map((s) => ({ s, t: title(s), a: authors(s), y: BIBLIB.yearOf(s.f) }))
+      .map((s) => ({
+        s,
+        t: title(s),
+        a: authors(s),
+        y: BIBLIB.yearOf(s.f),
+        g: tag || [...tagsOf(s)].sort(cmp)[0] || '',
+      }))
       .sort(by1)
       .map((x) => x.s);
   }
-  const readersHtml = (s) =>
-    readers(s)
-      .map(
-        ({ e, v }) =>
-          `<span class="sr-who${v === 2 ? ' done' : ''}" title="${esc(wsPerson(e).name)} ` +
-          `${v === 2 ? 'has read it' : 'is reading it'}">${wsAvatar(e, 22)}` +
-          `${v === 2 ? wsIc('check', 10) : ''}</span>`,
-      )
-      .join('');
-  const usesHtml = (s) =>
-    inProjects(s)
-      .map(
-        ({ p, ref }) =>
-          `<button type="button" class="ws-chip ws-tone sr-use" style="${wsTone(212)}" ` +
-          `data-sr="open" data-c="${esc(p.code)}" title="Open ${esc(p.title)}">${esc(p.title)}` +
-          `${ref.cites ? ` · cited ${ref.cites}×` : ''}</button>`,
-      )
-      .join('');
+  // how far a source has come: in a project or not, and cited there or not
+  function statusHtml(s) {
+    if (!used) return ''; // not known yet
+    const n = citesOf(s),
+      [hue, text] = n
+        ? [150, `cited ${n}×`]
+        : inProjects(s).length
+          ? [38, 'not cited']
+          : [-1, 'not added'];
+    return `<span class="ws-chip ws-tone sr-s" style="${wsTone(hue)}">${text}</span>`;
+  }
   function rowHtml(s) {
-    const can = WS.canEdit(),
-      n = notes(s).length,
-      u = link(s);
+    const n = notes(s).length,
+      name = esc(title(s));
     return (
-      `<div class="sr-row${picked.has(s.id) ? ' on' : ''}" data-id="${esc(s.id)}">` +
-      `<input type="checkbox" data-sr="pick" aria-label="Pick ${esc(title(s))}"` +
+      `<div class="sr-row${picked.has(s.id) ? ' on' : ''}" data-id="${esc(s.id)}" ` +
+      `data-sr="show">` +
+      `<input type="checkbox" data-sr="pick" aria-label="Pick ${name}"` +
       `${picked.has(s.id) ? ' checked' : ''}>` +
-      `<div class="sr-main" data-sr="show"><button type="button" class="sr-t" data-sr="show">` +
-      `${esc(title(s))}` +
-      `</button><div class="sr-m">` +
-      esc([by(s), BIBLIB.yearOf(s.f), venue(s)].filter(Boolean).join(' · ')) +
-      `</div><div class="sr-c">` +
+      `<div class="sr-main">` +
+      `<button type="button" class="sr-t" data-sr="show" title="${name}">${name}</button>` +
+      `<div class="sr-m"><span>` +
+      esc([by(s), BIBLIB.yearOf(s.f)].filter(Boolean).join(' · ')) +
+      `</span>` +
       tagsOf(s)
-        .map(
-          (t) =>
-            `<button type="button" class="ws-chip ws-tone" style="${wsTone(-1)}" data-sr="tag" ` +
-            `data-t="${esc(t)}">${esc(t)}</button>`,
-        )
+        .map((t) => `<span class="sr-tg">${esc(t)}</span>`)
         .join('') +
-      (n
-        ? `<button type="button" class="sr-n" data-sr="show">${wsIc('note', 13)}${n} ` +
-          `note${n === 1 ? '' : 's'}</button>`
-        : '') +
-      usesHtml(s) +
-      `</div></div><div class="sr-r">${readersHtml(s)}</div><div class="sr-a">` +
-      (u
-        ? `<a class="wsbtn gh sq" href="${esc(u)}" target="_blank" rel="noopener noreferrer" ` +
-          `title="Open the source" aria-label="Open the source">${wsIc('link')}</a>`
-        : '') +
-      (can
-        ? `<button type="button" class="wsbtn" data-sr="add">${wsIc('plus', 15)}` +
-          `<span>Add to project</span></button>`
-        : '') +
-      `</div></div>`
+      `</div></div>` +
+      (n ? `<span class="sr-n" title="Notes">${wsIc('note', 13)}${n}</span>` : '') +
+      `<span class="sr-r">${WSSP.readersHtml(s, 20)}</span>` +
+      statusHtml(s) +
+      `</div>`
     );
   }
   function listHtml() {
@@ -204,9 +170,9 @@ const WSSRC = (function () {
       L = shown();
     if (!all.length)
       return (
-        `<div class="ws-empty"><b>Collect your sources here</b><p>Add what you find with a DOI, ` +
-        `or import a .bib file from Zotero. Everyone here sees the same list, can write notes, ` +
-        `and can add a source to a report with one click.</p>` +
+        `<div class="ws-empty"><b>Collect your sources here</b><p>Search for a title, paste a ` +
+        `DOI or an ISBN, or import a .bib file from Zotero. Everyone here sees the same list, ` +
+        `can write notes, and can add a source to a report with one click.</p>` +
         (WS.canEdit()
           ? `<button type="button" class="wsbtn pri" data-sr="new">${wsIc('plus', 15)}Add a ` +
             `source</button> <button type="button" class="wsbtn" data-sr="import">Import</button>`
@@ -218,7 +184,24 @@ const WSSRC = (function () {
         `<div class="ws-empty"><b>Nothing matches</b><p>Try another word, or ` +
         `<button type="button" class="link" data-sr="clear">show all sources</button>.</p></div>`
       );
-    return L.map(rowHtml).join('');
+    return sortBy() === 'tag' ? groupsHtml(L) : L.map(rowHtml).join('');
+  }
+  // the list under a heading for each tag; a source with two tags is under both
+  function groupsHtml(L) {
+    const groups = (tag ? [tag] : allTags()).map((t) => [
+      t,
+      L.filter((s) => tagsOf(s).includes(t)),
+    ]);
+    groups.push(['No tag', L.filter((s) => !tagsOf(s).length)]);
+    const byTitle = (a, b) => cmp(title(a), title(b));
+    return groups
+      .filter(([, l]) => l.length)
+      .map(
+        ([name, l]) =>
+          `<h3 class="sr-g">${esc(name)}<span>${l.length}</span></h3>` +
+          l.sort(byTitle).map(rowHtml).join(''),
+      )
+      .join('');
   }
   const pickBar = () => {
     const n = picked.size;
@@ -244,7 +227,9 @@ const WSSRC = (function () {
           `<button type="button" class="wsbtn pri" data-sr="new">${wsIc('plus', 15)}Add source` +
           `</button>`
         : '') +
-      `</div><div class="sr-list"></div><div class="sr-pick" hidden></div>`;
+      `</div><div class="sr-body"><div class="sr-left"><div class="sr-list"></div>` +
+      `<div class="sr-pick" hidden></div></div>` +
+      `<section class="sr-pane" aria-label="The chosen source" hidden></section></div>`;
     update(null, host);
   }
   function update(ch, host) {
@@ -278,6 +263,41 @@ const WSSRC = (function () {
         );
       if (back) back.focus({ preventScroll: true });
     }
+    drawChosen(host);
+  }
+  // the source beside the list, and its row
+  function drawChosen(host) {
+    const ids = shown().map((s) => s.id);
+    if (!WSD.src(chosen)) {
+      // (deleted, or nothing chosen yet: the one that took its place in the list)
+      chosen = ids[Math.min(chosenAt, ids.length - 1)] || '';
+      opened = false;
+    }
+    chosenAt = Math.max(0, ids.indexOf(chosen));
+    const s = WSD.src(chosen);
+    host.querySelector('.sr-body').classList.toggle('open', opened);
+    WSSP.draw(host.querySelector('.sr-pane'), s, used && s ? inProjects(s) : null, allTags());
+    for (const row of host.querySelectorAll('.sr-row')) {
+      const on = row.dataset.id === chosen;
+      row.classList.toggle('cur', on);
+      if (on) row.querySelector('.sr-t').setAttribute('aria-current', 'true');
+      else row.querySelector('.sr-t').removeAttribute('aria-current');
+    }
+  }
+  function choose(id, open) {
+    chosen = id;
+    if (open) opened = true;
+    redraw();
+  }
+  // the arrow keys go through the list
+  function step(d) {
+    const ids = shown().map((s) => s.id),
+      id = ids[Math.max(0, Math.min(ids.length - 1, ids.indexOf(chosen) + d))];
+    if (!id) return false;
+    choose(id);
+    const row = document.querySelector(`.sr-row[data-id="${id}"]`);
+    if (row) row.scrollIntoView({ block: 'nearest' });
+    return true;
   }
   const redraw = () => WS.changed({ srcs: 1 });
 
@@ -304,7 +324,7 @@ const WSSRC = (function () {
         }),
         ...(used.length ? [] : [{ t: 'No projects here yet', disabled: true }]),
       ],
-      { w: 260, right: true, search: used.length > 6 },
+      { w: 260, search: used.length > 6 },
     );
     if (!v) return;
     try {
@@ -328,243 +348,15 @@ const WSSRC = (function () {
     }
   }
 
-  /* ---- the form for a source's details ---- */
-  // the fields of a kind of source, and whatever else this one has
-  const LABEL = { booktitle: 'Book / proceedings', school: 'University', date: 'Date' };
-  function fieldsOf(type, f) {
-    const list = (BIBT[type] || BIBT.misc).f.filter(([k]) => !(k === 'year' && f.date)),
-      known = new Set(list.map(([k]) => k));
-    for (const k of Object.keys(f))
-      if (!known.has(k)) list.push([k, LABEL[k] || k[0].toUpperCase() + k.slice(1)]);
-    if (!known.has('url') && !f.url) list.push(['url', 'Link', 'https://']);
-    return list;
+  // the window to change a source, or to add one
+  async function edit(id) {
+    const nu = await WSSF.open(id, tag);
+    if (!nu || id) return;
+    chosen = nu;
+    redraw();
   }
-  const splitTags = (v) =>
-    [...new Set(v.split(',').map((t) => t.trim().slice(0, 40)))].filter(Boolean).slice(0, 20);
-  // the window to add a source, or change one (`old`)
-  function editHtml(old, type, f, tags) {
-    const kinds = Object.entries(BIBT).map(([k, t]) => [k, t.label]);
-    // a kind from an imported file that the form does not offer stays as it is
-    if (!BIBT[type]) kinds.push([type, type]);
-    return (
-      `<b>${old ? 'Edit source' : 'Add a source'}</b>` +
-      (old
-        ? ''
-        : `<div class="bibdoi"><input type="text" class="sr-doi" placeholder="Paste a DOI to ` +
-          `fill it in, e.g. 10.1000/xyz123" autocomplete="off" spellcheck="false">` +
-          `<button data-r="doi">Fill in</button></div>`) +
-      `<div class="bibk">` +
-      kinds
-        .map(
-          ([k, l]) =>
-            `<button data-k="${esc(k)}" class="${k === type ? 'on' : ''}">${esc(l)}</button>`,
-        )
-        .join('') +
-      `</div><div class="bibf">` +
-      fieldsOf(type, f)
-        .map(
-          ([k, l, p]) =>
-            `<label>${esc(l)}<input type="text" data-f="${esc(k)}" ` +
-            `value="${esc(f[k] || '')}" placeholder="${esc(p || '')}" ` +
-            `autocomplete="off" spellcheck="false"></label>`,
-        )
-        .join('') +
-      `<label>Tags, with commas between<input type="text" class="sr-tags" ` +
-      `value="${esc(tags)}" placeholder="method, interviews" autocomplete="off"></label>` +
-      `</div><div class="row"><button data-r="x">Cancel</button>` +
-      `<button class="primary" data-r="ok">${old ? 'Save' : 'Add source'}</button></div>`
-    );
-  }
-  const edit = (id) =>
-    modal((c, done) => {
-      c.classList.add('wide');
-      const old = id ? WSD.src(id) : null;
-      let type = old ? old.type : 'article',
-        f = { ...(old ? old.f : {}) },
-        tags = old ? tagsOf(old).join(', ') : tag;
-      const draw = () => (c.innerHTML = editHtml(!!old, type, f, tags));
-      const read = () => {
-        c.querySelectorAll('[data-f]').forEach((i) => (f[i.dataset.f] = i.value));
-        tags = c.querySelector('.sr-tags').value;
-      };
-      const lookUp = async () => {
-        const i = c.querySelector('.sr-doi'),
-          b = c.querySelector('[data-r=doi]');
-        if (!i.value.trim() || b.disabled) return;
-        b.disabled = true;
-        b.textContent = 'Looking up…';
-        try {
-          const { type: t, ...r } = await api('GET', 'cite?doi=' + encodeURIComponent(i.value));
-          read();
-          type = t;
-          f = Object.fromEntries(Object.entries(r).filter(([k, v]) => v && k !== 'url'));
-          draw();
-          c.querySelector('[data-r=ok]').focus();
-        } catch (x) {
-          toast(x.message);
-          b.disabled = false;
-          b.textContent = 'Fill in';
-        }
-      };
-      const save = () => {
-        read();
-        const s = BIBLIB.clean({ type, key: old && old.key, f });
-        if (!s.f.title) {
-          toast('Give it a title');
-          return c.querySelector('[data-f=title]').focus();
-        }
-        const twin = have(s.f);
-        if (twin && twin.id !== id) return toast('This source is in the list already');
-        if (!old) {
-          if (WSD.srcs().length >= MAX) return toast(`A list can hold ${MAX} sources`);
-          s.key = BIBLIB.okKey(
-            bibKey({ author: authors(s), title: title(s), year: BIBLIB.yearOf(s.f) }),
-          );
-        }
-        WSD.stop();
-        const t = splitTags(tags);
-        if (old) WSD.setSrc(id, { type: s.type, f: s.f, tags: t.length ? t : null });
-        else WSD.addSrcs([{ ...s, tags: t.length ? t : null }]);
-        done(true);
-      };
-      draw();
-      c.addEventListener('click', (e) => {
-        const b = e.target.closest('button');
-        if (!b) return;
-        if (b.dataset.k) {
-          read();
-          type = b.dataset.k;
-          draw();
-          c.querySelector(`[data-k="${type}"]`).focus();
-        } else if (b.dataset.r === 'x') done(null);
-        else if (b.dataset.r === 'doi') lookUp();
-        else if (b.dataset.r === 'ok') save();
-      });
-      c.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
-        e.preventDefault();
-        if (e.target.classList.contains('sr-doi')) lookUp();
-        else save();
-      });
-      c.querySelector(old ? '[data-f=title]' : '.sr-doi').focus();
-    });
 
-  /* ---- one source: who read it, its notes, where it is used ---- */
-  const openHtml = (can) =>
-    `<b class="sr-h"></b><div class="sr-m sr-i"></div><div class="sr-c sr-l"></div>` +
-    `<div class="sr-st"><span class="ws-seg">` +
-    STATE.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('') +
-    `</span><span class="sr-r"></span></div>` +
-    `<h4>Notes</h4><div class="sr-notes"></div>` +
-    (can
-      ? `<div class="sr-new"><textarea rows="2" maxlength="4000" ` +
-        `placeholder="What is it good for? A quote, a number, an idea…"></textarea>` +
-        `<input type="text" ` +
-        `maxlength="20" placeholder="Page" aria-label="Page"><button data-r="note">Add note` +
-        `</button></div>`
-      : '') +
-    `<div class="row">` +
-    (can
-      ? `<button data-r="del" class="sr-del">Delete</button><button data-r="edit">Edit` +
-        `</button><button data-r="add">Add to project</button>`
-      : '') +
-    `<button class="primary" data-r="x">Close</button></div>`;
-  const noteHtml = (n, can) =>
-    `<div class="sr-note">${wsAvatar(n.by, 24)}<div><small>` +
-    `${esc(wsPerson(n.by).name)}${n.p ? ` · ${esc(pageOf(n))}` : ''}</small>` +
-    `<div class="sr-nt">${esc(n.t)}</div></div>` +
-    (can && n.by === me.email
-      ? `<button class="wsbtn gh sq" data-n="${esc(n.id)}" title="Delete this note" ` +
-        `aria-label="Delete this note">${wsIc('trash', 14)}</button>`
-      : '') +
-    `</div>`;
-  const open = (id) =>
-    modal((c, done) => {
-      c.classList.add('wide', 'sr-one');
-      const can = WS.canEdit();
-      c.innerHTML = openHtml(can);
-      const part = (sel, h) => {
-        const el = c.querySelector(sel);
-        if (el.dataset.h === h) return;
-        el.innerHTML = h;
-        el.dataset.h = h;
-        fillAvatars(el);
-      };
-      const fill = () => {
-        const s = WSD.src(id);
-        if (!s) return done(null); // somebody deleted it
-        const u = link(s);
-        part('.sr-h', esc(title(s)));
-        part(
-          '.sr-i',
-          esc([authors(s), BIBLIB.yearOf(s.f), venue(s)].filter(Boolean).join(' · ')) +
-            (u
-              ? `<br><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`
-              : ''),
-        );
-        part(
-          '.sr-l',
-          tagsOf(s)
-            .map((t) => `<span class="ws-chip ws-tone" style="${wsTone(-1)}">${esc(t)}</span>`)
-            .join('') + usesHtml(s),
-        );
-        part('.sr-st .sr-r', readersHtml(s));
-        c.querySelectorAll('[data-v]').forEach((b) => {
-          b.classList.toggle('on', +b.dataset.v === stateOf(s, me.email));
-          b.disabled = !can;
-        });
-        part(
-          '.sr-notes',
-          notes(s)
-            .map((n) => noteHtml(n, can))
-            .join('') || '<p class="mm">No notes yet.</p>',
-        );
-      };
-      const off = WSD.on(fill);
-      c._beforeClose = off;
-      const addNote = () => {
-        const t = c.querySelector('.sr-new textarea'),
-          p = c.querySelector('.sr-new input'),
-          v = t.value.trim();
-        if (!v) return t.focus();
-        WSD.stop();
-        WSD.setSrc(id, {
-          ['n:' + wsId()]: {
-            by: me.email,
-            at: Date.now(),
-            t: v,
-            p: p.value.trim().replace(/^(p|pp|s|side|page)\.?\s*/i, ''),
-          },
-        });
-        t.value = p.value = '';
-        t.focus();
-      };
-      c.addEventListener('click', async (e) => {
-        const b = e.target.closest('button');
-        if (!b) return;
-        if (b.dataset.v) WSD.setSrc(id, { ['s:' + me.email]: +b.dataset.v || null });
-        else if (b.dataset.n) {
-          WSD.stop();
-          WSD.setSrc(id, { [b.dataset.n]: null });
-          toast('Note deleted');
-        } else if (b.dataset.sr === 'open') {
-          done(null);
-          openProject(b.dataset.c).catch((x) => toast(x.message));
-        } else if (b.dataset.r === 'x') done(null);
-        else if (b.dataset.r === 'note') addNote();
-        else if (b.dataset.r === 'add') addTo(b, [id]);
-        else if (b.dataset.r === 'edit') edit(id);
-        else if (b.dataset.r === 'del' && (await remove([id]))) done(null);
-      });
-      c.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && e.target.closest('.sr-new') && (e.ctrlKey || e.metaKey)) {
-          e.preventDefault();
-          addNote();
-        }
-      });
-      fill();
-      c.querySelector('[data-r=x]').focus();
-    });
+  /* ---- deleting ---- */
   async function remove(ids) {
     const n = ids.length,
       one = n === 1 && WSD.src(ids[0]);
@@ -591,7 +383,7 @@ const WSSRC = (function () {
     const nu = [],
       room = MAX - WSD.srcs().length;
     for (const s of found)
-      if (nu.length < room && !have(s.f) && !nu.some((x) => BIBLIB.same(x.f, s.f))) nu.push(s);
+      if (nu.length < room && !WSSF.have(s.f) && !nu.some((x) => BIBLIB.same(x.f, s.f))) nu.push(s);
     WSD.stop();
     if (nu.length) WSD.addSrcs(nu);
     const twice = found.length - nu.length;
@@ -653,12 +445,12 @@ const WSSRC = (function () {
   }
 
   /* ---- clicks and keys ---- */
-  // the menu of one source, where you right-clicked
+  // the menu of one source, from its ⋯ button or a right-click
   async function rowMenu(at, id) {
     const s = WSD.src(id),
       u = link(s);
     const v = await wsMenu(at, [
-      { v: 'open', t: 'Open', ic: 'sources' },
+      { v: 'edit', t: 'Edit the details…', ic: 'text' },
       ...(u ? [{ v: 'link', t: 'Go to the source', ic: 'link' }] : []),
       { v: 'add', t: 'Add to project…', ic: 'plus' },
       { v: 'bib', t: 'Save as .bib', ic: 'docs' },
@@ -666,7 +458,7 @@ const WSSRC = (function () {
       { v: 'del', t: 'Delete…', ic: 'trash', danger: true },
     ]);
     if (!v || !WSD.src(id)) return; // (somebody else can have deleted it)
-    if (v === 'open') open(id);
+    if (v === 'edit') edit(id);
     else if (v === 'link') window.open(u, '_blank', 'noopener');
     else if (v === 'add') addTo(at, [id]);
     else if (v === 'bib') exportBib([id]);
@@ -691,12 +483,17 @@ const WSSRC = (function () {
     if (!b) return;
     const a = b.dataset.sr,
       row = b.closest('.sr-row'),
-      id = row && row.dataset.id;
+      id = row ? row.dataset.id : chosen;
     if (a === 'pick') {
       if (b.checked) picked.add(id);
       else picked.delete(id);
       redraw();
-    } else if (a === 'show') open(id);
+    } else if (a === 'show') choose(id, true);
+    else if (a === 'back') {
+      opened = false;
+      redraw();
+    } else if (a === 'more') rowMenu(b, id);
+    else if (WSSP.click(a, b)) return;
     else if (a === 'add') addTo(b, [id]);
     else if (a === 'addall') addTo(b, [...picked]);
     else if (a === 'delall') remove([...picked]);
@@ -705,10 +502,7 @@ const WSSRC = (function () {
       picked.clear();
       redraw();
     } else if (a === 'open') openProject(b.dataset.c).catch((x) => toast(x.message));
-    else if (a === 'tag') {
-      tag = tag === b.dataset.t ? '' : b.dataset.t;
-      redraw();
-    } else if (a === 'clear') {
+    else if (a === 'clear') {
       q = show = tag = inProj = '';
       WSB.draw();
       WS.show('sources', { quiet: true });
@@ -734,8 +528,11 @@ const WSSRC = (function () {
     rowMenu,
     onShow: () => loadUsed(),
     reset() {
-      q = show = tag = inProj = '';
+      q = show = tag = inProj = chosen = '';
+      chosenAt = 0;
+      opened = false;
       picked.clear();
+      WSSP.reset();
     },
     // for the side bar: what is chosen, and how many sources each choice has
     forSide() {
@@ -770,15 +567,17 @@ const WSSRC = (function () {
         edit();
         return true;
       }
+      if (e.key === 'ArrowDown') return step(1);
+      if (e.key === 'ArrowUp') return step(-1);
+      if (e.key === 'Escape' && opened) {
+        opened = false;
+        redraw();
+        return true;
+      }
       const i = e.key === '/' && document.querySelector('.sr-q');
       if (i) i.focus();
       return !!i;
     },
-    // for the Cite window (js/editor/citations.js)
-    notes,
-    pageOf,
-    byline: (s) => [by(s), BIBLIB.yearOf(s.f)].filter(Boolean).join(' '),
-    title,
   };
 })();
 WS.register({

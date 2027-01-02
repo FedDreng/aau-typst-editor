@@ -445,7 +445,14 @@ const WSB = (function () {
   /* ---- Sources: what you have read, the tags, and the projects that use them ---- */
   function sourcesHtml() {
     const { show, tag, inProj, shows, tags, projects } = WSSRC.forSide();
-    const ICON = { '': 'sources', todo: 'note', now: 'clock', done: 'check', unused: 'clip' };
+    const ICON = {
+      '': 'sources',
+      todo: 'note',
+      now: 'clock',
+      done: 'check',
+      unused: 'clip',
+      uncited: 'alert',
+    };
     return (
       head('Reading') +
       shows

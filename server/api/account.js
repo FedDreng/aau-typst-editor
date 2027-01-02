@@ -1,6 +1,6 @@
 /*
- * /api/register, reset, verify, login, me, password, avatar, notes, inbox and
- * activity: your own account.
+ * /api/register, reset, verify, login, me, words, password, avatar, notes,
+ * inbox and activity: your own account.
  */
 
 const fs = require('fs');
@@ -237,6 +237,26 @@ async function meRoute({ res, m, j, me }) {
     ...pubUser(me),
   });
 }
+// The words somebody added to the spell checker's dictionary: GET, or POST { add, del } with what
+// changed (not the whole list, so that two computers do not undo each other). → { words }
+const WORDS_MAX = 2000;
+async function wordsRoute({ res, m, j, me }) {
+  if (m === 'POST') {
+    if (limited('words:' + me.email, 600, 3600e3))
+      return send(res, 429, { error: 'Too many changes. Try again later.' });
+    const wordsIn = (l) =>
+        (Array.isArray(l) ? l : [])
+          .slice(0, WORDS_MAX)
+          .filter((w) => typeof w === 'string' && /^[^\s\p{C}]{1,60}$/u.test(w)),
+      words = new Set(me.words || []);
+    for (const w of wordsIn(j.del)) words.delete(w);
+    for (const w of wordsIn(j.add)) words.add(w);
+    if (words.size) me.words = [...words].slice(-WORDS_MAX);
+    else delete me.words;
+    save();
+  } else if (m !== 'GET') return send(res, 405, { error: 'Method not allowed' });
+  return send(res, 200, { words: me.words || [] });
+}
 // Changing your password while logged in: PUT /api/password { current, password }.
 // The other devices you are logged in on are signed out; this one stays logged in.
 async function passwordRoute({ req, res, j, me }) {
@@ -368,4 +388,5 @@ module.exports = {
   registerRoute,
   resetRoute,
   verifyRoute,
+  wordsRoute,
 };
