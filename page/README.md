@@ -71,7 +71,7 @@ The ones you will meet most often:
 | [`app/contributions.js`](js/app/contributions.js) | 127 | Poking someone, and the heatmap of what everybody in the team did. |
 | [`app/admin.js`](js/app/admin.js) | 127 | The admin tools: who has an account, who may sign up, new passwords and the backup. |
 | [`app/dropdown-and-spelling.js`](js/app/dropdown-and-spelling.js) | 130 | The drop-down lists the page draws itself (ddOpen; ddOn says what each one does when you pick something), and the language of the spell checker. |
-| [`app/own-words.js`](js/app/own-words.js) | 146 | The words you added to the spell checker: kept on your account, with a copy in this browser, and the window that shows them. |
+| [`app/own-words.js`](js/app/own-words.js) | 149 | The words you added to the spell checker: kept on your account, with a copy in this browser, and the window that shows them. |
 | [`app/crop-picture.js`](js/app/crop-picture.js) | 377 | Cropping a picture before it is used: pictures in a project, your profile picture and a team picture. |
 | [`app/supervisor-pages.js`](js/app/supervisor-pages.js) | 74 | The range of pages a supervisor's link may see. |
 | [`app/new-codes.js`](js/app/new-codes.js) | 72 | New codes for a project, so that links shared before stop working, and what the other open pages of the project do then. |
@@ -91,8 +91,8 @@ The ones you will meet most often:
 
 | File | Lines | What it does |
 | --- | ---: | --- |
-| [`editor/table-editor.js`](js/editor/table-editor.js) | 616 | Word and character counts for the open file, and the visual table editor: edit a Typst table as a grid and get the markup back. |
-| [`editor/chart-editor.js`](js/editor/chart-editor.js) | 383 | The chart editor: labels and numbers in a grid become a bar or line chart (drawn by [`typst/charts.typ`](typst/charts.typ), which is added to the project), and a chart in the code opens again to edit. |
+| [`editor/table-editor.js`](js/editor/table-editor.js) | 618 | Word and character counts for the open file, and the visual table editor: edit a Typst table as a grid and get the markup back. |
+| [`editor/chart-editor.js`](js/editor/chart-editor.js) | 368 | The chart editor: labels and numbers in a grid become a bar or line chart (drawn by [`typst/charts.typ`](typst/charts.typ), which is added to the project), and a chart in the code opens again to edit. |
 | [`editor/bibtex.js`](js/editor/bibtex.js) | 277 | The BibTeX helper: fill in a form (or look up a DOI) and get an entry for the .bib file. |
 | [`editor/bookmarks.js`](js/editor/bookmarks.js) | 228 | Bookmarks: places in a file you want to come back to, private to you and kept on the server. Also favourite projects on the dashboard. |
 | [`editor/main-document.js`](js/editor/main-document.js) | 370 | Which file is the main document, previewing another file on its own, the outline from the main document, jumping to where a collaborator is writing, and poke pop-ups. Also the home logo, the main-document button in the editor bar, the menu on a collaborator's picture, the spelling language and auto-correct. |
@@ -155,14 +155,14 @@ The ones you will meet most often:
 | [`workspace/phone-install.js`](js/workspace/phone-install.js) | 135 | Asks people on a phone to put the site on their home screen, where it opens like an app (its name and icon are in [app.webmanifest](app.webmanifest)). |
 | [`workspace/ui.js`](js/workspace/ui.js) | 275 | Small parts the workspace views share: floating panels, menus, dialogs, and how dates, times and short Markdown are shown. |
 | [`workspace/date-fields.js`](js/workspace/date-fields.js) | 222 | Our own fields for a day and a time, with a small month and a list of times to pick from. Also the month grid that the Calendar's side bar uses. |
-| [`workspace/shell.js`](js/workspace/shell.js) | 579 | The workspace shell (WS): the views and the tab bar, keyboard shortcuts (Ctrl/Alt+1..8, Ctrl+Tab, Ctrl+K), and the projects of the home page or team. |
+| [`workspace/shell.js`](js/workspace/shell.js) | 586 | The workspace shell (WS): the views and the tab bar, keyboard shortcuts (Ctrl/Alt+1..8, Ctrl+Tab, Ctrl+K), and the projects of the home page or team. |
 | [`workspace/palette.js`](js/workspace/palette.js) | 258 | The command palette (Ctrl/Cmd+K): jump to any project, file, task or view. Also the cheat sheet of keyboard shortcuts. |
 | [`workspace/standup.js`](js/workspace/standup.js) | 562 | The stand-up: a slideshow that goes through the day's tasks, milestones and events, for a team's daily meeting. |
 | [`workspace/stats.js`](js/workspace/stats.js) | 855 | Stats (WST): the deadline, the report's length in normal pages and how it grew, tasks, who wrote how much, milestones and projects, with SVG charts and their tooltips. |
 | [`workspace/source-info.js`](js/workspace/source-info.js) | 60 | What a source says (SRCI): its title, authors and link as people read them, its tags, notes and readers. |
 | [`workspace/source-pane.js`](js/workspace/source-pane.js) | 253 | The source beside the list in Sources (WSSP): who has read it, the projects that have it and the `@key` to cite it by, its tags and notes. |
 | [`workspace/source-form.js`](js/workspace/source-form.js) | 245 | The window to add a source or change one (WSSF): the search box for a title, DOI, ISBN or link, the results to choose from, and the form. |
-| [`workspace/sources.js`](js/workspace/sources.js) | 603 | Sources (WSSRC): the list of the team's books, articles and websites; importing and deleting them, and adding them to a project. |
+| [`workspace/sources.js`](js/workspace/sources.js) | 606 | Sources (WSSRC): the list of the team's books, articles and websites; importing and deleting them, and adding them to a project. |
 | [`workspace/side-bars.js`](js/workspace/side-bars.js) | 655 | The side bars of the workspace (WSB): every tab has its own. Also the button to switch team, and dragging the edge to resize or hide it. |
 | [`workspace/rich-text.js`](js/workspace/rich-text.js) | 140 | WSRT: a text with a little Markdown, for descriptions, agendas and meeting notes: drawn, and a text box while you type; several people can type at once. |
 | [`workspace/meetings.js`](js/workspace/meetings.js) | 305 | The meeting log (WSMT): agendas and what was said, the list of meetings in the Calendar, and the file in a project that keeps itself up to date. |
@@ -170,9 +170,9 @@ The ones you will meet most often:
 | [`workspace/item-dialog-view.js`](js/workspace/item-dialog-view.js) | 314 | What that dialog looks like: its top and bottom, the fields of a task, milestone and event, the checklist, attachments and dependencies. |
 | [`workspace/item-dialog-menus.js`](js/workspace/item-dialog-menus.js) | 199 | The menus in that dialog: column, priority, kind of event, repeating, people, tags, attachments, and what has to be done first. |
 | [`workspace/item-dialog.js`](js/workspace/item-dialog.js) | 595 | The dialog for a task, milestone or event: opening it, and what its fields and buttons do. |
-| [`workspace/tasks.js`](js/workspace/tasks.js) | 1022 | Tasks (WTK): a Kanban board. |
-| [`workspace/calendar.js`](js/workspace/calendar.js) | 1173 | Calendar (WCAL): month, week and day views of tasks, milestones and events, and the dialog for the calendar feed that other calendar apps can subscribe to. |
-| [`workspace/timeline.js`](js/workspace/timeline.js) | 1070 | Timeline (WTL): a Gantt chart of the same tasks and milestones. |
+| [`workspace/tasks.js`](js/workspace/tasks.js) | 1017 | Tasks (WTK): a Kanban board. |
+| [`workspace/calendar.js`](js/workspace/calendar.js) | 1168 | Calendar (WCAL): month, week and day views of tasks, milestones and events, and the dialog for the calendar feed that other calendar apps can subscribe to. |
+| [`workspace/timeline.js`](js/workspace/timeline.js) | 1068 | Timeline (WTL): a Gantt chart of the same tasks and milestones. |
 | [`workspace/todo-lists.js`](js/workspace/todo-lists.js) | 736 | To-do lists on the canvas (WTD): what is in a list, items that are tasks, and drawing, typing in and dragging the items on the card. |
 | [`workspace/canvas-look.js`](js/workspace/canvas-look.js) | 182 | What kind a card is, its colour, and the buttons that float over a selected card or line. |
 | [`workspace/canvas-lines.js`](js/workspace/canvas-lines.js) | 57 | The lines between cards: which sides they use, and their curve. |
@@ -212,8 +212,8 @@ The ones you will meet most often:
 | File | Lines | What it does |
 | --- | ---: | --- |
 | [`base.css`](css/base.css) | 104 | The basics: colours for the light and dark themes (the --variables every other file uses), the page, the header bar, buttons and text fields. |
-| [`editor.css`](css/editor.css) | 1922 | The editor screen: the side bar and its icon rail, the GitHub and Download buttons in the header, the file tree, the panes and their bars, the settings and zoom menus, the outline, comments, the GitHub panel and repository picker, the picture viewer, the editor, the resize grips, the preview and its error list, people's pictures, the account menu, the login card and the history view. |
-| [`tools.css`](css/tools.css) | 1273 | The side bar with your teams, and the editor's helpers: bookmarks, word counts, the table editor, the BibTeX helper, favourites, the main-document switch, poke pop-ups, the spelling menu, the page's own drop-downs, and cropping pictures. |
+| [`editor.css`](css/editor.css) | 1918 | The editor screen: the side bar and its icon rail, the GitHub and Download buttons in the header, the file tree, the panes and their bars, the settings and zoom menus, the outline, comments, the GitHub panel and repository picker, the picture viewer, the editor, the resize grips, the preview and its error list, people's pictures, the account menu, the login card and the history view. |
+| [`tools.css`](css/tools.css) | 1241 | The side bar with your teams, and the editor's helpers: bookmarks, word counts, the table editor, the BibTeX helper, favourites, the main-document switch, poke pop-ups, the spelling menu, the page's own drop-downs, and cropping pictures. |
 | [`phone.css`](css/phone.css) | 142 | Phone layout: on narrow screens the editor and the preview take turns, and the dashboard's side bar becomes a row at the top. |
 | [`phone-app.css`](css/phone-app.css) | 498 | The phone app: Notes, Stats and the bar at the bottom. |
 | [`dashboard.css`](css/dashboard.css) | 723 | Importing a .zip, compiler errors inside the editor, dragging teams into order and into folders, the supervisor's page range, and the dashboard: the folder path, folders and the list of projects. |

@@ -347,9 +347,7 @@ const WTL = (function () {
       .forEach((b) => b.classList.toggle('on', b.dataset.zoom === zoom));
     on('[data-a="grp"]', grp);
     on('[data-a="auto"]', auto);
-    on('[data-a="filter"]', WS.filterActive());
-    const dot = host.querySelector('[data-a="filter"] .ws-filtdot');
-    if (dot) dot.hidden = !WS.filterActive();
+    WS.markFilter(host);
   }
   function draw() {
     if (!host) return;

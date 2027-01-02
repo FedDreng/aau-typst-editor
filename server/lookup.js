@@ -77,6 +77,8 @@ const TYPES = {
   report: 'techreport',
   dissertation: 'phdthesis',
 };
+// what BibTeX calls the publisher of a report and of a thesis
+const PUBLISHER = { techreport: 'institution', phdthesis: 'school' };
 // kinds of records at Crossref that are not something to cite
 const NOT_A_WORK =
   /^(component|peer-review|grant|journal|journal-(issue|volume)|book-(series|set))$/;
@@ -107,59 +109,64 @@ function fromCrossref(w) {
     volume: text(w.volume, 30),
     number: text(w.issue, 30),
     pages: text(w.page, 40).replace('-', '--'),
-    // (who published a report or a thesis has another name in BibTeX)
-    [{ techreport: 'institution', phdthesis: 'school' }[type] || 'publisher']: text(
-      w.publisher,
-      160,
-    ),
+    [PUBLISHER[type] || 'publisher']: text(w.publisher, 160),
     doi: text(w.DOI, 200),
     url: text(w.URL, 300),
   });
 }
 
-// LIBRIS answers in MODS, the XML of libraries. → a list
-function fromLibris(xml) {
-  const tags = (s, name) =>
-      [...s.matchAll(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'g'))].map(
-        (m) => m[1],
-      ),
-    // (LIBRIS writes some å as @å)
-    first = (s, name) => text(tags(s, name)[0]).replace(/@(?=å)/gi, '');
-  return tags(xml, 'mods')
-    .map((m) => {
-      // what the book is about, and the texts in it, have titles and names of their own
-      const s = m.replace(/<(relatedItem|subject)\b[\s\S]*?<\/\1>/g, '');
-      if (first(s, 'typeOfResource') !== 'text') return null; // a film
-      // Swedish articles are in here too, but without their journal: Crossref has those
-      if (/^(artikel|konferens|kapitel|recension)/i.test(first(s, 'genre'))) return null;
-      const publisher = first(s, 'publisher');
-      if (/^(MTM|TPB)$/.test(publisher)) return null; // a book read aloud
-      const title = tags(s, 'titleInfo')[0] || '',
-        people = { aut: [], edt: [] };
-      for (const [, kind, n] of s.matchAll(/<name(\s[^>]*)?>([\s\S]*?)<\/name>/g)) {
-        const roles = tags(n, 'roleTerm'),
-          role = !roles.length || roles.includes('aut') ? 'aut' : 'edt',
-          // ("Lave, Jean." but "Norman, Donald A.")
-          name = first(n, 'namePart').replace(/,$|(?<=\p{L}{2})\.$/u, '');
-        if (!name || (role === 'edt' && !roles.includes('edt'))) continue; // a translator
-        people[role].push(/personal/.test(kind) ? name : org(name));
-      }
-      const edition = parseInt(first(s, 'edition'), 10);
-      return filled({
-        type: 'book',
-        title: withSub(
-          `${first(title, 'nonSort')} ${first(title, 'title')}`.trim(),
-          first(title, 'subTitle'),
-        ),
-        author: people.aut.slice(0, 30).join(' and '),
-        editor: people.edt.slice(0, 30).join(' and '),
-        year: yearIn(first(s, 'dateIssued')),
-        publisher,
-        edition: edition > 1 && edition < 100 ? String(edition) : '',
-      });
-    })
-    .filter((x) => x && x.title);
+/* LIBRIS answers in MODS, the XML of libraries */
+// what is inside each <name> of `xml`
+const tags = (xml, name) =>
+  [...xml.matchAll(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'g'))].map(
+    (m) => m[1],
+  );
+// the first one as text (LIBRIS writes some å as @å)
+const first = (xml, name) => text(tags(xml, name)[0]).replace(/@(?=å)/gi, '');
+
+// who wrote a book, and who edited it
+function peopleIn(book) {
+  const author = [],
+    editor = [];
+  for (const [, kind, n] of book.matchAll(/<name(\s[^>]*)?>([\s\S]*?)<\/name>/g)) {
+    const roles = tags(n, 'roleTerm'),
+      // ("Lave, Jean." but "Norman, Donald A.")
+      plain = first(n, 'namePart').replace(/,$|(?<=\p{L}{2})\.$/u, ''),
+      name = /personal/.test(kind) ? plain : org(plain);
+    if (!name) continue;
+    if (!roles.length || roles.includes('aut')) author.push(name);
+    else if (roles.includes('edt')) editor.push(name); // (and not a translator)
+  }
+  const list = (l) => l.slice(0, 30).join(' and ');
+  return { author: list(author), editor: list(editor) };
 }
+// one record, or null when it is not a book
+function fromMods(record) {
+  // what the book is about, and the texts in it, have titles and names of their own
+  const s = record.replace(/<(relatedItem|subject)\b[\s\S]*?<\/\1>/g, ''),
+    title = tags(s, 'titleInfo')[0] || '',
+    publisher = first(s, 'publisher'),
+    edition = parseInt(first(s, 'edition'), 10);
+  if (first(s, 'typeOfResource') !== 'text') return null; // a film
+  if (/^(MTM|TPB)$/.test(publisher)) return null; // a book read aloud
+  // Swedish articles are in here too, but without their journal: Crossref has those
+  if (/^(artikel|konferens|kapitel|recension)/i.test(first(s, 'genre'))) return null;
+  return filled({
+    type: 'book',
+    title: withSub(
+      `${first(title, 'nonSort')} ${first(title, 'title')}`.trim(),
+      first(title, 'subTitle'),
+    ),
+    ...peopleIn(s),
+    year: yearIn(first(s, 'dateIssued')),
+    publisher,
+    edition: edition > 1 && edition < 100 ? String(edition) : '',
+  });
+}
+const fromLibris = (xml) =>
+  tags(xml, 'mods')
+    .map(fromMods)
+    .filter((x) => x && x.title);
 
 function fromOpenLibrary(d) {
   const e = ((d.editions || {}).docs || [])[0], // only there when one edition was asked for
@@ -269,9 +276,11 @@ function best(list, typed) {
     .map((r) => r.x);
 }
 
+// The three ways to look something up → { list, all: whether every service answered }
 async function byDoi(doi, get) {
-  const t = await get(CROSSREF + '/' + encodeURIComponent(doi));
-  return t ? [{ doi, ...fromCrossref(JSON.parse(t).message || {}) }] : [];
+  const t = await get(CROSSREF + '/' + encodeURIComponent(doi)),
+    list = t ? [{ doi, ...fromCrossref(JSON.parse(t).message || {}) }] : [];
+  return { list, all: true };
 }
 // What all of `asked` found. One that does not answer is left out, unless none of them does.
 async function together(asked) {
@@ -309,19 +318,18 @@ async function byTitle(title, get) {
   return { list: best(r.lists.flat(), title), all: r.all };
 }
 
+const LOOK_UP = { doi: byDoi, isbn: byIsbn, title: byTitle };
+
 // the last answers, as several people in a group look for the same things
 const cache = new Map();
 const CACHE_MAX = 200;
 // → { kind: 'doi' | 'isbn' | 'title', list }. `query` comes from readQuery.
 async function find(query, get = getText) {
-  const kind = Object.keys(query)[0],
-    id = kind + ':' + query[kind].toLowerCase(),
+  const [[kind, value]] = Object.entries(query),
+    id = kind + ':' + value.toLowerCase(),
     had = cache.get(id);
   if (had) return had;
-  const { list, all } =
-      kind === 'doi'
-        ? { list: await byDoi(query.doi, get), all: true }
-        : await (kind === 'isbn' ? byIsbn : byTitle)(query[kind], get),
+  const { list, all } = await LOOK_UP[kind](value, get),
     answer = { kind, list };
   if (all && list.length) {
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);

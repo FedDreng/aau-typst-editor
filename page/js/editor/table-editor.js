@@ -269,8 +269,9 @@ function splitTop(s) {
   if (cur.trim()) out.push(cur);
   return out.map((x) => x.trim()).filter(Boolean);
 }
-function findTable(src, pos) {
-  const re = /(?<![\w.])table\(/g;
+// The call around position pos in src, as { from, to, inner }; "from" includes a "#". `re` finds
+// where such calls start: their name and the "(".
+function findCall(src, pos, re) {
   let m,
     best = null;
   while ((m = re.exec(src))) {
@@ -284,6 +285,7 @@ function findTable(src, pos) {
   }
   return best;
 }
+const findTable = (src, pos) => findCall(src, pos, /(?<![\w.])table\(/g);
 function parseTable(t) {
   const args = splitTop(t.inner),
     st = { cols: 0, colsRaw: '', alignRaw: '', aligns: [], header: false, extra: [], rows: [] };

@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const { APP_DIR } = require('../config.js');
-const { cleanText, limited, send } = require('../util.js');
+const { limited, send } = require('../util.js');
 const { save } = require('../store.js');
 const { calCache } = require('../rooms.js');
 const { findDoc } = require('../projects.js');

@@ -97,10 +97,28 @@ let MAILCFG = null,
     MAILNOTE = 'Email settings found but could not be used: ' + e.message;
   }
 })();
-async function resendSend(to, subject, c, name) {
-  // same call as resend.emails.send() in the official Node SDK, made directly so no extra package
-  // is needed
-  const R = MAILCFG.resend;
+// the email with a code: its subject, as text and as HTML
+const codeLetter = (name, c) => ({
+  subject: 'Your AAU Typst Editor code: ' + c,
+  text:
+    `Hi ${name},\n\nYour confirmation code is ${c}\n\n` +
+    `It works for 10 minutes. If you did not try to create an account, you can ` +
+    `ignore this email.\n`,
+  html:
+    `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p>` +
+    `<p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p>` +
+    `<p>It works for 10 minutes. If you did not try to create an account, you ` +
+    `can ignore this email.</p>`,
+});
+// The same call as resend.emails.send() in the official Node SDK, made directly so no extra
+// package is needed.
+async function resendSend(to, name, c) {
+  const R = MAILCFG.resend,
+    letter = codeLetter(name, c),
+    // RESEND_TEMPLATE=none: the letter above instead of a template published at Resend
+    content = /^(none|off)$/i.test(R.tpl)
+      ? letter
+      : { subject: letter.subject, template: { id: R.tpl, variables: { [R.v]: c } } };
   const r = await fetch(process.env.RESEND_API_URL || 'https://api.resend.com/emails', {
     method: 'POST',
     signal: AbortSignal.timeout(15000),
@@ -109,30 +127,7 @@ async function resendSend(to, subject, c, name) {
       'Content-Type': 'application/json',
       'User-Agent': 'aau-typst-editor',
     },
-    body: JSON.stringify(
-      /^(none|off)$/i.test(R.tpl)
-        ? // RESEND_TEMPLATE=none: send the plain built-in message instead of a published template
-          {
-            from: MAILCFG.from,
-            to: [to],
-            subject,
-            text:
-              `Hi ${name},\n\nYour confirmation code is ${c}\n\n` +
-              `It works for 10 minutes. If you did not try to create an account, you can ` +
-              `ignore this email.\n`,
-            html:
-              `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p>` +
-              `<p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p>` +
-              `<p>It works for 10 minutes. If you did not try to create an account, you ` +
-              `can ignore this email.</p>`,
-          }
-        : {
-            from: MAILCFG.from,
-            to: [to],
-            subject,
-            template: { id: R.tpl, variables: { [R.v]: c } },
-          },
-    ),
+    body: JSON.stringify({ from: MAILCFG.from, to: [to], ...content }),
   });
   let j = null;
   try {
@@ -142,20 +137,11 @@ async function resendSend(to, subject, c, name) {
   return j;
 }
 const sendCode = async (email, name, c) => {
-  if (MAILCFG.resend) return resendSend(email, 'Your AAU Typst Editor code: ' + c, c, name);
+  if (MAILCFG.resend) return resendSend(email, name, c);
   const info = await MAILCFG.t.sendMail({
     from: MAILCFG.from,
     to: email,
-    subject: 'Your AAU Typst Editor code: ' + c,
-    text:
-      `Hi ${name},\n\nYour confirmation code is ${c}\n\n` +
-      `It works for 10 minutes. If you did not try to create an account, you can ` +
-      `ignore this email.\n`,
-    html:
-      `<p>Hi ${escHtml(name)},</p><p>Your confirmation code is</p>` +
-      `<p style="font-size:28px;letter-spacing:6px;font-weight:700">${c}</p>` +
-      `<p>It works for 10 minutes. If you did not try to create an account, you ` +
-      `can ignore this email.</p>`,
+    ...codeLetter(name, c),
   });
   if (MAILCFG.json) console.log('[mail json] to', email, 'code', c);
   return info;

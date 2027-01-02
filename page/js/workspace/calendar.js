@@ -366,12 +366,7 @@ const WCAL = (function () {
     host
       .querySelectorAll('[data-mode]')
       .forEach((x) => x.classList.toggle('on', x.dataset.mode === mode));
-    const fb = host.querySelector('[data-a="filter"]');
-    if (fb) {
-      fb.classList.toggle('on', WS.filterActive());
-      const d = fb.querySelector('.ws-filtdot');
-      if (d) d.hidden = !WS.filterActive();
-    }
+    WS.markFilter(host);
     const s2 = b.querySelector('.cw-scroll');
     if (s2) {
       s2.scrollTop = keep == null ? firstScroll(list, sp) : keep;

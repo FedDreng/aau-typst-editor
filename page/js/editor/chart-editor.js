@@ -3,7 +3,7 @@
  * small grid, pick bars or lines, and a chart goes into the open .typ file. The drawing itself is
  * page/typst/charts.typ, which is added to the project the first time (as charts.typ), so the
  * code in the report only holds the labels and numbers. With the cursor inside a chart(...), the
- * button opens that chart again to change it. Uses matchClose, splitTop, tdCell, insertAtLine and
+ * button opens that chart again to change it. Uses findCall, matchClose, splitTop, tdCell, insertAtLine and
  * the grid of cells (gridKeys, gridPaste, replaceCall) from table-editor.js.
  */
 
@@ -48,22 +48,7 @@ function chartNum(s) {
 const numStr = (v) => (v == null ? 'none' : String(+v.toFixed(10)));
 const tuple = (a) => (a.length === 1 ? '(' + a[0] + ',)' : '(' + a.join(', ') + ')');
 
-// the chart(...) call around position pos in src: {from, to, inner} (from includes a "#")
-function findChart(src, pos) {
-  const re = /(?<![\w.-])chart\(/g;
-  let m,
-    best = null;
-  while ((m = re.exec(src))) {
-    const open = m.index + m[0].length - 1,
-      close = matchClose(src, open);
-    if (close < 0) continue;
-    let from = m.index;
-    if (src[from - 1] === '#') from--;
-    if (pos >= from && pos <= close + 1)
-      best = { from, to: close + 1, inner: src.slice(open + 1, close) };
-  }
-  return best;
-}
+const findChart = (src, pos) => findCall(src, pos, /(?<![\w.-])chart\(/g);
 // The chart's settings from the code, or null when it has something the window cannot show
 // (such as numbers worked out in code). Arguments the window has no field for are kept as they
 // are (height, colors, values).

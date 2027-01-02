@@ -165,10 +165,9 @@ const WSSRC = (function () {
       `</div>`
     );
   }
-  function listHtml() {
-    const all = WSD.srcs(),
-      L = shown();
-    if (!all.length)
+  // (`L`: the sources to show)
+  function listHtml(L) {
+    if (!WSD.srcs().length)
       return (
         `<div class="ws-empty"><b>Collect your sources here</b><p>Search for a title, paste a ` +
         `DOI or an ISBN, or import a .bib file from Zotero. Everyone here sees the same list, ` +
@@ -239,13 +238,15 @@ const WSSRC = (function () {
     if (tag && !allTags().includes(tag)) tag = '';
     const from = inProj && (used || []).find((p) => p.code === inProj);
     if (used && !from) inProj = '';
-    const on = [tag, from && from.title, show && SHOW.find((x) => x[0] === show)[1]].filter(Boolean);
+    const which = SHOW.find((x) => x[0] === show)[1],
+      on = [tag, from && from.title, show && which].filter(Boolean);
     host.querySelector('.sr-f').textContent =
       (on[0] || SHOW[0][1]) + (on.length > 1 ? ` +${on.length - 1}` : '');
     host.querySelector('[data-sr=filter]').classList.toggle('on', !!on.length);
     host.querySelector('[data-sr=sort]').textContent = SORT.find((x) => x[0] === sortBy())[1];
     const bar = host.querySelector('.sr-pick'),
-      h = listHtml();
+      L = shown(),
+      h = listHtml(L);
     bar.hidden = !picked.size;
     bar.innerHTML = pickBar();
     if (list.dataset.h !== h) {
@@ -263,11 +264,13 @@ const WSSRC = (function () {
         );
       if (back) back.focus({ preventScroll: true });
     }
-    drawChosen(host);
+    drawChosen(
+      host,
+      L.map((s) => s.id),
+    );
   }
-  // the source beside the list, and its row
-  function drawChosen(host) {
-    const ids = shown().map((s) => s.id);
+  // the source beside the list, and its row. `ids`: of the sources in the list
+  function drawChosen(host, ids) {
     if (!WSD.src(chosen)) {
       // (deleted, or nothing chosen yet: the one that took its place in the list)
       chosen = ids[Math.min(chosenAt, ids.length - 1)] || '';

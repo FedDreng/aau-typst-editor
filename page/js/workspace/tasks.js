@@ -234,12 +234,7 @@ const WTK = (function () {
       mb.classList.toggle('on', mine());
       mb.setAttribute('aria-pressed', mine());
     }
-    const fb = host.querySelector('[data-a="filter"]');
-    if (fb) {
-      fb.classList.toggle('on', WS.filterActive());
-      const d = fb.querySelector('.ws-filtdot');
-      if (d) d.hidden = !WS.filterActive();
-    }
+    WS.markFilter(host);
   }
   function focusCard(id) {
     const c = host.querySelector(`.kb-card[data-id="${CSS.escape(id)}"]`);

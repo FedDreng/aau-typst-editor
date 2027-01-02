@@ -43,13 +43,9 @@ function changeWords(words, added) {
   keepUnsent(m);
   syncWords();
 }
-// Sends the changes, and takes over the words of the account. What cannot be sent now is sent the
-// next time, or when the page is opened again.
-let wordsBusy = false;
-async function syncWords() {
-  if (!me || wordsBusy) return;
-  const email = me.email,
-    owner = store.get('aau:dictof'); // whose words this browser has
+// Makes the words in this browser those of the account that is logged in.
+function claimWords(email) {
+  const owner = store.get('aau:dictof');
   // words from before they belonged to an account go along; those of another account do not
   if (!owner) keepUnsent(new Map([...personalDict()].map((w) => [w, true])));
   else if (owner !== email) {
@@ -57,21 +53,28 @@ async function syncWords() {
     keepUnsent(new Map());
   }
   store.set('aau:dictof', email);
-  const sent = unsentWords(),
-    list = (added) => [...sent].filter((x) => x[1] === added).map((x) => x[0]);
+}
+// tells the server about these changes → the words of the account
+async function sendWords(changes) {
+  const list = (added) => [...changes].filter((x) => x[1] === added).map((x) => x[0]),
+    r = changes.size
+      ? await api('POST', 'words', { add: list(true), del: list(false) })
+      : await api('GET', 'words');
+  return r.words;
+}
+// Sends the changes, and takes over the words of the account. What cannot be sent now is sent the
+// next time, or when the page is opened again.
+let wordsBusy = false;
+async function syncWords() {
+  if (!me || wordsBusy) return;
+  const email = me.email;
+  claimWords(email);
+  const sent = unsentWords();
   wordsBusy = true;
-  let words = null;
-  try {
-    words = (
-      await (sent.size
-        ? api('POST', 'words', { add: list(true), del: list(false) })
-        : api('GET', 'words'))
-    ).words;
-  } catch {
-    // no internet: they are still in the list
-  }
+  const words = await sendWords(sent).catch(() => null); // (no internet: they stay unsent)
   wordsBusy = false;
-  if (!me || me.email !== email) return me ? syncWords() : undefined;
+  if (!me) return;
+  if (me.email !== email) return syncWords(); // somebody else logged in meanwhile
   if (!words) return;
   // what was changed meanwhile is sent after this
   const now = unsentWords();

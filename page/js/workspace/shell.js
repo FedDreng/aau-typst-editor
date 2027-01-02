@@ -42,6 +42,13 @@ const WS = {
     const f = WS.filter;
     return !!(f.q || f.tags.length || f.who.length || f.pri.length || f.hideDone);
   },
+  // shows on a tab's Filter button whether a filter is on
+  markFilter(host) {
+    const b = host.querySelector('[data-a="filter"]');
+    if (!b) return;
+    b.classList.toggle('on', WS.filterActive());
+    b.querySelector('.ws-filtdot').hidden = !WS.filterActive();
+  },
   setFilter(p) {
     Object.assign(WS.filter, p);
     if (proj) store.set('aau:wsfilter:' + proj.id, JSON.stringify(WS.filter));

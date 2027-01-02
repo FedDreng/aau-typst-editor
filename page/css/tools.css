@@ -669,38 +669,6 @@
 #pvnote {
   white-space: nowrap;
 }
-#mainbtn {
-  display: none;
-  width: 26px;
-  height: 24px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  border-radius: 6px;
-  align-items: center;
-  justify-content: center;
-}
-#mainbtn:hover {
-  background: rgba(127, 130, 150, 0.2);
-  color: var(--text);
-}
-#mainbtn svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-#mainbtn.on {
-  color: var(--text);
-}
-#mainbtn.on svg {
-  fill: currentColor;
-}
 header .logo {
   cursor: pointer;
   min-height: 36px; /* as high as your picture, which comes later: the header does not grow then */
